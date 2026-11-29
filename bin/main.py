@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.159"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 2              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.160"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 5              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -919,6 +919,12 @@ class TipGate(QtCore.QObject):
                 return True
             if isinstance(obj, QtWidgets.QToolButton) and obj.objectName() == "qt_toolbar_ext_button" and not obj.toolTip():
                 obj.setToolTip(T("가려진 메뉴 더 보기"))
+        elif ev.type() == QtCore.QEvent.DragEnter and isinstance(obj, QtWidgets.QWidget):   # 0.9.160 b1 진단: 엣지 다운로드 목록 끌기 X (사용자 11/29) — 어느 위젯이 받는지
+            md = ev.mimeData()
+            log.info("끌기 진단 위젯 %s(%s) 부모 %s 형식=%s 주소=%s 가능=%s 제안=%s",
+                     type(obj).__name__, obj.objectName(), type(obj.parent()).__name__, list(md.formats())[:10],
+                     [u.toString()[:120] for u in md.urls()[:2]], int(ev.possibleActions().value if hasattr(ev.possibleActions(), "value") else ev.possibleActions()),
+                     int(ev.proposedAction().value if hasattr(ev.proposedAction(), "value") else ev.proposedAction()))
         return False
 
 
@@ -3511,8 +3517,11 @@ class ViewMixin(DragScrollMixin):
             return
         super().wheelEvent(ev)
 
+    _diag_n = 0
+
     def dragEnterEvent(self, ev):
         md = ev.mimeData()
+        self._diag_n = 0
         if (md.hasUrls() or vfiles.has_virtual(md)) and self.page.path != THIS_PC and not is_search(self.page.path):   # v0.9.75 아웃룩 첨부 등 가상 파일
             if vfiles.has_virtual(md):   # 0.9.140 진단: TortoiseSVN 끌기 처음에 X 표시 (사용자 11/19)
                 log.info("끌기 들어옴(가상 파일) 제안=%s 형식 %d개", ev.proposedAction(), len(md.formats()))
@@ -3535,6 +3544,10 @@ class ViewMixin(DragScrollMixin):
         act = self.page.drop_action(self, ev)
         ev.setDropAction(act)
         ev.accept()
+        if self._diag_n < 3:   # 0.9.160 b1 진단: 고른 동작과 받은 상태 (끌기마다 처음 3번만)
+            self._diag_n += 1
+            v = lambda a: int(a.value if hasattr(a, "value") else a)
+            log.info("끌기 진단 목록 %s 동작=%s 가능=%s 받음=%s 결과=%s 대상=%s", type(self).__name__, v(act), v(ev.possibleActions()), ev.isAccepted(), v(ev.dropAction()), self.page.path)
         # 놓을 곳: 폴더 줄 위면 그 폴더(진하게), 아니면 지금 폴더
         pos = ev.position().toPoint()
         idx = self.indexAt(pos)
@@ -4375,6 +4388,7 @@ class Page(QtWidgets.QWidget):
             v.setMovement(QtWidgets.QListView.Static)
             v.setDragEnabled(True)
             v.setDragDropMode(QtWidgets.QAbstractItemView.DragDrop)
+            v.viewport().setAcceptDrops(True)   # 0.9.160 b1: setMovement(Static)·setViewMode 가 뷰포트 놓기 받기를 끔 → 바깥 끌기 X (사용자 11/29)
             v.setDefaultDropAction(Qt.CopyAction)
             self.stack.setCurrentWidget(v)
         else:
@@ -4409,6 +4423,9 @@ class Page(QtWidgets.QWidget):
             v.setMovement(QtWidgets.QListView.Static)   # 아이콘 자리 옮기기는 계속 막음
             v.setDragEnabled(True)
             v.setDragDropMode(QtWidgets.QAbstractItemView.DragDrop)
+            # 0.9.160 b1: setMovement(Static)·setViewMode 가 뷰포트의 '놓기 받기'까지 끔 → 큰·아주 큰·목록·작은 아이콘에서
+            # 바깥(엣지 다운로드 등) 끌기가 목록에 안 닿고 X (사용자 11/29 실측, 처음 켠 보통 아이콘만 됨). 다시 켬
+            v.viewport().setAcceptDrops(True)
             v.setDefaultDropAction(Qt.CopyAction)
             self.stack.setCurrentWidget(v)
         self.model_.layoutChanged.emit()
@@ -9726,6 +9743,9 @@ class FavPanel(QtWidgets.QFrame):
         if not hasattr(self, "expanded"):
             return
         one = self.flow.row_height()
+        if one < 10:   # 0.9.160 b4: 막 만든 버튼은 크기 계산 전(-1) → 접힌 바 높이 0 으로 고정돼 버튼이 안 보임 (사용자 11/29 빈 바에 첫 즐겨찾기)
+            one = 25
+            QtCore.QTimer.singleShot(0, self._apply_height)   # 그려질 준비가 되면 실제 높이로 다시
         if self.expanded:
             self.box.setMaximumHeight(16777215)
             self.box.setMinimumHeight(self.flow.heightForWidth(max(self.box.width(), 200)))
@@ -9838,7 +9858,10 @@ class FavPanel(QtWidgets.QFrame):
                 if b.property("favGroup"):
                     if has_dir:
                         return ("into", b)   # 폴더·파일 → 그 묶음에 추가
-                elif not FAV.items[b.property("favStart")].get("file") and os.path.isdir(FAV.items[b.property("favStart")]["path"]):
+                elif not FAV.items[b.property("favStart")].get("file"):
+                    # 0.9.160 b1: 여기서 os.path.isdir 하던 것 뺌 — 끌고 지나갈 때마다(메인 스레드) 불려서, 닿지 않는 네트워크 폴더
+                    #   (집에서 회사 \\서버 즐겨찾기)면 40초 넘게 창이 멈춤 (사용자 11/29 hang.log 실측). 파일 아닌 즐겨찾기 = 폴더로 봄,
+                    #   없는 폴더면 놓을 때 파일 작업이 알려 줌
                     return ("into", b)
             if not has_dir:
                 return None   # 등록할 수 있는 것(실제 폴더·파일) 없음
@@ -14618,6 +14641,7 @@ class Main(QtWidgets.QMainWindow):
                 tw.activateWindow()
                 return tw
         w = favorg.FavOrganizer(FAV, SETTINGS, select_group=select_group)
+        w.gdrive_pick = self.gdrive_pick_backup   # 0.9.160 b5 '백업에서 불러오기 ▸ 구글 드라이브'
         w.setStyleSheet(self.styleSheet())
         w.show()
         w.activateWindow()
@@ -15704,7 +15728,11 @@ class Main(QtWidgets.QMainWindow):
             if err:
                 self.show_notice(T("⚠ 백업을 받지 못했습니다: {0}  ✕").format(err), ms=10000)
             else:
-                self.import_settings(r)
+                after, self._gd_after = getattr(self, "_gd_after", None), None
+                if after:   # 0.9.160 b5: 즐겨찾기만 불러오기 (설정은 안 바꿈)
+                    after(r)
+                else:
+                    self.import_settings(r)
         elif kind == "logout":
             self.show_notice(T("구글 드라이브 연결을 끊었습니다 (드라이브에 있던 백업은 그대로)  ✕"), ms=6000)
         self.gdrive_changed.emit()
@@ -15736,17 +15764,30 @@ class Main(QtWidgets.QMainWindow):
         return self._gd_run("backup" if manual else "auto", lambda: gdrive.backup_now(BIN_DIR, QE_VERSION, data_dir=DATA_DIR), T("백업 중…"))
 
     def gdrive_restore(self):
+        self._gd_after = None
         self._gd_run("list", lambda: gdrive.list_backups(BIN_DIR), T("백업 목록 받는 중…"))
 
+    def gdrive_pick_backup(self, after):
+        """0.9.160 b5: 구글 드라이브 백업을 골라 받기만 → after(zip 경로). 즐겨찾기 정리 창 '백업에서 불러오기' (설정은 안 바꿈).
+        로그인 안 돼 있으면 False"""
+        if not gdrive.client(BIN_DIR) or not gdrive._cred_read():
+            return False
+        if self._gd_run("list", lambda: gdrive.list_backups(BIN_DIR), T("백업 목록 받는 중…")):
+            self._gd_after = after
+        return True
+
     def _gd_pick(self, files):
+        favs = bool(getattr(self, "_gd_after", None))
         if not files:
+            self._gd_after = None
             QtWidgets.QMessageBox.information(self, T("구글 드라이브에서 되살리기"), T("구글 드라이브에 4Dir 백업이 아직 없습니다."))
             return
         dlg = QtWidgets.QDialog(self)
-        dlg.setWindowTitle(T("구글 드라이브에서 되살리기"))
+        dlg.setWindowTitle(T("구글 드라이브 백업에서 즐겨찾기 불러오기") if favs else T("구글 드라이브에서 되살리기"))
         dlg.resize(560, 360)
         lay = QtWidgets.QVBoxLayout(dlg)
-        lay.addWidget(QtWidgets.QLabel(T("되살릴 백업을 고르세요 (새것부터). 고르면 지금 설정을 따로 보관한 뒤 바꾸고 4Dir 를 다시 시작합니다.")))
+        lay.addWidget(QtWidgets.QLabel(T("즐겨찾기를 불러올 백업을 고르세요 (새것부터). 즐겨찾기만 읽고 다른 설정은 바꾸지 않습니다.") if favs else
+                                       T("되살릴 백업을 고르세요 (새것부터). 고르면 지금 설정을 따로 보관한 뒤 바꾸고 4Dir 를 다시 시작합니다.")))
         lst = QtWidgets.QListWidget()
         for f in files:
             m = re.match(r"4Dir_backup_(\d{8})_(\d{6})_(.*)\.zip$", f.get("name", ""))
@@ -15758,17 +15799,18 @@ class Main(QtWidgets.QMainWindow):
         lst.itemDoubleClicked.connect(lambda *_: dlg.accept())
         lay.addWidget(lst, 1)
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-        bb.button(QtWidgets.QDialogButtonBox.Ok).setText(T("되살리기"))
+        bb.button(QtWidgets.QDialogButtonBox.Ok).setText(T("불러오기") if favs else T("되살리기"))
         bb.button(QtWidgets.QDialogButtonBox.Cancel).setText(T("취소"))
         bb.accepted.connect(dlg.accept)
         bb.rejected.connect(dlg.reject)
         lay.addWidget(bb)
         self._gd_pick_dlg = dlg   # 시험용
         if not dlg.exec() or lst.currentItem() is None:
+            self._gd_after = None
             return
         fid = lst.currentItem().data(Qt.UserRole)
         import tempfile
-        dest = os.path.join(tempfile.gettempdir(), "4Dir_gdrive_restore.zip")
+        dest = os.path.join(tempfile.gettempdir(), "4Dir_gdrive_favs.zip" if favs else "4Dir_gdrive_restore.zip")
         log.info("구글 드라이브 백업 되살리기 고름 %s", lst.currentItem().text())
         self._gd_run("download", lambda: gdrive.download(BIN_DIR, fid, dest), T("백업 받는 중…"))
 
@@ -16721,7 +16763,10 @@ def main():
     w = Main(crashed=crashed)
     w.show()
     if RESTORED:   # v0.9.94 설정 가져오기 적용됨
-        w.show_notice(T("설정을 가져왔습니다. 이전 설정은 bin\\restore_backup 에 보관했습니다  ✕"), ms=12000)
+        msg = T("설정을 가져왔습니다. 이전 설정은 bin\\restore_backup 에 보관했습니다  ✕")
+        if backup.LAST_OTHERS:   # 0.9.160 b2 즐겨찾기 PC 별
+            msg = msg.replace("  ✕", "") + " · " + T("다른 PC 즐겨찾기 {0}개 — 즐겨찾기 정리에서 가져올 수 있습니다").format(backup.LAST_OTHERS) + "  ✕"
+        w.show_notice(msg, ms=12000)
     try:
         if not datadir.PACKAGED:
             winhook.refresh(os.path.dirname(BIN_DIR))   # 0.9.109 Win+E 를 켜 뒀으면 지금 4Dir 경로로

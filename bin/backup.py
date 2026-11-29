@@ -16,7 +16,24 @@ import shutil
 import zipfile
 import logging
 
-BACKUP_VER = "1.1.0"   # 1.1.0: 태그 파일 포함
+BACKUP_VER = "1.2.0"   # 1.2.0 (0.9.160 b2): 만든 PC 이름 기록·즐겨찾기는 PC 별로 합침(덮어쓰지 않음) / 1.1.0: 태그 파일 포함
+INFO = "_restore_info.json"   # 1.2.0 준비 폴더 안: 원본 zip 이름·백업 PC
+FAV = "4Dir_favorites.json"
+
+
+LAST_OTHERS = 0   # 1.2.0 마지막 복원에서 다른 PC 즐겨찾기 항목 수 (시작 안내용)
+
+
+def _pc():
+    import favorites
+    return favorites.pc_name()
+
+
+def _pc_from_name(name):
+    """구글 백업 이름 4Dir_backup_YYYYmmdd_HHMMSS_<PC>.zip → PC (아니면 None)"""
+    import re
+    m = re.match(r"4Dir_backup_\d{8}_\d{6}_(.+)\.zip$", os.path.basename(name or ""), re.I)
+    return m.group(1) if m else None
 FILES = ("4Dir_settings.json", "4Dir_state.json", "4Dir_favorites.json", "4Dir_labels.json", "4Dir_memos.json",   # v0.9.108 메모
          "4Dir_tags.json", "4Dir_ratings.json")   # 0.9.116 별점   # 0.9.114 태그·가상 그룹도 (빠져 있던 것)
 DIRS = ("workspaces", "sessions", "memo_images")   # 빌드 13 메모 그림
@@ -45,7 +62,7 @@ def export_zip(bin_dir, dest, version=""):
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
         for arc, full in items:
             z.write(full, arc)
-        z.writestr(MANIFEST, json.dumps({"app": "4Dir", "version": version, "backup_ver": BACKUP_VER,
+        z.writestr(MANIFEST, json.dumps({"app": "4Dir", "version": version, "backup_ver": BACKUP_VER, "pc": _pc(),
                                          "saved": time.strftime("%Y-%m-%d %H:%M:%S"),
                                          "items": [a for a, _f in items]}, ensure_ascii=False, indent=1))
     os.replace(tmp, dest)
@@ -86,7 +103,10 @@ def stage_restore(bin_dir, src):
             with z.open(name) as r, open(out, "wb") as w:
                 shutil.copyfileobj(r, w)
             n += 1
-    log.info("설정 가져오기 준비 %s → %s (%d개, 다음 시작 때 적용)", src, pend, n)
+    info = read_manifest(src) or {}
+    with open(os.path.join(pend, INFO), "w", encoding="utf-8") as f:
+        json.dump({"src": os.path.basename(src), "pc": info.get("pc") or _pc_from_name(src)}, f, ensure_ascii=False)
+    log.info("설정 가져오기 준비 %s → %s (%d개, 다음 시작 때 적용, 백업 PC %s)", src, pend, n, info.get("pc") or _pc_from_name(src))
     return n
 
 
@@ -101,8 +121,24 @@ def apply_pending(bin_dir):
         old = os.path.join(keep, time.strftime("설정백업_%Y%m%d_%H%M%S.zip"))
         export_zip(bin_dir, old, "before-restore")
         have = [f for f in FILES if os.path.isfile(os.path.join(pend, f))]
+        try:
+            with open(os.path.join(pend, INFO), encoding="utf-8") as fi:
+                info = json.load(fi)
+        except Exception:
+            info = {}
         for f in FILES:   # 백업에 없는 파일(예: 색 라벨 없던 버전)은 지움 → 백업 그대로
             dst = os.path.join(bin_dir, f)
+            if f == FAV:   # 1.2.0: 즐겨찾기는 PC 별로 합침 (다른 PC 백업을 가져와도 이 PC 목록이 안 바뀌게), 백업에 없으면 그대로
+                if f in have:
+                    import favorites
+                    global LAST_OTHERS
+                    try:
+                        LAST_OTHERS = favorites.merge_restored(dst, os.path.join(pend, f), info.get("pc"),   # PC 모르는 옛 백업 = zip 이름 몫 (언어 상관없이 알아봄)
+                                                               os.path.splitext(info.get("src") or "")[0] or None)
+                    except Exception:   # 모르는 형식 등 → 예전처럼 그대로 바꿔 넣음 (복원 전체가 실패하지 않게)
+                        log.exception("즐겨찾기 합치기 실패 → 백업 파일 그대로 넣음")
+                        shutil.copy2(os.path.join(pend, f), dst)
+                continue
             if f in have:
                 shutil.copy2(os.path.join(pend, f), dst)
             elif os.path.exists(dst):
