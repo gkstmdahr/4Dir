@@ -320,6 +320,8 @@ def main():
     for f in BUILD_FILES:
         if os.path.exists(os.path.join(HERE, f)):
             shutil.copy2(os.path.join(HERE, f), os.path.join(OUT, "_build", f))
+    if os.path.isdir(os.path.join(HERE, "site_lang")):   # 1.3.1 사이트 26개 언어 문구 (0.9.159)
+        shutil.copytree(os.path.join(HERE, "site_lang"), os.path.join(OUT, "_build", "site_lang"))
     log(f"_build {len(os.listdir(os.path.join(OUT, '_build')))}개 복사 (corp_words.txt 제외)")
     os.makedirs(os.path.join(OUT, "launcher"))
     shutil.copy2(os.path.join(ROOT, "launcher", "4Dir_launcher.cs"), os.path.join(OUT, "launcher", "4Dir_launcher.cs"))
