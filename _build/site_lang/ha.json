@@ -1,0 +1,115 @@
+{
+ "T": {
+  "title": "4Dir — Manajan fayil mai bangarori da shafuka da dama don Windows (kyauta, portable)",
+  "desc": "4Dir manajan fayil ne na kyauta kuma portable don Windows: raba taga zuwa bangarori har 20, kowanne da shafukansa. Bincike mai sauri, matsayin SVN, jigon haske/duhu, harsuna 32.",
+  "tagline": "Manajan fayil mai bangarori da yawa wanda ya fi Windows File Explorer sauri!!",
+  "sub": "Babu shigarwa — buɗe zip ɗin ka kunna.",
+  "dl": "Sauke 4Dir v{ver}",
+  "dlnote": "Windows 10/11 64-bit · {size} · {date} · kyauta",
+  "shot1": "Bangarori 4, jigon haske",
+  "shot2": "Bangarori 3, jigon duhu",
+  "feat_h": "Fasaloli",
+  "feats": [
+   [
+    "Har bangarori 20",
+    "Tsarin bangarori 1, 2, 3, 4 ko 6 da danna sau ɗaya, ko kowane grid har 5 × 4. Kowane bangare yana da shafukansa."
+   ],
+   [
+    "Ba ya takura",
+    "Ana karanta manyan fayiloli kai tsaye, ba tare da nauyin duban shell na Windows ba. Babu na'urar ƙidayar lokaci ko polling lokacin da ba a amfani — lafiya a bar shi a buɗe kusa da 3ds Max, wasanni ko wasu manyan manhajoji."
+   ],
+   [
+    "Bincike nan take",
+    "Rubuta don neman kowane sunan fayil a cikin drive ɗinka. Index ɗinsa yana sabuntawa a ainihin lokaci — ba sai da haƙƙin admin ba."
+   ],
+   [
+    "Matsayin SVN a kallo ɗaya",
+    "Ana karanta alamomin da aka gyara / aka ƙara / sabani kai tsaye daga .svn — manyan fayiloli suna zama ja idan wani abu a ciki ya canza. Git da Perforce ta hanyar overlay na Windows."
+   ],
+   [
+    "Kamar Explorer",
+    "Gajerun hanyoyin madannai iri ɗaya, cikakken menu na danna dama na Windows, jan-da-sauke zuwa da daga Explorer da sauran manhajoji. Danna dama a kan hoton .webp don adana shi a matsayin PNG ko JPG."
+   ],
+   [
+    "Portable kuma na sirri",
+    "Saituna suna zama a cikin babban fayil ɗin 4Dir. Jigon haske/duhu, harsuna 32, sauya sunaye gaba ɗaya, dawo da zama da duba lafiyar Explorer duk an haɗa su."
+   ]
+  ],
+  "how_h": "Yadda ake shigarwa",
+  "how": [
+   "Sauke zip ɗin da maɓallin da ke sama (ko daga GitHub <b>Releases</b>). “Code → Download ZIP” mai kore a GitHub lambar tushe ce kawai kuma ba za ta yi aiki ba.",
+   "Danna dama a kan zip ɗin → Properties → saka alama a <b>Unblock</b> → OK. (In ba haka ba Windows yana nuna gargaɗin tsaro a duk lokaci.)",
+   "Buɗe shi a ko'ina ka danna sau biyu a kan <b>4Dir.exe</b>. (ko 4Dir.vbs idan an toshe 4Dir.exe)"
+  ],
+  "smart": "Idan Windows SmartScreen ya bayyana: danna <b>More info</b> → <b>Run anyway</b>.",
+  "sha_h": "Tabbatar da abin da aka sauke (zaɓi)",
+  "sha": "A Command Prompt gudanar da <code>certutil -hashfile 4Dir_v{ver}.zip SHA256</code> — sakamakon dole ya yi daidai da:",
+  "don_h": "Tallafa wa 4Dir",
+  "don": "4Dir kyauta ne kuma ba shi da talla. Idan ya adana maka lokaci, ƙaramar gudummawa tana taimakawa sabuntawa su ci gaba da zuwa.",
+  "faq_h": "Tambayoyin da ake yawan yi",
+  "faq": [
+   [
+    "Da gaske kyauta ne?",
+    "Eh. 4Dir kyauta ne kuma buɗaɗɗen tushe (GPL-3.0). Babu talla, babu asusu, babu gwaji."
+   ],
+   [
+    "Zan iya amfani da shi a wurin aiki?",
+    "Eh. 4Dir manhaja ce ta kyauta ƙarƙashin GPL-3.0, don haka kamfanoni ma za su iya amfani da ita kyauta, ba tare da kuɗin lasisi ko rajista ba. Tun da yana aiki ba tare da shigarwa ba, kawai ka tabbatar kamfaninka yana ba da izinin manhajojin portable."
+   ],
+   [
+    "Da gaske ya fi File Explorer sauri?",
+    "Buɗe babban fayil mai fayiloli 1,000 a sabuwar taga ya ɗauki daƙiƙa 0.4 a 4Dir da kusan daƙiƙa 2 a File Explorer. Buɗe ƙarin taga ɗaya ya ƙara kusan MB 10 na ƙwaƙwalwa a 4Dir da kusan MB 130 a File Explorer. An auna sau 5 kowanne a kan PC ɗaya (Windows 11, SSD). Idan babban fayil ɗaya yana da dubban fayiloli, bambancin yana raguwa."
+   ],
+   [
+    "Yana aika wani bayani?",
+    "Babu bayanan sirri. Yana duba sau ɗaya a rana ko akwai sabon sigar kawai (za ka iya kashe wannan a Tools)."
+   ],
+   [
+    "Wani abu ya lalace?",
+    "Tools → Save log for problem report, sannan danna “Send by email” (ko aika zip ɗin ta imel zuwa support@4dir.net). Masu amfani da GitHub kuma za su iya buɗe issue."
+   ]
+  ],
+  "src": "Lambar tushe",
+  "issues": "Bayar da rahoton matsala",
+  "lic": "Manhaja ta kyauta ƙarƙashin GPL-3.0. Windows alamar kasuwanci ce ta Microsoft.",
+  "new_h": "Sabbin abubuwa a v{ver}",
+  "hist_link": "Tsofaffin sigogi & cikakken tarihin canje-canje",
+  "hist_title": "Tarihin sigogin 4Dir — sauke tsofaffin sigogi",
+  "hist_h": "Tarihin sigogi",
+  "hist_intro": "Kowace sigar 4Dir da abin da ya canza. Ana ba da shawarar sabuwar sigar; tsofaffin suna nan idan kana buƙatarsu.",
+  "hist_dl": "Sauke",
+  "hist_latest": "sabuwa",
+  "home": "← Shafin farko na 4Dir",
+  "lang": "Harshe",
+  "fast": "Ya fi Windows File Explorer sauri!!"
+ },
+ "store": [
+  "Samu daga Microsoft Store",
+  "Antivirus ko PC na aiki yana toshe zip ɗin? Ka samu sigar Store da Microsoft ya sanya wa hannu maimakon haka (haɗa Win+E ba ya samuwa a can)."
+ ],
+ "fp": "Wasu shirye-shiryen antivirus (Microsoft Defender, HP Wolf Security, da sauransu) suna kuskuren sanya 4Dir.exe da ke cikin zip a matsayin malware. Gargaɗin ƙarya ne.\n4Dir.exe mai ƙaddamarwa ne mai KB 18 wanda kawai yake fara manhajar ({src}), kuma an kai rahotonsa ga masu kamfanonin.\nBitdefender ya tabbatar da cewa fayil ɗin lafiyayye ne; za a cire gano shi a sabuntawa masu zuwa.\nIdan an toshe shi, yi amfani da sigar Store.",
+ "fp_src": "tushe",
+ "sup_h": "Na gode, masu tallafawa",
+ "thx": [
+  "An fara saukewarka",
+  "4Dir kyauta ne kuma zai ci gaba da zama kyauta. Idan yana taimaka maka, ƙaramar gudummawa tana taimakawa sabuntawa su ci gaba da zuwa.",
+  "Wataƙila daga baya"
+ ],
+ "board": "Al'umma",
+ "star": [
+  "Kana son 4Dir? Don Allah ka ba shi tauraro a GitHub.",
+  "Ba da tauraro a GitHub"
+ ],
+ "lang_sup": "Tallafin harshe",
+ "guide": {
+  "title": "Yadda ake amfani da 4Dir",
+  "link": "Yadda ake amfani",
+  "toc": "Abubuwan da ke ciki",
+  "top": "Komawa sama",
+  "etc_h": "Wasu abubuwa",
+  "etc": [
+   "Jigo (haske/duhu) da harshe suna cikin <b>⚙ Settings ▸ General</b>. Canjin harshe yana aiki bayan ka sake kunna 4Dir.",
+   "Idan 4Dir ya fara yin abin mamaki, danna <b>Tools → Save log for problem report</b> ka aika zip ɗin da ya yi zuwa support@4dir.net. Za mu duba log ɗin don gano dalili."
+  ]
+ }
+}

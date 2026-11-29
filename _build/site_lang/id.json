@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Pengelola file multi-panel dengan tab untuk Windows (gratis, portabel)",
-  "desc": "4Dir adalah pengelola file gratis dan portabel untuk Windows: bagi jendela menjadi hingga 20 panel, masing-masing dengan tab sendiri. Pencarian cepat, status SVN, tema terang/gelap, 26 bahasa.",
+  "desc": "4Dir adalah pengelola file gratis dan portabel untuk Windows: bagi jendela menjadi hingga 20 panel, masing-masing dengan tab sendiri. Pencarian cepat, status SVN, tema terang/gelap, 32 bahasa.",
   "tagline": "Pengelola file multi-panel yang lebih cepat daripada File Explorer Windows!!",
   "sub": "Tanpa instalasi — ekstrak lalu jalankan.",
   "dl": "Unduh 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Portabel dan privat",
-    "Pengaturan tersimpan di folder 4Dir. Tema terang/gelap, 26 bahasa, ganti nama massal, pemulihan sesi, dan pemeriksaan kesehatan Explorer sudah bawaan."
+    "Pengaturan tersimpan di folder 4Dir. Tema terang/gelap, 32 bahasa, ganti nama massal, pemulihan sesi, dan pemeriksaan kesehatan Explorer sudah bawaan."
    ]
   ],
   "how_h": "Cara menginstal",

@@ -154,7 +154,7 @@ README_EN = """# 4Dir
 - **Instant search** — its own file-name index with real-time updates, no admin rights.
 - **SVN status** — badges read straight from `.svn`; Git / Perforce through Windows overlays.
 - **Feels like Explorer** — same shortcuts, full Windows context menu, drag & drop.
-- **Portable** — settings stay in the folder. Light/dark theme, 26 languages.
+- **Portable** — settings stay in the folder. Light/dark theme, 32 languages.
 
 ## Install
 
@@ -237,7 +237,7 @@ README_KO = """# 4Dir
 - **바로 찾는 검색** — 자체 파일 이름 색인, 실시간 갱신, 관리자 권한 필요 없음.
 - **SVN 상태** — `.svn` 을 직접 읽어 표시. Git·Perforce 는 윈도우 겹침 아이콘.
 - **탐색기와 같은 손맛** — 같은 단축키, 윈도우 우클릭 메뉴, 끌어다 놓기.
-- **휴대용** — 설정은 폴더 안에만. 밝게/어둡게, 26개 언어.
+- **휴대용** — 설정은 폴더 안에만. 밝게/어둡게, 32개 언어.
 
 ## 설치
 

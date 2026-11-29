@@ -27,9 +27,12 @@ LANGS = [("ko", "한국어"), ("en", "English"), ("zh_CN", "简体中文"), ("zh
          ("it", "Italiano"), ("pl", "Polski"), ("nl", "Nederlands"), ("tr", "Türkçe"), ("uk", "Українська"), ("id", "Bahasa Indonesia"),
          # 0.9.152: 10개 언어 추가 (사용자 11/26)
          ("cs", "Čeština"), ("hu", "Magyar"), ("el", "Ελληνικά"), ("ro", "Română"), ("sv", "Svenska"), ("da", "Dansk"),
-         ("fi", "Suomi"), ("nb", "Norsk (bokmål)"), ("vi", "Tiếng Việt"), ("th", "ไทย")]
-# 언어별 화면 글꼴 (윈도우 기본 탑재)
-FONTS = {"ko": "Malgun Gothic", "ja": "Yu Gothic UI", "zh_CN": "Microsoft YaHei UI", "zh_TW": "Microsoft JhengHei UI", "th": "Leelawadee UI"}
+         ("fi", "Suomi"), ("nb", "Norsk (bokmål)"), ("vi", "Tiếng Việt"), ("th", "ไทย"),
+         # 0.9.161: 6개 언어 추가 (사용자 11/29 'Ethnologue 2026 상위 20위 중 빠진 왼쪽→오른쪽 언어')
+         ("hi", "हिन्दी"), ("bn", "বাংলা"), ("mr", "मराठी"), ("te", "తెలుగు"), ("sw", "Kiswahili"), ("ha", "Hausa")]
+# 언어별 화면 글꼴 (윈도우 기본 탑재) — 0.9.161 인도 문자(데바나가리·벵골·텔루구) = Nirmala UI
+FONTS = {"ko": "Malgun Gothic", "ja": "Yu Gothic UI", "zh_CN": "Microsoft YaHei UI", "zh_TW": "Microsoft JhengHei UI", "th": "Leelawadee UI",
+         "hi": "Nirmala UI", "bn": "Nirmala UI", "mr": "Nirmala UI", "te": "Nirmala UI"}
 DEFAULT_FONT = "Segoe UI"
 
 lang = "ko"
@@ -48,7 +51,8 @@ def windows_lang():
         return "zh_TW" if sub in (1, 3, 5) else "zh_CN"
     return {0x12: "ko", 0x09: "en", 0x11: "ja", 0x0A: "es", 0x07: "de", 0x0C: "fr", 0x16: "pt_BR",
             0x19: "ru", 0x10: "it", 0x15: "pl", 0x13: "nl", 0x1F: "tr", 0x22: "uk", 0x21: "id",
-            0x05: "cs", 0x0E: "hu", 0x08: "el", 0x18: "ro", 0x1D: "sv", 0x06: "da", 0x0B: "fi", 0x14: "nb", 0x2A: "vi", 0x1E: "th"}.get(prim, "en")
+            0x05: "cs", 0x0E: "hu", 0x08: "el", 0x18: "ro", 0x1D: "sv", 0x06: "da", 0x0B: "fi", 0x14: "nb", 0x2A: "vi", 0x1E: "th",
+            0x39: "hi", 0x45: "bn", 0x4E: "mr", 0x4A: "te", 0x41: "sw", 0x68: "ha"}.get(prim, "en")
 
 
 def chosen_setting():

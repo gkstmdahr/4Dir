@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Víceokenní správce souborů s kartami pro Windows (zdarma, přenosný)",
-  "desc": "4Dir je bezplatný přenosný správce souborů pro Windows: rozdělte okno až na 20 panelů, každý s vlastními kartami. Rychlé vyhledávání, stav SVN, světlý/tmavý motiv, 26 jazyků.",
+  "desc": "4Dir je bezplatný přenosný správce souborů pro Windows: rozdělte okno až na 20 panelů, každý s vlastními kartami. Rychlé vyhledávání, stav SVN, světlý/tmavý motiv, 32 jazyků.",
   "tagline": "Víceokenní správce souborů rychlejší než Průzkumník Windows!!",
   "sub": "Bez instalace — rozbalte a spusťte.",
   "dl": "Stáhnout 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Přenosný a soukromý",
-    "Nastavení zůstává ve složce 4Dir. Světlý/tmavý motiv, 26 jazyků, hromadné přejmenování, obnovení relace a kontrola stavu Průzkumníka jsou součástí."
+    "Nastavení zůstává ve složce 4Dir. Světlý/tmavý motiv, 32 jazyků, hromadné přejmenování, obnovení relace a kontrola stavu Průzkumníka jsou součástí."
    ]
   ],
   "how_h": "Jak nainstalovat",

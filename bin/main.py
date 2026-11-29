@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.160"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 5              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.161"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 1              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -973,6 +973,8 @@ LIST_MAX_W = 360   # 0.9.149 토론 #13: 목록 보기 한 칸 최대 폭 (더 �
 VIEW_MODES = [("details", T("자세히"), 16), ("list", T("목록"), 16), ("small", T("작은 아이콘"), 16),
               ("medium", T("보통 아이콘"), 48), ("large", T("큰 아이콘"), 96), ("xlarge", T("아주 큰 아이콘"), 256)]
 MODE_PX = {k: px for k, _, px in VIEW_MODES}
+# 0.9.161 끌어 온 파일을 놓으면 그 파일들을 인자로 실행하는 파일 (탐색기와 같음 — 사용자 11/29 SURV_upload_art.bat)
+RUN_DROP_EXT = {".exe", ".bat", ".cmd", ".com", ".vbs", ".js", ".wsf", ".lnk"}
 # 정렬 기준 메뉴 (v0.9.75 사용자 의견 — 탐색기 순서). 10 이상 = 열이 없는 정렬(셸 속성, shellprops.py), 4 = 위치 열
 SORT_COLS = [(0, T("이름")), (5, T("날짜")), (2, T("유형")), (3, T("크기")), (6, T("길이")), (7, T("만든 날짜")),
              (1, T("수정한 날짜")), (4, T("파일 위치")), (8, T("미디어 작성 날짜")), (9, T("사진 크기")), (12, T("별점")), (13, T("쪽 수"))]
@@ -3551,8 +3553,15 @@ class ViewMixin(DragScrollMixin):
         # 놓을 곳: 폴더 줄 위면 그 폴더(진하게), 아니면 지금 폴더
         pos = ev.position().toPoint()
         idx = self.indexAt(pos)
-        row = idx.row() if idx.isValid() and self.model().rows[idx.row()][1] else -1
         srcs = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
+        run = self.page._run_target(self, ev)   # 0.9.161: 실행 파일(bat·exe…) 위 → 그 프로그램에 넘겨 실행 (탐색기와 같게)
+        if run:
+            ev.setDropAction(Qt.CopyAction)   # 원본은 그대로 (보내는 쪽이 지우지 않게)
+            ev.accept()
+            self._set_drop_row(idx.row())
+            drop_hint(T("→ {0}(으)로 열기").format(os.path.basename(run)), self.viewport().mapToGlobal(pos))
+            return
+        row = idx.row() if idx.isValid() and self.model().rows[idx.row()][1] else -1
         if row >= 0 and any(os.path.normcase(s) == os.path.normcase(self.model().full(self.model().rows[row])) for s in srcs):
             row = -1   # 끌고 있는 폴더 자기 자신 위
         self._set_drop_row(row)
@@ -6580,6 +6589,50 @@ class Page(QtWidgets.QWidget):
                 return self.model_.full(e)
         return self.path
 
+    def _run_target(self, view, ev):
+        """0.9.161 (사용자 11/29 'SURV_upload_art.bat 에 끌어 놓기가 안 됨'): 놓는 곳이 실행 파일(RUN_DROP_EXT, 바로 가기는 그 대상)이면
+        그 경로, 아니면 None. 끄는 파일 자기 자신 위는 None. 탐색기처럼 끌어 온 파일들을 인자로 넘겨 실행"""
+        idx = view.indexAt(ev.position().toPoint())
+        if not idx.isValid() or not ev.mimeData().hasUrls():
+            return None
+        e = self.model_.rows[idx.row()]
+        if e[1] or is_group(e):
+            return None
+        full = self.model_.full(e)
+        ext = os.path.splitext(full)[1].lower()
+        if ext == ".lnk":
+            key = (full, e[3] if len(e) > 3 else None)
+            cache = getattr(self, "_lnk_run", None)
+            if cache is None or cache[0] != key:   # 끌기 움직임마다 셸에 묻지 않게 한 번만
+                try:
+                    t = shellops.link_target(full) or ""
+                except Exception:
+                    t = ""
+                self._lnk_run = cache = (key, t if os.path.splitext(t)[1].lower() in RUN_DROP_EXT - {".lnk"} else "")
+            if not cache[1]:
+                return None
+        elif ext not in RUN_DROP_EXT:
+            return None
+        srcs = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
+        if not srcs or any(os.path.normcase(s) == os.path.normcase(full) for s in srcs):
+            return None
+        return full
+
+    def run_drop(self, prog, srcs):
+        """실행 파일에 놓기: prog 를 srcs 경로들을 인자로 실행 (작업 폴더 = prog 폴더). 탐색기와 같게 경로마다 따옴표"""
+        srcs = [os.path.normpath(s) for s in srcs]   # Qt 는 C:/a 꼴 → 탐색기처럼 C:\a (bat 등이 \ 를 기대)
+        args = subprocess.list2cmdline(srcs)
+        try:
+            os.startfile(prog, "open", args, os.path.dirname(prog))
+            log.info("실행 파일에 놓기 %s ← %d개 %s", prog, len(srcs), [os.path.basename(s) for s in srcs[:5]])
+            return True
+        except OSError as ex:
+            log.exception("실행 파일에 놓기 실패 %s", prog)
+            main = self.window()
+            if hasattr(main, "show_notice"):
+                main.show_notice(T("⚠ 실행하지 못했습니다: {0}  ✕").format(ex), ms=8000)
+            return False
+
     def drop_action(self, view, ev):
         m = ev.modifiers()
         if m & Qt.ControlModifier:
@@ -6593,6 +6646,12 @@ class Page(QtWidgets.QWidget):
 
     def drop(self, view, ev):
         srcs = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
+        run = self._run_target(view, ev)   # 0.9.161 실행 파일 위에 놓기
+        if run and srcs:
+            self.run_drop(run, srcs)
+            ev.setDropAction(Qt.CopyAction)
+            ev.accept()
+            return
         tgt = self._drop_target(view, ev)
         if ev.mimeData().hasFormat(DEV_MIME):   # 휴대폰 항목을 끌어 옴
             srcs = bytes(ev.mimeData().data(DEV_MIME)).decode("utf-8").split("\n")

@@ -5,9 +5,77 @@
 
 ORDER = ["en", "ko", "zh-CN", "zh-TW", "ja", "es", "de", "fr", "pt-BR", "ru"]
 # 1.1.0 (0.9.159, 사이트 26개 언어 — 사용자 11/28): 새 항목은 26개 언어 (ORDER 다음에 아래 16개). 10개짜리 옛 항목도 그대로 됨
-ORDER_ALL = ORDER + ["it", "pl", "nl", "tr", "uk", "id", "cs", "hu", "el", "ro", "sv", "da", "fi", "nb", "vi", "th"]
+ORDER_26 = ORDER + ["it", "pl", "nl", "tr", "uk", "id", "cs", "hu", "el", "ro", "sv", "da", "fi", "nb", "vi", "th"]
+# 1.2.0 (0.9.161, 언어 6개 추가 — 사용자 11/29): 새 항목은 32개 언어. 26개짜리 항목은 ORDER_26 으로 읽고 새 6개는 영어
+ORDER_ALL = ORDER_26 + ["hi", "bn", "mr", "te", "sw", "ha"]
 
 CHANGES = [
+("0.9.161", "2026-11-29", [
+    ('6 new languages: <b>Hindi, Bengali, Marathi, Telugu, Swahili and Hausa</b> (32 in total) — app and website.',
+     '언어 6개 추가: <b>힌디어·벵골어·마라티어·텔루구어·스와힐리어·하우사어</b>(모두 32개) — 앱과 사이트.',
+     '新增 6 种语言：<b>印地语、孟加拉语、马拉地语、泰卢固语、斯瓦希里语和豪萨语</b>（共 32 种）— 应用和网站。',
+     '新增 6 種語言：<b>印地語、孟加拉語、馬拉地語、泰盧固語、史瓦希里語和豪薩語</b>（共 32 種）— 應用程式和網站。',
+     '6 言語を追加：<b>ヒンディー語・ベンガル語・マラーティー語・テルグ語・スワヒリ語・ハウサ語</b>（計 32 言語）— アプリとサイト。',
+     '6 idiomas nuevos: <b>hindi, bengalí, maratí, telugu, suajili y hausa</b> (32 en total) — aplicación y sitio web.',
+     '6 neue Sprachen: <b>Hindi, Bengalisch, Marathi, Telugu, Swahili und Hausa</b> (insgesamt 32) — App und Website.',
+     '6 nouvelles langues : <b>hindi, bengali, marathi, télougou, swahili et haoussa</b> (32 au total) — application et site.',
+     '6 novos idiomas: <b>hindi, bengali, marati, télugo, suaíli e hauçá</b> (32 no total) — aplicativo e site.',
+     '6 новых языков: <b>хинди, бенгальский, маратхи, телугу, суахили и хауса</b> (всего 32) — приложение и сайт.',
+     '6 nuove lingue: <b>hindi, bengalese, marathi, telugu, swahili e hausa</b> (32 in tutto) — app e sito.',
+     '6 nowych języków: <b>hindi, bengalski, marathi, telugu, suahili i hausa</b> (razem 32) — aplikacja i strona.',
+     '6 nieuwe talen: <b>Hindi, Bengaals, Marathi, Telugu, Swahili en Hausa</b> (32 in totaal) — app en website.',
+     '6 yeni dil: <b>Hintçe, Bengalce, Marathi, Telugu, Svahili ve Hausa</b> (toplam 32) — uygulama ve web sitesi.',
+     '6 нових мов: <b>гінді, бенгальська, маратхі, телугу, суахілі та хауса</b> (усього 32) — застосунок і сайт.',
+     '6 bahasa baru: <b>Hindi, Bengali, Marathi, Telugu, Swahili, dan Hausa</b> (total 32) — aplikasi dan situs web.',
+     '6 nových jazyků: <b>hindština, bengálština, maráthština, telugština, svahilština a hauština</b> (celkem 32) — aplikace i web.',
+     '6 új nyelv: <b>hindi, bengáli, maráthi, telugu, szuahéli és hausza</b> (összesen 32) — alkalmazás és weboldal.',
+     '6 νέες γλώσσες: <b>Χίντι, Βεγγαλικά, Μαράτι, Τελούγκου, Σουαχίλι και Χάουσα</b> (32 συνολικά) — εφαρμογή και ιστότοπος.',
+     '6 limbi noi: <b>hindi, bengali, marathi, telugu, swahili și hausa</b> (32 în total) — aplicație și site.',
+     '6 nya språk: <b>hindi, bengali, marathi, telugu, swahili och hausa</b> (32 totalt) — app och webbplats.',
+     '6 nye sprog: <b>hindi, bengali, marathi, telugu, swahili og hausa</b> (32 i alt) — app og websted.',
+     '6 uutta kieltä: <b>hindi, bengali, marathi, telugu, swahili ja hausa</b> (yhteensä 32) — sovellus ja sivusto.',
+     '6 nye språk: <b>hindi, bengali, marathi, telugu, swahili og hausa</b> (32 totalt) — app og nettsted.',
+     '6 ngôn ngữ mới: <b>tiếng Hindi, Bengal, Marathi, Telugu, Swahili và Hausa</b> (tổng cộng 32) — ứng dụng và trang web.',
+     'เพิ่ม 6 ภาษา: <b>ฮินดี เบงกาลี มราฐี เตลูกู สวาฮีลี และเฮาซา</b> (รวม 32 ภาษา) — แอปและเว็บไซต์',
+     '6 नई भाषाएँ: <b>हिन्दी, बांग्ला, मराठी, तेलुगु, स्वाहिली और हौसा</b> (कुल 32) — ऐप और वेबसाइट।',
+     '৬টি নতুন ভাষা: <b>হিন্দি, বাংলা, মারাঠি, তেলুগু, সোয়াহিলি ও হাউসা</b> (মোট ৩২টি) — অ্যাপ ও ওয়েবসাইট।',
+     '6 नवीन भाषा: <b>हिंदी, बंगाली, मराठी, तेलुगू, स्वाहिली आणि हौसा</b> (एकूण 32) — अ\u200dॅप आणि वेबसाइट.',
+     '6 కొత్త భాషలు: <b>హిందీ, బెంగాలీ, మరాఠీ, తెలుగు, స్వాహిలి మరియు హౌసా</b> (మొత్తం 32) — యాప్ మరియు వెబ్\u200cసైట్.',
+     'Lugha 6 mpya: <b>Kihindi, Kibengali, Kimarathi, Kitelugu, Kiswahili na Kihausa</b> (jumla 32) — programu na tovuti.',
+     'Sabbin harsuna 6: <b>Hindi, Bengali, Marathi, Telugu, Swahili da Hausa</b> (jimilla 32) — manhaja da shafin yanar gizo.'),
+    ('Drop files onto a <b>program or script</b> (.exe, .bat, .cmd, .vbs, shortcut…) to run it with those files, like in File Explorer.',
+     '파일을 <b>프로그램·스크립트</b>(.exe·.bat·.cmd·.vbs·바로 가기…) 위에 놓으면 그 파일들로 실행 — 탐색기와 같게.',
+     '将文件拖放到<b>程序或脚本</b>（.exe、.bat、.cmd、.vbs、快捷方式…）上，即用这些文件运行它，与文件资源管理器相同。',
+     '將檔案拖放到<b>程式或指令碼</b>（.exe、.bat、.cmd、.vbs、捷徑…）上，即以這些檔案執行它，與檔案總管相同。',
+     'ファイルを<b>プログラム・スクリプト</b>（.exe・.bat・.cmd・.vbs・ショートカット…）の上にドロップすると、そのファイルで実行（エクスプローラーと同じ）。',
+     'Suelta archivos sobre un <b>programa o script</b> (.exe, .bat, .cmd, .vbs, acceso directo…) para ejecutarlo con ellos, como en el Explorador.',
+     'Dateien auf ein <b>Programm oder Skript</b> (.exe, .bat, .cmd, .vbs, Verknüpfung…) ziehen, um es damit zu starten — wie im Explorer.',
+     "Déposez des fichiers sur un <b>programme ou script</b> (.exe, .bat, .cmd, .vbs, raccourci…) pour le lancer avec eux, comme dans l'Explorateur.",
+     'Solte arquivos sobre um <b>programa ou script</b> (.exe, .bat, .cmd, .vbs, atalho…) para executá-lo com eles, como no Explorador.',
+     'Перетащите файлы на <b>программу или скрипт</b> (.exe, .bat, .cmd, .vbs, ярлык…), чтобы запустить её с ними — как в Проводнике.',
+     'Trascina file su un <b>programma o script</b> (.exe, .bat, .cmd, .vbs, collegamento…) per avviarlo con quei file, come in Esplora file.',
+     'Upuść pliki na <b>program lub skrypt</b> (.exe, .bat, .cmd, .vbs, skrót…), aby go z nimi uruchomić — jak w Eksploratorze.',
+     'Zet bestanden neer op een <b>programma of script</b> (.exe, .bat, .cmd, .vbs, snelkoppeling…) om het ermee te starten, zoals in Verkenner.',
+     "Dosyaları bir <b>program veya betik</b> (.exe, .bat, .cmd, .vbs, kısayol…) üzerine bırakın; Dosya Gezgini'ndeki gibi onlarla çalışır.",
+     'Перетягніть файли на <b>програму чи скрипт</b> (.exe, .bat, .cmd, .vbs, ярлик…), щоб запустити її з ними — як у Провіднику.',
+     'Jatuhkan file ke <b>program atau skrip</b> (.exe, .bat, .cmd, .vbs, pintasan…) untuk menjalankannya dengan file itu, seperti di File Explorer.',
+     'Přetáhněte soubory na <b>program nebo skript</b> (.exe, .bat, .cmd, .vbs, zástupce…) a spustí se s nimi — jako v Průzkumníku.',
+     'Húzza a fájlokat egy <b>programra vagy szkriptre</b> (.exe, .bat, .cmd, .vbs, parancsikon…), és azokkal indul — mint az Intézőben.',
+     'Αφήστε αρχεία πάνω σε <b>πρόγραμμα ή σενάριο</b> (.exe, .bat, .cmd, .vbs, συντόμευση…) για να εκτελεστεί με αυτά, όπως στην Εξερεύνηση.',
+     'Plasați fișiere pe un <b>program sau script</b> (.exe, .bat, .cmd, .vbs, comandă rapidă…) pentru a-l rula cu ele, ca în Explorer.',
+     'Släpp filer på ett <b>program eller skript</b> (.exe, .bat, .cmd, .vbs, genväg…) för att köra det med dem, som i Utforskaren.',
+     'Slip filer på et <b>program eller script</b> (.exe, .bat, .cmd, .vbs, genvej…) for at køre det med dem, som i Stifinder.',
+     'Pudota tiedostoja <b>ohjelman tai komentosarjan</b> (.exe, .bat, .cmd, .vbs, pikakuvake…) päälle ajaaksesi sen niillä, kuten Resurssienhallinnassa.',
+     'Slipp filer på et <b>program eller skript</b> (.exe, .bat, .cmd, .vbs, snarvei…) for å kjøre det med dem, som i Filutforsker.',
+     'Thả tệp lên <b>chương trình hoặc tập lệnh</b> (.exe, .bat, .cmd, .vbs, lối tắt…) để chạy nó với các tệp đó, giống File Explorer.',
+     'วางไฟล์ลงบน<b>โปรแกรมหรือสคริปต์</b> (.exe, .bat, .cmd, .vbs, ทางลัด…) เพื่อเรียกใช้ด้วยไฟล์เหล่านั้น เหมือนใน File Explorer',
+     'फ़ाइलों को किसी <b>प्रोग्राम या स्क्रिप्ट</b> (.exe, .bat, .cmd, .vbs, शॉर्टकट…) पर छोड़ें — File Explorer की तरह उन्हीं फ़ाइलों के साथ चलता है।',
+     'ফাইলগুলো কোনো <b>প্রোগ্রাম বা স্ক্রিপ্টের</b> (.exe, .bat, .cmd, .vbs, শর্টকাট…) ওপর ছাড়ুন — File Explorer-এর মতো সেই ফাইলগুলো নিয়ে চলবে।',
+     'फाइल्स एखाद्या <b>प्रोग्राम किंवा स्क्रिप्टवर</b> (.exe, .bat, .cmd, .vbs, शॉर्टकट…) सोडा — File Explorer प्रमाणे त्या फाइल्ससह चालेल.',
+     'ఫైల్\u200cలను ఏదైనా <b>ప్రోగ్రామ్ లేదా స్క్రిప్ట్</b> (.exe, .bat, .cmd, .vbs, షార్ట్\u200cకట్…) పై వదలండి — File Explorer లాగే ఆ ఫైల్\u200cలతో నడుస్తుంది.',
+     'Dondosha faili juu ya <b>programu au skripti</b> (.exe, .bat, .cmd, .vbs, njia ya mkato…) ili iendeshwe nazo, kama kwenye File Explorer.',
+     'Saki fayiloli a kan <b>manhaja ko rubutun umarni</b> (.exe, .bat, .cmd, .vbs, gajeriyar hanya…) don a gudanar da shi da su, kamar a File Explorer.'),
+]),
 ("0.9.160", "2026-11-29", [
     ('Favorites are now <b>kept per PC</b>: each PC sees only its own list, and lists from other PCs (e.g. after restoring a backup) can be imported in <b>Organize favorites</b>.',
      '즐겨찾기를 <b>PC마다 따로</b>: 각 PC는 자기 목록만 보고, 다른 PC 목록(백업 복원 등)은 <b>즐겨찾기 정리</b>에서 골라 가져오기.',
@@ -2250,12 +2318,12 @@ CHANGES = [
 
 
 def items(ver, lang):
-    """1.1.0: 항목이 26개 언어면 ORDER_ALL, 10개면 ORDER — 그 언어가 없으면 영어"""
+    """1.2.0: 항목 언어 수(10·26·32)에 맞는 순서로 — 그 언어가 없으면 영어"""
     for v, d, its in CHANGES:
         if v == ver:
             out = []
             for it in its:
-                order = ORDER_ALL if len(it) == len(ORDER_ALL) else ORDER
+                order = {len(ORDER): ORDER, len(ORDER_26): ORDER_26, len(ORDER_ALL): ORDER_ALL}[len(it)]
                 out.append(it[order.index(lang)] if lang in order else it[0])
             return out
     return []

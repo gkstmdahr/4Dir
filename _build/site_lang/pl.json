@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Wielopanelowy menedżer plików z kartami dla Windows (darmowy, przenośny)",
-  "desc": "4Dir to darmowy, przenośny menedżer plików dla Windows: podziel okno na maksymalnie 20 paneli, każdy z własnymi kartami. Szybkie wyszukiwanie, status SVN, jasny/ciemny motyw, 26 języków.",
+  "desc": "4Dir to darmowy, przenośny menedżer plików dla Windows: podziel okno na maksymalnie 20 paneli, każdy z własnymi kartami. Szybkie wyszukiwanie, status SVN, jasny/ciemny motyw, 32 języki.",
   "tagline": "Wielopanelowy menedżer plików szybszy niż Eksplorator plików Windows!!",
   "sub": "Bez instalacji — rozpakuj i uruchom.",
   "dl": "Pobierz 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Przenośny i prywatny",
-    "Ustawienia zostają w folderze 4Dir. Jasny/ciemny motyw, 26 języków, zbiorcza zmiana nazw, przywracanie sesji i wbudowana kontrola kondycji Eksploratora."
+    "Ustawienia zostają w folderze 4Dir. Jasny/ciemny motyw, 32 języki, zbiorcza zmiana nazw, przywracanie sesji i wbudowana kontrola kondycji Eksploratora."
    ]
   ],
   "how_h": "Jak zainstalować",

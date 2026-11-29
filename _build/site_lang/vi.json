@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Trình quản lý tệp nhiều ngăn có tab cho Windows (miễn phí, chạy không cần cài)",
-  "desc": "4Dir là trình quản lý tệp miễn phí, chạy không cần cài đặt cho Windows: chia cửa sổ thành tối đa 20 ngăn, mỗi ngăn có tab riêng. Tìm kiếm nhanh, trạng thái SVN, giao diện sáng/tối, 26 ngôn ngữ.",
+  "desc": "4Dir là trình quản lý tệp miễn phí, chạy không cần cài đặt cho Windows: chia cửa sổ thành tối đa 20 ngăn, mỗi ngăn có tab riêng. Tìm kiếm nhanh, trạng thái SVN, giao diện sáng/tối, 32 ngôn ngữ.",
   "tagline": "Trình quản lý tệp nhiều ngăn nhanh hơn File Explorer của Windows!!",
   "sub": "Không cần cài đặt — giải nén và chạy.",
   "dl": "Tải 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Di động và riêng tư",
-    "Cài đặt nằm trong thư mục 4Dir. Giao diện sáng/tối, 26 ngôn ngữ, đổi tên hàng loạt, khôi phục phiên làm việc và kiểm tra tình trạng Explorer được tích hợp sẵn."
+    "Cài đặt nằm trong thư mục 4Dir. Giao diện sáng/tối, 32 ngôn ngữ, đổi tên hàng loạt, khôi phục phiên làm việc và kiểm tra tình trạng Explorer được tích hợp sẵn."
    ]
   ],
   "how_h": "Cách cài đặt",

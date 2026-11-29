@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Manager de fișiere cu mai multe panouri și file pentru Windows (gratuit, portabil)",
-  "desc": "4Dir este un manager de fișiere gratuit și portabil pentru Windows: împarte fereastra în până la 20 de panouri, fiecare cu filele lui. Căutare rapidă, stare SVN, temă luminoasă/întunecată, 26 de limbi.",
+  "desc": "4Dir este un manager de fișiere gratuit și portabil pentru Windows: împarte fereastra în până la 20 de panouri, fiecare cu filele lui. Căutare rapidă, stare SVN, temă luminoasă/întunecată, 32 de limbi.",
   "tagline": "Un manager de fișiere cu mai multe panouri, mai rapid decât Windows File Explorer!!",
   "sub": "Fără instalare — dezarhivezi și rulezi.",
   "dl": "Descarcă 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Portabil și privat",
-    "Setările rămân în folderul 4Dir. Temă luminoasă/întunecată, 26 de limbi, redenumire în masă, restaurarea sesiunii și o verificare a stării Explorer, toate integrate."
+    "Setările rămân în folderul 4Dir. Temă luminoasă/întunecată, 32 de limbi, redenumire în masă, restaurarea sesiunii și o verificare a stării Explorer, toate integrate."
    ]
   ],
   "how_h": "Cum se instalează",

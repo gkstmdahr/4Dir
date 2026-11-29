@@ -1,0 +1,115 @@
+{
+ "T": {
+  "title": "4Dir — Kidhibiti cha faili chenye vidirisha vingi na vichupo kwa Windows (bure, portable)",
+  "desc": "4Dir ni kidhibiti cha faili cha bure na portable kwa Windows: gawa dirisha hadi vidirisha 20, kila kimoja na vichupo vyake. Utafutaji wa haraka, hali ya SVN, mandhari angavu/meusi, lugha 32.",
+  "tagline": "Kidhibiti cha faili chenye vidirisha vingi kilicho haraka kuliko Windows File Explorer!!",
+  "sub": "Hakuna usakinishaji — fungua zip na uendeshe.",
+  "dl": "Pakua 4Dir v{ver}",
+  "dlnote": "Windows 10/11 64-bit · {size} · {date} · bure",
+  "shot1": "Vidirisha 4, mandhari angavu",
+  "shot2": "Vidirisha 3, mandhari meusi",
+  "feat_h": "Vipengele",
+  "feats": [
+   [
+    "Hadi vidirisha 20",
+    "Mpangilio wa vidirisha 1, 2, 3, 4 au 6 kwa kubofya mara moja, au gridi yoyote hadi 5 × 4. Kila kidirisha kina vichupo vyake."
+   ],
+   [
+    "Haikusumbui",
+    "Folda husomwa moja kwa moja, bila mwonekano mzito wa shell ya Windows. Hakuna vipima muda wala polling wakati haitumiki — salama kuiacha wazi pamoja na 3ds Max, michezo au programu nyingine nzito."
+   ],
+   [
+    "Utafutaji wa papo hapo",
+    "Andika ili kutafuta kila jina la faili kwenye diski zako. Faharasa yake yenyewe husasishwa papo hapo — hakuna haja ya haki za msimamizi."
+   ],
+   [
+    "Hali ya SVN kwa mtazamo mmoja",
+    "Beji za zilizobadilishwa / zilizoongezwa / mgongano husomwa moja kwa moja kutoka .svn — folda huwa nyekundu kitu ndani kikibadilika. Git na Perforce kupitia overlay za Windows."
+   ],
+   [
+    "Inahisi kama Explorer",
+    "Njia za mkato za kibodi zilezile, menyu kamili ya kubofya kulia ya Windows, buruta na uachilie kwenda na kutoka Explorer na programu nyingine. Bofya kulia picha ya .webp ili kuihifadhi kama PNG au JPG."
+   ],
+   [
+    "Portable na ya faragha",
+    "Mipangilio hubaki kwenye folda ya 4Dir. Mandhari angavu/meusi, lugha 32, kubadilisha majina kwa wingi, kurejesha kipindi na ukaguzi wa afya wa Explorer vimejengewa ndani."
+   ]
+  ],
+  "how_h": "Jinsi ya kusakinisha",
+  "how": [
+   "Pakua zip kwa kitufe cha juu (au kutoka GitHub <b>Releases</b>). “Code → Download ZIP” ya kijani kwenye GitHub ni msimbo chanzo tu na haitaendesha.",
+   "Bofya kulia zip → Properties → tia alama <b>Unblock</b> → OK. (Vinginevyo Windows huonyesha onyo la usalama kila mara.)",
+   "Ifungue popote na ubofye mara mbili <b>4Dir.exe</b>. (au 4Dir.vbs ikiwa 4Dir.exe imezuiwa)"
+  ],
+  "smart": "Windows SmartScreen ikionekana: bofya <b>More info</b> → <b>Run anyway</b>.",
+  "sha_h": "Thibitisha upakuaji (si lazima)",
+  "sha": "Kwenye Command Prompt endesha <code>certutil -hashfile 4Dir_v{ver}.zip SHA256</code> — matokeo lazima yalingane na:",
+  "don_h": "Unga mkono 4Dir",
+  "don": "4Dir ni bure na haina matangazo. Ikikuokolea muda, mchango mdogo husaidia masasisho yaendelee kuja.",
+  "faq_h": "Maswali yanayoulizwa mara nyingi",
+  "faq": [
+   [
+    "Kweli ni bure?",
+    "Ndiyo. 4Dir ni bure na chanzo huria (GPL-3.0). Hakuna matangazo, hakuna akaunti, hakuna kipindi cha majaribio."
+   ],
+   [
+    "Naweza kuitumia kazini?",
+    "Ndiyo. 4Dir ni programu huria ya GPL-3.0, kwa hivyo makampuni pia yanaweza kuitumia bure, bila ada ya leseni wala usajili. Kwa kuwa inaendeshwa bila kusakinishwa, hakikisha tu kampuni yako inaruhusu programu za portable."
+   ],
+   [
+    "Kweli ni haraka kuliko File Explorer?",
+    "Kufungua folda yenye faili 1,000 kwenye dirisha jipya kulichukua sekunde 0.4 kwenye 4Dir na takriban sekunde 2 kwenye File Explorer. Kufungua dirisha moja zaidi kuliongeza takriban MB 10 za kumbukumbu kwenye 4Dir na takriban MB 130 kwenye File Explorer. Imepimwa mara 5 kila moja kwenye PC ileile (Windows 11, SSD). Folda moja ikiwa na makumi ya maelfu ya faili, tofauti hupungua."
+   ],
+   [
+    "Inatuma data yoyote?",
+    "Hakuna data ya kibinafsi. Hukagua mara moja kwa siku tu kama toleo jipya lipo (unaweza kuzima hii kwenye Tools)."
+   ],
+   [
+    "Kuna kitu kimeharibika?",
+    "Tools → Save log for problem report, kisha bonyeza “Send by email” (au tuma zip kwa barua pepe kwa support@4dir.net). Watumiaji wa GitHub wanaweza pia kufungua issue."
+   ]
+  ],
+  "src": "Msimbo chanzo",
+  "issues": "Ripoti tatizo",
+  "lic": "Programu huria chini ya GPL-3.0. Windows ni alama ya biashara ya Microsoft.",
+  "new_h": "Mapya katika v{ver}",
+  "hist_link": "Matoleo ya zamani na historia kamili ya mabadiliko",
+  "hist_title": "Historia ya matoleo ya 4Dir — pakua matoleo ya zamani",
+  "hist_h": "Historia ya matoleo",
+  "hist_intro": "Kila toleo la 4Dir na kilichobadilika. Toleo jipya zaidi linapendekezwa; ya zamani hubaki hapa endapo unayahitaji.",
+  "hist_dl": "Pakua",
+  "hist_latest": "jipya zaidi",
+  "home": "← Mwanzo wa 4Dir",
+  "lang": "Lugha",
+  "fast": "Haraka kuliko Windows File Explorer!!"
+ },
+ "store": [
+  "Pata kutoka Microsoft Store",
+  "Antivirus au PC ya kazini inazuia zip? Pata toleo la Store lililosainiwa na Microsoft badala yake (kuunganisha Win+E hakupatikani huko)."
+ ],
+ "fp": "Baadhi ya programu za antivirus (Microsoft Defender, HP Wolf Security, n.k.) huweka alama kimakosa 4Dir.exe ndani ya zip kuwa programu hasidi. Ni onyo la uongo.\n4Dir.exe ni kizinduzi cha KB 18 kinachoanzisha programu tu ({src}), na kimeripotiwa kwa watengenezaji.\nBitdefender imethibitisha faili ni safi; utambuzi huo utaondolewa katika masasisho yajayo.\nIkizuiwa, tumia toleo la Store.",
+ "fp_src": "msimbo chanzo",
+ "sup_h": "Asanteni, wafadhili",
+ "thx": [
+  "Upakuaji wako umeanza",
+  "4Dir ni bure na itaendelea kuwa bure. Ikikusaidia, mchango mdogo husaidia masasisho yaendelee kuja.",
+  "Labda baadaye"
+ ],
+ "board": "Jumuiya",
+ "star": [
+  "Unapenda 4Dir? Tafadhali ipe nyota kwenye GitHub.",
+  "Weka nyota kwenye GitHub"
+ ],
+ "lang_sup": "Msaada wa lugha",
+ "guide": {
+  "title": "Jinsi ya kutumia 4Dir",
+  "link": "Jinsi ya kutumia",
+  "toc": "Yaliyomo",
+  "top": "Rudi juu",
+  "etc_h": "Mengineyo",
+  "etc": [
+   "Mandhari (angavu/meusi) na lugha ziko kwenye <b>⚙ Settings ▸ General</b>. Mabadiliko ya lugha huanza kutumika baada ya kuwasha upya 4Dir.",
+   "Ikiwa 4Dir inaanza kufanya mambo ya ajabu, bofya <b>Tools → Save log for problem report</b> na utume zip inayotengenezwa kwa support@4dir.net. Tutaangalia kumbukumbu (log) kutafuta chanzo."
+  ]
+ }
+}

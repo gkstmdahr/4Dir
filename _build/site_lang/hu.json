@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Többpaneles, füles fájlkezelő Windowshoz (ingyenes, hordozható)",
-  "desc": "A 4Dir ingyenes, hordozható fájlkezelő Windowshoz: osszd fel az ablakot akár 20 panelre, mindegyik saját fülekkel. Gyors keresés, SVN-állapot, világos/sötét téma, 26 nyelv.",
+  "desc": "A 4Dir ingyenes, hordozható fájlkezelő Windowshoz: osszd fel az ablakot akár 20 panelre, mindegyik saját fülekkel. Gyors keresés, SVN-állapot, világos/sötét téma, 32 nyelv.",
   "tagline": "Többpaneles fájlkezelő, ami gyorsabb a Windows Fájlkezelőnél!!",
   "sub": "Telepítés nélkül — csomagold ki, és indítsd el.",
   "dl": "4Dir v{ver} letöltése",
@@ -32,7 +32,7 @@
    ],
    [
     "Hordozható és privát",
-    "A beállítások a 4Dir mappában maradnak. Világos/sötét téma, 26 nyelv, tömeges átnevezés, munkamenet-visszaállítás és Fájlkezelő-állapotellenőrzés is van beépítve."
+    "A beállítások a 4Dir mappában maradnak. Világos/sötét téma, 32 nyelv, tömeges átnevezés, munkamenet-visszaállítás és Fájlkezelő-állapotellenőrzés is van beépítve."
    ]
   ],
   "how_h": "Telepítés",

@@ -2537,5 +2537,6 @@
  "백업에서 즐겨찾기 불러오기": "Favoriten aus Sicherung laden",
  "구글 드라이브에 연결돼 있지 않습니다. 설정 ▸ 백업에서 구글로 로그인한 뒤 다시 해 주세요.": "Nicht mit Google Drive verbunden. Unter Einstellungen ▸ Sicherung mit Google anmelden und erneut versuchen.",
  "불러오지 못했습니다: {0}": "Laden fehlgeschlagen: {0}",
- "이 백업에는 불러올 즐겨찾기가 없습니다.": "Diese Sicherung enthält keine Favoriten."
+ "이 백업에는 불러올 즐겨찾기가 없습니다.": "Diese Sicherung enthält keine Favoriten.",
+ "→ {0}(으)로 열기": "→ Mit {0} öffnen"
 }

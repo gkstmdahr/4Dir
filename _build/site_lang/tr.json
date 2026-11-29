@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Windows için çok bölmeli, sekmeli dosya yöneticisi (ücretsiz, taşınabilir)",
-  "desc": "4Dir, Windows için ücretsiz ve taşınabilir bir dosya yöneticisidir: pencereyi her biri kendi sekmelerine sahip en fazla 20 bölmeye ayırın. Hızlı arama, SVN durumu, açık/koyu tema, 26 dil.",
+  "desc": "4Dir, Windows için ücretsiz ve taşınabilir bir dosya yöneticisidir: pencereyi her biri kendi sekmelerine sahip en fazla 20 bölmeye ayırın. Hızlı arama, SVN durumu, açık/koyu tema, 32 dil.",
   "tagline": "Windows Dosya Gezgini'nden daha hızlı, çok bölmeli bir dosya yöneticisi!!",
   "sub": "Kurulum yok — zip'i açın ve çalıştırın.",
   "dl": "4Dir v{ver} indir",
@@ -32,7 +32,7 @@
    ],
    [
     "Taşınabilir ve gizli",
-    "Ayarlar 4Dir klasöründe kalır. Açık/koyu tema, 26 dil, toplu yeniden adlandırma, oturum geri yükleme ve yerleşik Dosya Gezgini sağlık denetimi."
+    "Ayarlar 4Dir klasöründe kalır. Açık/koyu tema, 32 dil, toplu yeniden adlandırma, oturum geri yükleme ve yerleşik Dosya Gezgini sağlık denetimi."
    ]
   ],
   "how_h": "Nasıl kurulur",

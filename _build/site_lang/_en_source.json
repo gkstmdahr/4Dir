@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Multi-pane tabbed file manager for Windows (free, portable)",
-  "desc": "4Dir is a free, portable file manager for Windows: split the window into up to 20 panes, each with its own tabs. Fast search, SVN status, light/dark theme, 26 languages.",
+  "desc": "4Dir is a free, portable file manager for Windows: split the window into up to 20 panes, each with its own tabs. Fast search, SVN status, light/dark theme, 32 languages.",
   "tagline": "A multi-pane file manager faster than Windows File Explorer!!",
   "sub": "No installation — unzip and run.",
   "dl": "Download 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Portable and private",
-    "Settings stay in the 4Dir folder. Light/dark theme, 26 languages, batch rename, session restore and an Explorer health check built in."
+    "Settings stay in the 4Dir folder. Light/dark theme, 32 languages, batch rename, session restore and an Explorer health check built in."
    ]
   ],
   "how_h": "How to install",

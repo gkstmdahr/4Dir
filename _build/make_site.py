@@ -745,7 +745,7 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(OUT)
     assert CL.CHANGES[0][0] == rel[0], f"changelog.py 맨 위({CL.CHANGES[0][0]})가 배포판 v{rel[0]} 이 아님 — 바뀐 점 먼저 적을 것"
-    assert all(len(it) in (len(CL.ORDER), len(CL.ORDER_ALL)) for _, _, its in CL.CHANGES for it in its), "changelog 항목 언어 수 틀림"
+    assert all(len(it) in (len(CL.ORDER), len(getattr(CL, "ORDER_26", CL.ORDER_ALL)), len(CL.ORDER_ALL)) for _, _, its in CL.CHANGES for it in its), "changelog 항목 언어 수 틀림"
     for lang in ST.LANGS:
         t = ST.T[lang]
         assert set(t) == set(ST.T["en"]), (lang, set(ST.T["en"]) ^ set(t))

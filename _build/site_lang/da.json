@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Filhåndtering med flere ruder og faner til Windows (gratis, bærbar)",
-  "desc": "4Dir er en gratis, bærbar filhåndtering til Windows: del vinduet op i op til 20 ruder, hver med sine egne faner. Hurtig søgning, SVN-status, lyst/mørkt tema, 26 sprog.",
+  "desc": "4Dir er en gratis, bærbar filhåndtering til Windows: del vinduet op i op til 20 ruder, hver med sine egne faner. Hurtig søgning, SVN-status, lyst/mørkt tema, 32 sprog.",
   "tagline": "En filhåndtering med flere ruder, hurtigere end Windows Stifinder!!",
   "sub": "Ingen installation — udpak og kør.",
   "dl": "Download 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Bærbar og privat",
-    "Indstillingerne bliver i 4Dir-mappen. Lyst/mørkt tema, 26 sprog, masseomdøbning, gendannelse af session og et sundhedstjek af Stifinder er indbygget."
+    "Indstillingerne bliver i 4Dir-mappen. Lyst/mørkt tema, 32 sprog, masseomdøbning, gendannelse af session og et sundhedstjek af Stifinder er indbygget."
    ]
   ],
   "how_h": "Sådan installerer du",
