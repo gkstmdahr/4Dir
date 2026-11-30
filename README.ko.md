@@ -32,6 +32,10 @@
 
 4Dir 는 무료이고 광고가 없습니다. 도움이 됐다면 [사이트](https://4dir.net/ko/#donate)에서 후원할 수 있습니다.
 
+## 코드 서명 정책
+
+[코드 서명 정책](https://4dir.net/code-signing.html)(무엇을 서명하는지, 역할)과 [개인정보 처리방침](https://4dir.net/privacy.html)을 참고하세요.
+
 ## 라이선스
 
 GPL-3.0 — [LICENSE](LICENSE). "4Dir" 이름과 아이콘은 원작 프로젝트 표시이므로, 고쳐서 따로 배포할 때는 다른 이름을 써 주세요.

@@ -39,6 +39,10 @@ In 4Dir: **Tools → Save log for problem report → Send by email**, or email t
 
 4Dir is free and has no ads. If it saves you time, you can support development on the [website](https://4dir.net/#donate).
 
+## Code signing policy
+
+See the [code signing policy](https://4dir.net/code-signing.html) (what is signed, team roles) and the [privacy policy](https://4dir.net/privacy.html).
+
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE). The name "4Dir" and its icon identify the original project; please use a different name for forks.

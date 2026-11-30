@@ -17,7 +17,7 @@ import shutil
 import subprocess
 
 FUNDING = "github: gkstmdahr\nko_fi: 4dirofficial\n"
-MAKE_PUBLIC_VER = "1.3.0"   # 1.3.0: 후원 단추(.github/FUNDING.yml — GitHub Sponsors·Ko-fi, 11/28 Sponsors 승인) /1.2.0: TRANSLATING.md(번역 고치기 안내)·lang_user 빼기 / 1.1.1: README 별 부탁·16개 언어·4Dir.exe / 1.1.0: 태그·가상 그룹 파일(4Dir_tags.json, 개인 데이터) 빼기 / 1.0.9: restore_backup·_restore_pending 빼기 / 1.0.8: 색 라벨 파일(4Dir_labels.json) 빼기
+MAKE_PUBLIC_VER = "1.4.0"   # 1.4.0: README 코드 서명 정책·개인정보 링크(사용자 11/30) / 1.3.0: 후원 단추(.github/FUNDING.yml — GitHub Sponsors·Ko-fi, 11/28 Sponsors 승인) /1.2.0: TRANSLATING.md(번역 고치기 안내)·lang_user 빼기 / 1.1.1: README 별 부탁·16개 언어·4Dir.exe / 1.1.0: 태그·가상 그룹 파일(4Dir_tags.json, 개인 데이터) 빼기 / 1.0.9: restore_backup·_restore_pending 빼기 / 1.0.8: 색 라벨 파일(4Dir_labels.json) 빼기
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 BIN = os.path.join(ROOT, "bin")
@@ -177,6 +177,10 @@ In 4Dir: **Tools → Save log for problem report → Send by email**, or email t
 
 4Dir is free and has no ads. If it saves you time, you can support development on the [website]({site}#donate).
 
+## Code signing policy
+
+See the [code signing policy]({site}code-signing.html) (what is signed, team roles) and the [privacy policy]({site}privacy.html).
+
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE). The name "4Dir" and its icon identify the original project; please use a different name for forks.
@@ -252,6 +256,10 @@ README_KO = """# 4Dir
 ## 후원
 
 4Dir 는 무료이고 광고가 없습니다. 도움이 됐다면 [사이트]({site}ko/#donate)에서 후원할 수 있습니다.
+
+## 코드 서명 정책
+
+[코드 서명 정책]({site}code-signing.html)(무엇을 서명하는지, 역할)과 [개인정보 처리방침]({site}privacy.html)을 참고하세요.
 
 ## 라이선스
 
