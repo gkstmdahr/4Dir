@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.161"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 1              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.162"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 10             #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -930,6 +930,7 @@ class TipGate(QtCore.QObject):
 
 TIP_GATE = TipGate()
 from i18n import T  # noqa: E402  (화면 문구 번역)
+RTL = i18n.is_rtl()  # 0.9.162 오른쪽→왼쪽 언어(아랍어·우르두어) — 화면 좌우 뒤집힘
 
 VIEW_KEYS = {}   # 파일 목록 단축키 {키: 기능} — Main.apply_keys 가 채움
 
@@ -1405,6 +1406,34 @@ def disp_path(p):
     if is_home(p):
         return T("홈")
     return T(THIS_PC) if p == THIS_PC else p
+
+
+def name_matcher(text):
+    """빠른 필터·강조 필터 공용 맞춤: 이름에 글자 포함(대소문자 무시), * ? 가 있으면 와일드카드 (e[7] = 보이는 이름)"""
+    f = text.strip().lower()
+    if "*" in f or "?" in f:
+        import fnmatch
+        pat = f if ("*" in f[0] + f[-1]) else f"*{f}*"
+        return lambda e: fnmatch.fnmatch((e[7] or e[0]).lower(), pat)
+    return lambda e: f in (e[7] or e[0]).lower()
+
+
+HL_BG = ("#fff2a8", "#5c4f10")   # 강조 필터 배경 (밝게, 어둡게)
+
+
+def new_tab_path(cur):
+    """새 탭(Ctrl+T·+ 단추·탭 줄 빈 곳 두 번 누르기)으로 열 폴더 — 0.9.162 빌드 6 토론 #23.
+    설정 new_tab_dir: "" = 지금 폴더(예전처럼), "home" = 홈(빌드 10), THIS_PC = 내 PC, 그 밖 = 그 폴더 (없어졌으면 지금 폴더)"""
+    d = SETTINGS["new_tab_dir"]
+    cur = cur or THIS_PC
+    if not d:
+        return cur
+    if d == "home":   # 0.9.162 빌드 10 사용자 11/30 '홈은 선택지로만' (기본은 지금 폴더 그대로)
+        return HOME
+    if d == THIS_PC or os.path.isdir(d):
+        return d
+    log.warning("새 탭 폴더 %s 없음 → 지금 폴더 %s", d, cur)
+    return cur
 
 
 def tab_title(p):
@@ -2127,6 +2156,8 @@ class DirModel(QtCore.QAbstractTableModel):
         self.all = []      # 폴더의 전체 항목 (정렬됨)
         self.rows = []     # 화면에 보이는 항목 (빠른 필터 적용)
         self.filter = ""
+        self.hl = ""       # 0.9.162 빌드 9 토론 #22 강조 필터 글자 (맞는 이름만 배경색, 나머지도 보임)
+        self._hl_ok = None
         self.sort_col, self.sort_order = 0, Qt.AscendingOrder
         self.icon_px = 16
         self.svn = {}      # 이름 → SVN 상태 (svnstat.folder_status, 따로 늦게 채움)
@@ -2293,6 +2324,12 @@ class DirModel(QtCore.QAbstractTableModel):
         return None
 
     def data(self, idx, role=Qt.DisplayRole):
+        r = self._data(idx, role)
+        if role == Qt.DisplayRole and RTL and r and isinstance(r, str):   # 0.9.162 오른쪽→왼쪽 화면: 이름·날짜·크기 글자 순서 안 섞이게 묶음
+            return i18n.ltr(r)
+        return r
+
+    def _data(self, idx, role=Qt.DisplayRole):
         if not idx.isValid():
             return None
         e, c = self.rows[idx.row()], idx.column()
@@ -2400,6 +2437,8 @@ class DirModel(QtCore.QAbstractTableModel):
             f = QtGui.QFont()
             f.setBold(True)
             return f
+        elif role == Qt.BackgroundRole and self._hl_ok is not None and self._hl_ok(e):   # 0.9.162 빌드 9 강조 필터
+            return QtGui.QColor(HL_BG[bool(SETTINGS["dark"])])
         elif role == Qt.BackgroundRole and LABELS.data:
             lc = LABELS.get(self.full(e))
             b = labels.bg(lc, SETTINGS["dark"]) if lc else ""
@@ -2737,14 +2776,21 @@ class DirModel(QtCore.QAbstractTableModel):
             rows = [e for e in rows if kind_of(e) in kinds]
         if self.only is not None:   # 0.9.127 빌드 5 고른 것만 보기
             rows = [e for e in rows if e[0] in self.only]
-        f = self.filter.strip().lower()
-        if not f:
+        if not self.filter.strip():
             return list(rows)
-        if "*" in f or "?" in f:
-            import fnmatch
-            pat = f if ("*" in f[0] + f[-1]) else f"*{f}*"
-            return [e for e in rows if fnmatch.fnmatch((e[7] or e[0]).lower(), pat)]
-        return [e for e in rows if f in (e[7] or e[0]).lower()]
+        ok = name_matcher(self.filter)
+        return [e for e in rows if ok(e)]
+
+    def set_hl(self, text):
+        """0.9.162 빌드 9 토론 #22: 강조 필터 — 줄은 그대로, 맞는 이름만 배경색 (다시 그리기만)"""
+        self.hl = text or ""
+        self._hl_ok = name_matcher(self.hl) if self.hl.strip() else None
+        if self.rows:
+            self.dataChanged.emit(self.index(0, 0), self.index(len(self.rows) - 1, self.columnCount() - 1), [Qt.BackgroundRole])
+
+    def hl_count(self):
+        ok = self._hl_ok
+        return sum(1 for e in self.rows if ok(e)) if ok else 0
 
     def append_rows(self, rows):
         """폴더 아래 찾기 중간 결과 추가"""
@@ -3571,7 +3617,8 @@ class ViewMixin(DragScrollMixin):
             drop_hint(None)
         else:
             name = os.path.basename(tgt.rstrip("\\")) or tgt
-            fmt = T("→ {0}(으)로 이동") if act == Qt.MoveAction else T("→ {0}(으)로 복사")
+            fmt = (T("→ {0}에 바로 가기 만들기") if act == Qt.LinkAction else
+                   T("→ {0}(으)로 이동") if act == Qt.MoveAction else T("→ {0}(으)로 복사"))
             drop_hint(fmt.format(name), self.viewport().mapToGlobal(pos))
 
     def dragLeaveEvent(self, ev):
@@ -4668,6 +4715,7 @@ class Page(QtWidgets.QWidget):
             if old:
                 self.from_locked = False
             self.model_.filter = ""   # 다른 폴더로 가면 빠른 필터 해제
+            self.model_.hl, self.model_._hl_ok = "", None   # 강조 필터도 (0.9.162 빌드 9)
             self.model_.ext_filter = set()   # 형식 단추도 (빌드 17)
             self.model_.only = None   # 고른 것만 보기도 (0.9.127 빌드 5)
             if THUMBS is not None and old:
@@ -4984,6 +5032,21 @@ class Page(QtWidgets.QWidget):
         log.info("형식 거르기 %s → %d/%d", sorted(kinds) or "전체", self.model_.count(), len(self.model_.all))
 
     def set_filter(self, text):
+        if SETTINGS["filter_hl"]:   # 0.9.162 빌드 9 토론 #22: 강조 — 줄은 그대로, 맞는 것만 색칠 + 처음 맞는 줄로
+            if self.model_.filter:
+                self.model_.set_filter("")
+            self.model_.set_hl(text)
+            ok = self.model_._hl_ok
+            r = next((i for i, e in enumerate(self.model_.rows) if ok(e)), -1) if ok else -1
+            log.debug("강조 필터 '%s' → %d/%d", text, self.model_.hl_count(), len(self.model_.rows))
+            if r >= 0:
+                ix = self.model_.index(r, 0)
+                self.sel.setCurrentIndex(ix, QtCore.QItemSelectionModel.NoUpdate)
+                self.view().scrollTo(ix)
+            self._emit_status()
+            return
+        if self.model_.hl:
+            self.model_.set_hl("")
         self.model_.set_filter(text)
         log.debug("빠른 필터 '%s' → %d/%d", text, len(self.model_.rows), len(self.model_.all))
         if self.model_.rows:
@@ -5002,6 +5065,8 @@ class Page(QtWidgets.QWidget):
             txt = f"🔎 '{q}'" + (T(' ({0} 아래)').format(f) if f else T(" (전체)")) + f": {self.search_info}"
         elif self.model_.filter:
             txt = T("필터 '{0}': {1:,} / 전체 {2:,}개").format(self.model_.filter, n, len(self.model_.all))
+        elif self.model_.hl.strip():   # 0.9.162 빌드 9 강조 필터
+            txt = T("강조 '{0}': {1:,}개 맞음 / 전체 {2:,}개").format(self.model_.hl, self.model_.hl_count(), n)
         elif getattr(self.model_, "ext_filter", None):
             txt = T("형식 {0}: {1:,} / 전체 {2:,}개").format(" · ".join(kind_label(k) for k in sorted(self.model_.ext_filter)), n, len(self.model_.all))
         if s:
@@ -5723,7 +5788,7 @@ class Page(QtWidgets.QWidget):
             e = m.rows[r]
             if is_group(e):
                 continue
-            name = str(m.data(m.index(r, 0), Qt.DisplayRole) or "")
+            name = str(m.data(m.index(r, 0), Qt.DisplayRole) or "").strip("\u2068\u2069")   # 0.9.162 오른쪽→왼쪽 묶음 글자 빼고
             if name.casefold().startswith(k):
                 idx = m.index(r, 0)
                 view.setCurrentIndex(idx)
@@ -6462,7 +6527,7 @@ class Page(QtWidgets.QWidget):
             extras.append(({"t": undo_t, "off": not UNDO}, lambda: main.undo(self) if main is not None else None))
             extras.append(("-", None))
             if pane and not pane.tabrow.isVisibleTo(pane):   # v0.9.78: 탭 줄을 숨겨 + 버튼이 없을 때만 (마우스로도 새 탭)
-                extras.append((mlabel(T("새 탭"), "new_tab"), lambda: pane.add_tab(self.path, focus=True)))
+                extras.append((mlabel(T("새 탭"), "new_tab"), lambda: pane.add_tab(new_tab_path(self.path), focus=True)))
             tools = [(ti(mlabel(T("패턴으로 고르기…"), "select_pattern"), "pattern"), self.select_pattern),   # 0.9.109 빌드 5: 빈 곳도 '4Dir 도구 ▸' 하나로
                      (ti(mlabel(T("하위 폴더 펼쳐 보기"), "flat_view"), "flat"), self.flat_view)]
             if main_of(self) is not None:
@@ -6635,6 +6700,9 @@ class Page(QtWidgets.QWidget):
 
     def drop_action(self, view, ev):
         m = ev.modifiers()
+        # 0.9.162 빌드 7 토론 #24: Alt (또는 Ctrl+Shift) = 바로 가기 만들기 (탐색기와 같게)
+        if m & Qt.AltModifier or (m & Qt.ControlModifier and m & Qt.ShiftModifier):
+            return Qt.LinkAction
         if m & Qt.ControlModifier:
             return Qt.CopyAction
         if m & Qt.ShiftModifier:
@@ -6680,8 +6748,22 @@ class Page(QtWidgets.QWidget):
             ev.setDropAction(Qt.CopyAction)
             ev.accept()
             return
-        move = self.drop_action(view, ev) == Qt.MoveAction
+        act = self.drop_action(view, ev)
+        move = act == Qt.MoveAction
         srcs = [s for s in srcs if os.path.normcase(os.path.normpath(s)) != os.path.normcase(tgt)]
+        if act == Qt.LinkAction and srcs and os.path.isdir(tgt):   # 0.9.162 빌드 7 토론 #24 Alt+끌어 놓기 = 바로 가기
+            made = shellops.make_links(srcs, tgt)
+            log.info("드롭 바로 가기 %d/%d개 -> %s", len(made), len(srcs), tgt)
+            if made:
+                push_undo("copy", made, T("바로 가기 {0}개").format(len(made)))
+                if os.path.normcase(tgt) == os.path.normcase(self.path):
+                    self.pending_select = os.path.basename(made[0])
+                own_changed([tgt], "own")   # 그 폴더를 보는 칸 모두 다시 읽음 (다른 프로그램 변경 반영을 꺼도)
+            if len(made) < len(srcs):
+                main_of(self) and main_of(self).show_notice(T("바로 가기를 만들지 못한 항목이 있습니다 ({0}개). 로그를 확인하세요").format(len(srcs) - len(made)))
+            ev.setDropAction(Qt.CopyAction)
+            ev.accept()
+            return
         log.info("드롭 %s n=%d -> %s", "이동" if move else "복사", len(srcs), tgt)
         if not srcs:   # v0.9.79: 받을 파일이 없는 끌기(웹 이미지 등) — 무엇이 왔는지 남김
             md = ev.mimeData()
@@ -7082,6 +7164,14 @@ def set_side_favs(mode):
     log.info("탐색 창 즐겨찾기 = %s (탐색 창 %d개)", mode, n)
 
 
+class LtrNameDelegate(QtWidgets.QStyledItemDelegate):
+    """0.9.162: 오른쪽→왼쪽 화면에서 폴더·파일 이름(.android · C:)의 글자 순서가 안 뒤집히게 그릴 때만 묶음 (항목 글자 자체는 그대로)"""
+
+    def initStyleOption(self, opt, idx):
+        super().initStyleOption(opt, idx)
+        opt.text = i18n.ltr(opt.text)
+
+
 class Sidebar(DragScrollMixin, QtWidgets.QTreeWidget):
     go = QtCore.Signal(str)
     goNewTab = QtCore.Signal(str)
@@ -7090,6 +7180,8 @@ class Sidebar(DragScrollMixin, QtWidgets.QTreeWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("sidebar")
+        if RTL:   # 0.9.162
+            self.setItemDelegate(LtrNameDelegate(self))
         self.setHeaderHidden(True)
         self.setIndentation(14)
         self.setUniformRowHeights(True)
@@ -7627,6 +7719,9 @@ CRUMB_ROOM = 8    # 0.9.149 빌드 4: 40→24→12→8 (사용자 11/24 "10픽�
 CRUMB_LEFT = 10   # 0.9.149: 경로 버튼 줄 왼쪽 빈 곳(px) — 앞쪽에서도 클릭해 입력칸 (사용자 11/24 '앞뒤로 여유')
 
 
+CRUMB_SEP = "‹" if RTL else "›"   # 0.9.162 오른쪽→왼쪽 화면은 조각이 오른쪽부터 → 구분 화살표도 왼쪽으로
+
+
 class Crumbs(QtWidgets.QFrame):
     """'D: > 000.작업 > (c8)...' 버튼 줄. 버튼=그 폴더로 이동, 빈 곳 클릭=입력칸으로 전환. 넘치면 앞부분을 '…' 메뉴로."""
     go = QtCore.Signal(str)
@@ -7686,13 +7781,13 @@ class Crumbs(QtWidgets.QFrame):
         for lbl, p in segs:
             b = QtWidgets.QToolButton(self)   # 부모를 먼저 줘야 스타일(여백)이 들어간 실제 폭이 나옴
             b.hide()
-            b.setText(lbl)
+            b.setText(i18n.ltr(lbl))   # 0.9.162 오른쪽→왼쪽 화면에서 'C:' 가 ':C' 로 안 뒤집히게
             b.setAutoRaise(True)
             b.setCursor(Qt.ArrowCursor)
             b.setToolTip(disp_path(p))
             b.clicked.connect(lambda _=False, p=p: self.go.emit(p))
             btns.append(b)
-        probe = QtWidgets.QLabel("›", self)
+        probe = QtWidgets.QLabel(CRUMB_SEP, self)
         probe.setStyleSheet("color:#8a939c; padding:0 1px;")
         probe.hide()
         probe.ensurePolished()
@@ -7736,7 +7831,7 @@ class Crumbs(QtWidgets.QFrame):
             self.lay.addWidget(more)
         for k, b in enumerate(btns[start:]):
             if k or (start and more_w):
-                sep = QtWidgets.QLabel("›")
+                sep = QtWidgets.QLabel(CRUMB_SEP)
                 sep.setStyleSheet("color:#8a939c; padding:0 1px;")
                 self.lay.addWidget(sep)
             self.lay.addWidget(b)
@@ -7928,7 +8023,7 @@ class ArrowIcon(QtGui.QIconEngine):
         p.save()
         p.setRenderHint(QtGui.QPainter.Antialiasing)
         p.translate(QtCore.QRectF(rect).center())
-        p.rotate(self.ANGLE[self.way])
+        p.rotate(self.ANGLE[{"back": "fwd", "fwd": "back"}.get(self.way, self.way) if RTL else self.way])   # 0.9.162 오른쪽→왼쪽 화면은 뒤로 = 오른쪽 화살표
         pen = QtGui.QPen(pal.color(grp, QtGui.QPalette.ButtonText), max(1.3, s * 0.085))
         pen.setCapStyle(Qt.RoundCap)
         pen.setJoinStyle(Qt.RoundJoin)
@@ -8682,6 +8777,7 @@ class Pane(QtWidgets.QFrame):
         btn(QtWidgets.QStyle.SP_BrowserReload, T("새로 고침 (F5)"), lambda: self.view() and self.view().reload("button"))
         # 주소: 전체 경로 입력칸(기본) 또는 경로 버튼(브레드크럼, 옵션) — 버튼 모드에서 빈 곳 클릭하면 입력칸
         self.addr = QtWidgets.QLineEdit()
+        self.addr.setLayoutDirection(Qt.LeftToRight)   # 0.9.162 경로 입력칸은 오른쪽→왼쪽 언어에서도 왼쪽→오른쪽
         self.addr.setPlaceholderText(T("경로 입력 후 Enter (Ctrl+L)"))
         self.addr.returnPressed.connect(self._addr_go)
         self.addr.installEventFilter(self)
@@ -8716,6 +8812,11 @@ class Pane(QtWidgets.QFrame):
         self.btn_find = btn(None, T("빠른 필터 (Ctrl+F)"), self.open_filter, "🔍")
         bar.addWidget(self.filt)
         self.btn_deep = btn(None, T("이 폴더 아래 전부에서 찾기 — 필터 글자로 (필터칸에서 Shift+Enter)"), self.folder_search, "⤵")
+        # 0.9.162 빌드 9 토론 #22: 필터 방식 — 맞는 것만 보기(기본) / 강조(맞는 이름만 색칠, 나머지도 보임). 모든 칸 같이
+        self.btn_hl = btn(None, T("강조: 맞는 이름만 색칠하고 나머지도 그대로 보이기 (끄면 맞는 것만 보기)"), self.toggle_filter_hl, "🖍")
+        self.btn_hl.setCheckable(True)
+        self.btn_hl.setChecked(bool(SETTINGS["filter_hl"]))
+        self.btn_hl.setVisible(False)
         self.filt.setVisible(False)
         self.btn_deep.setVisible(False)
         self.btn_view = btn(None, T("보기 방식·표시 옵션"), None, T("보기"))
@@ -8764,7 +8865,7 @@ class Pane(QtWidgets.QFrame):
         plus.setToolTip(T("새 탭 (Ctrl+T)"))
         plus.setAutoRaise(True)
         plus.setFixedSize(34, 26)   # 예전 24x22 는 너무 작음 (10/5 사용자 요청)
-        plus.clicked.connect(lambda: self.add_tab(self.view().path if self.view() else THIS_PC, focus=True))
+        plus.clicked.connect(lambda: self.add_tab(new_tab_path(self.view().path if self.view() else THIS_PC), focus=True))
         self.plus = plus
         rl.addWidget(tabrow)
         self.chips = ChipBar(self)   # 빌드 17: [전체][폴더][JPG][PSD]… (galleryV8 참고)
@@ -8855,6 +8956,18 @@ class Pane(QtWidgets.QFrame):
         if v:
             v.set_filter(text)
 
+    def toggle_filter_hl(self):
+        """0.9.162 빌드 9 토론 #22: 필터 방식 바꾸기 (모든 창·칸) → 지금 필터 글자를 새 방식으로 다시 걸기"""
+        SETTINGS["filter_hl"] = not SETTINGS["filter_hl"]
+        log.info("필터 방식 = %s", "강조" if SETTINGS["filter_hl"] else "맞는 것만 보기")
+        for w in WINDOWS:
+            for p in w.all_panes():
+                p.btn_hl.setChecked(bool(SETTINGS["filter_hl"]))
+                v = p.view()
+                if v is not None and (p.filt.text() or v.model_.filter or v.model_.hl):
+                    v.set_filter(p.filt.text())
+        self.filt.setFocus()
+
     def folder_search(self):
         """필터 글자로 지금 폴더 아래 전부를 바로 훑어 찾기 (색인 없이) → 새 탭"""
         q = self.filt.text().strip()
@@ -8881,6 +8994,7 @@ class Pane(QtWidgets.QFrame):
         self.btn_find.setVisible(False)
         self.filt.setVisible(True)
         self.btn_deep.setVisible(True)
+        self.btn_hl.setVisible(True)
         self.filt.setFocus()
         self.filt.selectAll()
 
@@ -8889,6 +9003,7 @@ class Pane(QtWidgets.QFrame):
             self.btn_find.setVisible(False)
             self.filt.setVisible(True)
             self.btn_deep.setVisible(True)
+            self.btn_hl.setVisible(True)
         elif not self.filt.hasFocus():
             self.close_filter_if_empty()
 
@@ -8896,15 +9011,18 @@ class Pane(QtWidgets.QFrame):
         """필터 글자가 없으면 접고 🔍 버튼만 (글자가 있으면 걸려 있다는 걸 보이게 열어 둠)"""
         if self.filt.text():
             return
+        if self.btn_hl.underMouse():   # 강조 단추를 누르려고 필터칸을 떠난 것 → 접지 않음
+            return
         self.filt.setVisible(False)
         self.btn_deep.setVisible(False)
+        self.btn_hl.setVisible(False)
         self.btn_find.setVisible(True)
 
     # ---------------------------------------------------------- 탭줄 우클릭
     def _tab_menu(self, pos):
         i = self.bar.tabAt(pos)
         m = QtWidgets.QMenu(self)
-        m.addAction(mlabel(T("새 탭"), "new_tab"), lambda: self.add_tab(self.view().path if self.view() else THIS_PC))
+        m.addAction(mlabel(T("새 탭"), "new_tab"), lambda: self.add_tab(new_tab_path(self.view().path if self.view() else THIS_PC)))
         if i >= 0:
             m.addAction(mlabel(T("탭 복제"), "dup_tab"), lambda: self.dup_tab(i))   # 0.9.152 빌드 3 토론 #19
             m.addAction(mlabel(T("이 탭 닫기"), "close_tab"), lambda: self.close_tab(i))
@@ -8993,7 +9111,7 @@ class Pane(QtWidgets.QFrame):
         v.pane_ref = self
         hd.sectionResized.connect(lambda *_: self.changed.emit())
         self.stack.addWidget(v)
-        i = self.bar.addTab(tab_title(v.path))
+        i = self.bar.addTab(self.tab_text(v))   # 0.9.162 b2: 처음 이름도 오른쪽→왼쪽 묶음 ('_res' 가 'res_' 로 보이던 것)
         self.bar.setTabData(i, key)
         self.bar.setTabToolTip(i, disp_path(v.path))
         if activate or self.bar.count() == 1:
@@ -9007,7 +9125,7 @@ class Pane(QtWidgets.QFrame):
 
     @staticmethod
     def tab_text(v):
-        return ("🔒 " if v.locked else "") + tab_title(v.path)
+        return ("🔒 " if v.locked else "") + i18n.ltr(tab_title(v.path))   # 0.9.162 오른쪽→왼쪽 화면에서 이름 글자 순서 그대로
 
     def _locked_open(self, v, path, select=None):
         """잠긴 탭에서 다른 폴더로 가려 함 (v0.9.95) → 그 탭 바로 오른쪽에 새 탭으로 열고 그쪽으로"""
@@ -9419,7 +9537,7 @@ class Pane(QtWidgets.QFrame):
                 self.close_tab(i)
                 return True
         if ev.type() == QtCore.QEvent.MouseButtonDblClick and (obj is self.tabrow or (obj is self.bar and self.bar.tabAt(ev.position().toPoint()) < 0)):
-            self.add_tab(self.view().path if self.view() else THIS_PC)
+            self.add_tab(new_tab_path(self.view().path if self.view() else THIS_PC))
             return True
         if ev.type() == QtCore.QEvent.MouseButtonDblClick and obj is self.bar and ev.button() == Qt.LeftButton:   # 0.9.112 빌드 4: 탭 두 번 누르기 = 닫기 (사용자 11/6)
             i = self.bar.tabAt(ev.position().toPoint())
@@ -9702,7 +9820,7 @@ class FavPanel(QtWidgets.QFrame):
             else:
                 d = FAV.items[start]
                 b.setIcon(self._fav_icon(fav_icon(d), self.svn.get(d["path"])))
-                b.setText(fav_text(d))   # 0.9.130 꾸미기
+                b.setText(i18n.ltr(fav_text(d)))   # 0.9.130 꾸미기 · 0.9.162 오른쪽→왼쪽 화면 글자 순서 묶음
                 b.setProperty("favIndex", start)
                 fg, bg = fav_colors(d)
                 if fg or d.get("bold"):
@@ -9827,7 +9945,7 @@ class FavPanel(QtWidgets.QFrame):
             g = b.geometry()
             if p.y() < g.top():
                 return b.property("favStart")
-            if g.top() <= p.y() <= g.bottom() and p.x() < g.center().x():
+            if g.top() <= p.y() <= g.bottom() and ((p.x() > g.center().x()) if RTL else (p.x() < g.center().x())):   # 0.9.162 오른쪽→왼쪽은 오른쪽이 앞
                 return b.property("favStart")
         return len(FAV.items)
 
@@ -9924,7 +10042,8 @@ class FavPanel(QtWidgets.QFrame):
                     return ("into", b)
             if not has_dir:
                 return None   # 등록할 수 있는 것(실제 폴더·파일) 없음
-            return ("gap", b.property("favStart") if x < g.width() / 2 else b.property("favEnd"))
+            front = (x >= g.width() / 2) if RTL else (x < g.width() / 2)   # 0.9.162 오른쪽→왼쪽은 버튼 오른쪽 절반이 앞
+            return ("gap", b.property("favStart") if front else b.property("favEnd"))
         if not has_dir:
             return None
         return ("gap", self._index_at(ev.position().toPoint()))
@@ -9947,13 +10066,13 @@ class FavPanel(QtWidgets.QFrame):
                 after = [b for b in btns if b.property("favStart") >= spot[1]]
                 if after:
                     g = after[0].geometry()
-                    x = g.left() - 3
+                    x = g.right() + 1 if RTL else g.left() - 3   # 0.9.162 오른쪽→왼쪽은 버튼 오른쪽이 앞
                 else:
                     g = btns[-1].geometry()
-                    x = g.right() + 1
-                self._line.setGeometry(max(0, x), g.top(), 3, g.height())
+                    x = g.left() - 3 if RTL else g.right() + 1
+                self._line.setGeometry(max(0, min(x, self.box.width() - 3)), g.top(), 3, g.height())
             else:
-                self._line.setGeometry(0, 0, 3, self.flow.row_height())
+                self._line.setGeometry(self.box.width() - 3 if RTL else 0, 0, 3, self.flow.row_height())
             self._line.setStyleSheet(f"background:{col}; border-radius:1px;")
             self._line.show()
             self._line.raise_()
@@ -10999,6 +11118,27 @@ class SettingsDialog(QtWidgets.QDialog):
         c = self._card(lay, T("창"))
         self._check(c, "allow_multi", T("창 여러 개 열기 허용"), lambda: SETTINGS["allow_multi"], m.toggle_multi,
                     T("끄면 4Dir 는 하나만 실행되고, 다시 실행하면 기존 창이 앞으로 나옵니다"))
+        row = QtWidgets.QHBoxLayout()   # 0.9.162 빌드 8 토론 #25 알림 자리
+        row.addWidget(QtWidgets.QLabel(T("알림 자리")))
+        cb = QtWidgets.QComboBox()
+        for k, lbl in NOTICE_POS:
+            cb.addItem(lbl, k)
+        cb.setCurrentIndex(max(0, cb.findData(NoticeBox.mode())))
+        cb.setToolTip(T("복원·새 버전 같은 알림이 뜨는 곳입니다.\n구석에 뜨는 알림은 칸 위에 떠서 파일 목록이 밀리지 않습니다"))
+
+        def notice_pos(_i, cb=cb):
+            SETTINGS["notice_pos"] = cb.currentData()
+            log.info("설정 창: 알림 자리 = %s", SETTINGS["notice_pos"])
+            for w in WINDOWS:
+                w.notice_box.apply_mode()
+            self.main.show_notice(T("알림은 여기에 뜹니다"))
+        cb.currentIndexChanged.connect(notice_pos)
+        row.addWidget(cb)
+        row.addStretch(1)
+        c.addLayout(row)
+        self.notice_pos_cb = cb
+        self._set(c, "close_confirm", T("마지막 창을 닫을 때 확인 묻기"),
+                  T("닫기 단추나 Alt+F4 로 4Dir 를 끌 때 '4Dir 를 닫을까요?' 를 묻습니다. 창이 여러 개면 마지막 창에서만 묻습니다"))
         self._check(c, "resume_after_reboot", T("재부팅 후 다시 열기 (켜 둔 채 윈도우를 끄면 다음 로그인 때)"),
                     lambda: SETTINGS["resume_after_reboot"], lambda: SETTINGS.__setitem__("resume_after_reboot", not SETTINGS["resume_after_reboot"]))
         self._check(c, "private_mode", T("기록 안 남기기 — 열었던 폴더·탭을 저장하지 않고, 켤 때마다 처음 폴더로"),
@@ -11026,6 +11166,49 @@ class SettingsDialog(QtWidgets.QDialog):
         row.addStretch(1)
         c.addLayout(row)
         self.tab_max_cb = cb
+        # 0.9.162 빌드 6 토론 #23: 새 탭으로 열 폴더
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel(T("새 탭(Ctrl+T)으로 열 폴더")))
+        cb = QtWidgets.QComboBox()
+        cb.addItem(T("지금 폴더 (기본)"), "")
+        cb.addItem(T("홈"), "home")   # 0.9.162 빌드 10
+        cb.addItem(T(THIS_PC), THIS_PC)
+        cb.addItem(T("폴더 지정"), "dir")
+        ed = QtWidgets.QLineEdit()
+        ed.setPlaceholderText(T("폴더 경로"))
+        ed.setLayoutDirection(Qt.LeftToRight)
+        br = QtWidgets.QPushButton(T("찾아보기…"))
+        br.setSizePolicy(QtWidgets.QSizePolicy.Fixed, QtWidgets.QSizePolicy.Fixed)
+        d0 = SETTINGS["new_tab_dir"]
+        cb.setCurrentIndex(max(0, cb.findData(d0 if d0 in ("", "home", THIS_PC) else "dir")))
+        ed.setText(d0 if d0 not in ("", "home", THIS_PC) else "")
+        row.addWidget(cb)
+        row.addWidget(ed, 1)
+        row.addWidget(br)
+        c.addLayout(row)
+
+        def nt_save(*_):
+            k = cb.currentData()
+            if k == "dir":
+                p = ed.text().strip().strip('"')
+                SETTINGS["new_tab_dir"] = os.path.normpath(p) if p else ""
+            else:
+                SETTINGS["new_tab_dir"] = k
+            ed.setVisible(k == "dir")
+            br.setVisible(k == "dir")
+            log.info("설정 창: 새 탭 폴더 = %r", SETTINGS["new_tab_dir"])
+
+        def nt_browse():
+            d = QtWidgets.QFileDialog.getExistingDirectory(self, T("새 탭으로 열 폴더 고르기"), ed.text() or os.path.expanduser("~"))
+            if d:
+                ed.setText(os.path.normpath(d))
+                nt_save()
+        cb.currentIndexChanged.connect(nt_save)
+        ed.editingFinished.connect(nt_save)
+        br.clicked.connect(lambda *_: nt_browse())
+        ed.setVisible(cb.currentData() == "dir")
+        br.setVisible(cb.currentData() == "dir")
+        self.new_tab_cb, self.new_tab_ed = cb, ed
         # 0.9.125 사용자 '이 문장 이해가 안 된다': 체크 한 줄 → 제목 + 둘 중 고르기 · 0.9.126 상자로 따로
         c = self._card(lay, T("Ctrl+= 누르면 옆 칸에도 지금 폴더 열기"))
         g = QtWidgets.QButtonGroup(self)
@@ -11871,9 +12054,11 @@ class PreviewPane(QtWidgets.QFrame):
                       f'<td style="padding:1px 0;">{_h.escape(v)}</td></tr>' for k, v in self._rows)
         # 0.9.153 빌드 3: 한 줄 = 굵은 이름 + 회색 '종류 · 크기 · 날짜' (뜻이 뻔한 칸은 이름표 없이 값만, 좁으면 자연히 줄바꿈)
         bare = {T("종류"), T("크기"), T("해상도"), T("수정한 날짜"), T("전체 크기")}
-        vals = " · ".join(_h.escape(v if k in bare else f"{k} {v}") for k, v in self._rows)
-        nm = _h.escape(self.name.text())
+        vals = " · ".join(_h.escape(i18n.ltr(v) if k in bare else f"{k} {i18n.ltr(v)}") for k, v in self._rows)   # 0.9.162 값 글자 순서 묶음
+        nm = _h.escape(i18n.ltr(self.name.text()))
         line = (f"<b>{nm}</b>" if nm else "") + ("&nbsp;&nbsp;" if nm and vals else "") + (f'<span style="color:{dim};">{vals}</span>' if vals else "")
+        if RTL and line:   # 0.9.162 오른쪽→왼쪽 화면: 이름이 영어여도 오른쪽부터
+            line = f'<div dir="rtl">{line}</div>'
         self.info.setText(line)
         self.info.setToolTip(f'<table cellspacing="0" cellpadding="0">{trs}</table>' if trs else "")   # 이름표 붙은 표는 마우스 올리면
 
@@ -12791,6 +12976,67 @@ h1{{font-size:20px;font-weight:600;margin:0 0 8px;letter-spacing:-.2px;word-brea
 <div class='foot'>4Dir &middot; <a href='https://4dir.net'>4dir.net</a></div></div></body></html>"""
 
 
+NOTICE_POS = [("br", T("아래 오른쪽 (기본)")), ("bl", T("아래 왼쪽")), ("bc", T("아래 가운데")),
+              ("tr", T("위 오른쪽")), ("tc", T("위 가운데")), ("tl", T("위 왼쪽")),
+              ("bar", T("메뉴줄 아래 한 줄 (뜰 때 칸이 아래로 밀림)"))]
+
+
+class NoticeBox(QtWidgets.QFrame):
+    """0.9.162 빌드 8 토론 #25 (사용자도 '밀리는 게 거슬렸다'): 알림 줄을 칸 위에 떠 있는 상자로 — 뜨고 사라질 때 칸이 밀리지 않음.
+    anchor(칸 영역) 의 구석에 붙고, anchor 크기가 바뀌면 따라감. 'bar' = 예전처럼 메뉴줄 아래 한 줄(레이아웃 안)"""
+
+    def __init__(self, cl, after, anchor):
+        super().__init__(cl.parentWidget())
+        self.setObjectName("noticeBox")
+        self.cl, self.after, self.anchor = cl, after, anchor
+        self.lay = QtWidgets.QHBoxLayout(self)
+        self.lay.setSpacing(4)
+        anchor.installEventFilter(self)
+        self.setVisible(False)
+
+    @staticmethod
+    def mode():
+        m = SETTINGS["notice_pos"]
+        return m if m in dict(NOTICE_POS) else "br"
+
+    def eventFilter(self, o, ev):
+        if o is self.anchor and ev.type() in (QtCore.QEvent.Resize, QtCore.QEvent.Move) and self.isVisible():
+            self.place()
+        return False
+
+    def apply_mode(self):
+        bar = self.mode() == "bar"
+        shown = self.isVisible()
+        in_lay = self.cl.indexOf(self) >= 0
+        if bar and not in_lay:
+            self.cl.insertWidget(self.cl.indexOf(self.after) + 1, self)
+        elif not bar and in_lay:
+            self.cl.removeWidget(self)
+            self.setParent(self.cl.parentWidget())
+        self.setProperty("float", "false" if bar else "true")
+        self.lay.setContentsMargins(*((0, 0, 0, 0) if bar else (6, 4, 4, 4)))
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.setVisible(shown)
+        self.place()
+
+    def place(self):
+        if self.mode() == "bar" or not self.isVisible():
+            return
+        a = self.anchor.geometry()
+        kids = [self.lay.itemAt(i).widget() for i in range(self.lay.count())]
+        kids = [k for k in kids if k is not None and not k.isHidden()]
+        m = self.lay.contentsMargins()
+        want = sum(k.sizeHint().width() for k in kids) + self.lay.spacing() * max(0, len(kids) - 1) + m.left() + m.right() + 8
+        w = max(160, min(want, a.width() - 24))
+        h = max([k.sizeHint().height() for k in kids] + [20]) + m.top() + m.bottom()
+        pos, gap = self.mode(), 12
+        x = (a.left() + gap if pos[1] == "l" else a.right() - w - gap if pos[1] == "r" else a.left() + (a.width() - w) // 2)
+        y = a.top() + gap if pos[0] == "t" else a.bottom() - h - gap
+        self.setGeometry(x, y, w, h)
+        self.raise_()
+
+
 class Main(QtWidgets.QMainWindow):
     gdrive_changed = QtCore.Signal()   # 0.9.114 구글 드라이브 백업 상태 바뀜 (설정 창이 다시 그림)
 
@@ -12857,14 +13103,7 @@ class Main(QtWidgets.QMainWindow):
         self.chrome_strip.clicked.connect(lambda: self.set_chrome_collapsed(False))
         self.chrome_strip.setVisible(False)
         cl.addWidget(self.chrome_strip)
-        nrow = QtWidgets.QHBoxLayout()   # 알림 + (필요할 때) 오른쪽 버튼 — 예: '문제 보고 만들기'
-        nrow.setContentsMargins(0, 0, 0, 0)
-        nrow.setSpacing(4)
-        nrow.addWidget(self.notice, 1)
-        nrow.addWidget(self.notice_act)
-        nrow.addWidget(self.notice_act2)
-        nrow.addWidget(self.notice_close)
-        cl.addLayout(nrow)
+        self._notice_cl = cl   # 0.9.162 빌드 8: 알림 상자(NoticeBox)는 본문(body)을 만든 뒤에 — 떠 있는 상자는 본문 구석에 붙음
         cl.addWidget(self.favbar)
         self.chip_sel = set()   # 맨 위 형식 단추에서 고른 형식 (0.9.122)
         self.global_chips = GlobalChipBar(self)
@@ -12909,6 +13148,20 @@ class Main(QtWidgets.QMainWindow):
         bl.addWidget(self.lsplit)
         cl.addWidget(body, 1)
         self.setCentralWidget(central)
+        # 알림 + (필요할 때) 오른쪽 버튼 — 예: '문제 보고 만들기'. 0.9.162 빌드 8 토론 #25: 칸 위에 떠 있는 상자 (설정에서 자리 고름)
+        pend = [not x.isHidden() for x in (self.notice, self.notice_act, self.notice_act2)]   # 상자 만들기 전에 온 알림
+        self.notice_box = NoticeBox(cl, self.chrome_strip, body)
+        nrow = self.notice_box.lay
+        nrow.addWidget(self.notice, 1)
+        nrow.addWidget(self.notice_act)
+        nrow.addWidget(self.notice_act2)
+        nrow.addWidget(self.notice_close)
+        self.notice.setVisible(True)   # 상자째 보이고 숨김 (안의 단추 둘은 show_notice 가 고름)
+        self.notice_close.setVisible(True)
+        self.notice_act.setVisible(pend[1])
+        self.notice_act2.setVisible(pend[2])
+        self.notice_box.setVisible(pend[0])
+        self.notice_box.apply_mode()
         if SETTINGS["chrome_collapsed"]:
             self.set_chrome_collapsed(True, save=False)
         self.memo_panel = None
@@ -12933,7 +13186,7 @@ class Main(QtWidgets.QMainWindow):
             p = self.pane()
             p._crumb_edit() if p.breadcrumb else (p.addr.setFocus(), p.addr.selectAll())
         self.win_actions = {
-            "new_tab": lambda: self.pane().add_tab(self.pane().view().path, focus=True),
+            "new_tab": lambda: self.pane().add_tab(new_tab_path(self.pane().view().path), focus=True),
             "new_window": lambda: self.open_window(self.pane().view().path if self.pane().view() else THIS_PC),
             "close_tab": lambda: self.pane().close_tab(self.pane().bar.currentIndex()),
             "dup_tab": lambda: self.pane().dup_tab(),   # 0.9.152 빌드 3
@@ -15338,8 +15591,23 @@ class Main(QtWidgets.QMainWindow):
         if new != i18n.lang:
             # 안내는 '새 언어'로 (사용자가 읽을 수 있게) — 그 언어 파일에서 직접 찾음
             ko = "4Dir 를 다시 시작하면 언어가 바뀝니다  ✕"
-            msg = ko if new == "ko" else (i18n._load(new).get(ko) or i18n._load("en").get(ko) or T(ko))
-            self.show_notice(msg, sticky=True)   # 다시 시작해야 하는 안내 — 남겨 둠
+            nd, en = ({} if new == "ko" else i18n._load(new)), i18n._load("en")
+
+            def pick(k):   # 새 언어 글자 + 영어 같이 (사용자 11/30 '영문 같이 표기 — 모든 언어에'), 영어로 바꿀 땐 영어만
+                a = (k if new == "ko" else nd.get(k) or en.get(k) or k).replace("  ✕", "").strip()
+                b = (en.get(k) or k).replace("  ✕", "").strip()
+                if new in i18n.RTL_LANGS:   # 번역 속 4Dir 도 i18n 처럼 왼쪽→오른쪽 묶음
+                    a = a.replace("4Dir", "\u20664Dir\u2069")
+                iso = lambda t: "\u2068" + t + "\u2069"   # 0.9.162 b2: 왼쪽→오른쪽·오른쪽→왼쪽 글자가 섞여도 각자 방향 (아랍어 '4 … Dir' 쪼개짐)
+                return iso(a) if a == b else iso(a) + " (" + iso(b) + ")"
+            msg = pick(ko) + "  ✕"
+            rl = pick("지금 다시 시작")   # 0.9.162 b2 (사용자 11/30 '언어 바꾸면 자동으로 다시 시작')
+            log.info("언어 바꿈 안내 %r / 단추 %r", msg, rl)
+            self.show_notice(msg, sticky=True, action=(rl, self._restart_for_lang))   # 다시 시작해야 하는 안내 — 남겨 둠
+
+    def _restart_for_lang(self):
+        log.info("언어 바꿈 → 지금 다시 시작 (lang=%s)", SETTINGS["lang"])
+        restart_app()
 
     def open_translation_fix(self, parent=None):
         """0.9.152 (사용자 11/26 '유저가 언어 팩 고쳐 올리기'): 사용자 번역 폴더(i18n.USER_LANG_DIR)에 지금 언어 파일을 복사해 두고
@@ -16295,6 +16563,7 @@ eports.
         if text.endswith("✕"):   # 글 끝의 ✕ 대신 오른쪽 닫기 단추 (v0.9.96)
             text = text[:-1].rstrip()
         self.notice.setText(text)
+        self.notice.setToolTip(text)   # 떠 있는 상자가 좁아 글이 잘려도 다 보이게
         self.notice.setVisible(True)
         self.notice_close.setVisible(True)
         self._notice_fn = action[1] if action else None
@@ -16303,6 +16572,10 @@ eports.
         self._notice_fn2 = action2[1] if action2 else None
         self.notice_act2.setText(action2[0] if action2 else "")
         self.notice_act2.setVisible(bool(action2))
+        if hasattr(self, "notice_box"):   # 창을 만드는 중(상자 전)에 온 알림은 상자가 생길 때 보임
+            self.notice_box.setVisible(True)
+            self.notice_box.place()
+        log.info("알림 (%s) %s", NoticeBox.mode(), text[:120])
         if not hasattr(self, "notice_timer"):
             self.notice_timer = QtCore.QTimer(self)
             self.notice_timer.setSingleShot(True)
@@ -16315,6 +16588,8 @@ eports.
             self.notice_timer.start(ms)
 
     def hide_notice(self):
+        if hasattr(self, "notice_box"):
+            self.notice_box.setVisible(False)
         self.notice.setVisible(False)
         self.notice_act.setVisible(False)
         self.notice_act2.setVisible(False)
@@ -16423,6 +16698,16 @@ eports.
 
     def closeEvent(self, ev):
         last = not [w for w in WINDOWS if w is not self]
+        # 0.9.162 빌드 5 토론 #21: 사용자가 닫기 단추·Alt+F4·작업표시줄로 마지막 창을 닫을 때만 묻기
+        #   (spontaneous = 윈도우에서 온 닫기. 4Dir 가 스스로 닫는 다시 시작·모든 창 닫기는 아님, 윈도우 종료 중·swap_live 표시(wParam)도 안 물음)
+        if (last and ev.spontaneous() and SETTINGS["close_confirm"] and not SESSION_END["on"]
+                and not getattr(self, "_close_no_ask", False)):
+            ans = QtWidgets.QMessageBox.question(self, T("4Dir 닫기"), T("4Dir 를 닫을까요?"))
+            log.info("닫기 확인 → %s", "닫음" if ans == QtWidgets.QMessageBox.Yes else "취소")
+            if ans != QtWidgets.QMessageBox.Yes:
+                ev.ignore()
+                return
+        self._close_no_ask = False
         # 0.9.137 빌드 3: 새 창이 이 자리에 (탐색기처럼 마지막에 닫은 창)
         # 0.9.156 빌드 3 (사용자 11/27 'Win+E 새 창 위치가 자꾸 초기화'): 메인 창(처음 뜬 창)을 닫을 때는 안 덮어씀 — 업데이트·하루 끝에 메인 창이 닫히면
         #   메인 창 자리가 기억돼 다음 Win+E 창이 메인 창 옆(+32)에 떴음(로그 11/27 14:25). 메인 창 자리는 세션 저장이 따로 복원
@@ -16519,6 +16804,8 @@ eports.
             m = ctypes.wintypes.MSG.from_address(int(message)).message
             if m == 0x0011:      # WM_QUERYENDSESSION — 윈도우 종료·재부팅·로그오프 (Qt commitDataRequest 와 함께, 먼저 오는 쪽)
                 on_session_end()
+            elif m == 0x0010 and ctypes.wintypes.MSG.from_address(int(message)).wParam == 0x4D44:   # WM_CLOSE + '4D' 표시 = 개발용 교체(swap_live) → 닫기 확인 안 물음
+                self._close_no_ask = True
             elif m == 0x0016 and not ctypes.wintypes.MSG.from_address(int(message)).wParam:   # WM_ENDSESSION(FALSE) = 취소됨
                 on_session_end_cancelled()
             elif m == WM_HOTKEY and ctypes.wintypes.MSG.from_address(int(message)).wParam == HOTKEY["id"]:

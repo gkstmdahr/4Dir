@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Monipaneelinen välilehtitiedostonhallinta Windowsille (ilmainen, kannettava)",
-  "desc": "4Dir on ilmainen, kannettava tiedostonhallinta Windowsille: jaa ikkuna jopa 20 paneeliin, joilla kullakin on omat välilehtensä. Nopea haku, SVN-tila, vaalea/tumma teema, 32 kieltä.",
+  "desc": "4Dir on ilmainen, kannettava tiedostonhallinta Windowsille: jaa ikkuna jopa 20 paneeliin, joilla kullakin on omat välilehtensä. Nopea haku, SVN-tila, vaalea/tumma teema, 34 kieltä.",
   "tagline": "Monipaneelinen tiedostonhallinta, joka on nopeampi kuin Windowsin Resurssienhallinta!!",
   "sub": "Ei asennusta — pura ja käynnistä.",
   "dl": "Lataa 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Kannettava ja yksityinen",
-    "Asetukset pysyvät 4Dir-kansiossa. Vaalea/tumma teema, 32 kieltä, eränimeäminen, istunnon palautus ja Resurssienhallinnan kuntotarkistus sisäänrakennettuina."
+    "Asetukset pysyvät 4Dir-kansiossa. Vaalea/tumma teema, 34 kieltä, eränimeäminen, istunnon palautus ja Resurssienhallinnan kuntotarkistus sisäänrakennettuina."
    ]
   ],
   "how_h": "Asennus",

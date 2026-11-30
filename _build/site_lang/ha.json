@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Manajan fayil mai bangarori da shafuka da dama don Windows (kyauta, portable)",
-  "desc": "4Dir manajan fayil ne na kyauta kuma portable don Windows: raba taga zuwa bangarori har 20, kowanne da shafukansa. Bincike mai sauri, matsayin SVN, jigon haske/duhu, harsuna 32.",
+  "desc": "4Dir manajan fayil ne na kyauta kuma portable don Windows: raba taga zuwa bangarori har 20, kowanne da shafukansa. Bincike mai sauri, matsayin SVN, jigon haske/duhu, harsuna 34.",
   "tagline": "Manajan fayil mai bangarori da yawa wanda ya fi Windows File Explorer sauri!!",
   "sub": "Babu shigarwa — buɗe zip ɗin ka kunna.",
   "dl": "Sauke 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Portable kuma na sirri",
-    "Saituna suna zama a cikin babban fayil ɗin 4Dir. Jigon haske/duhu, harsuna 32, sauya sunaye gaba ɗaya, dawo da zama da duba lafiyar Explorer duk an haɗa su."
+    "Saituna suna zama a cikin babban fayil ɗin 4Dir. Jigon haske/duhu, harsuna 34, sauya sunaye gaba ɗaya, dawo da zama da duba lafiyar Explorer duk an haɗa su."
    ]
   ],
   "how_h": "Yadda ake shigarwa",

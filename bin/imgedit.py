@@ -448,6 +448,7 @@ class RasterCmd(QtGui.QUndoCommand):
 class EditView(QtWidgets.QGraphicsView):
     def __init__(self, ed):
         super().__init__(ed.scene)
+        self.setLayoutDirection(Qt.LeftToRight)   # 0.9.162 오른쪽→왼쪽 언어에서도 왼쪽→오른쪽 고정 (코드·숫자·그림 화면)
         self.ed = ed
         self.setRenderHints(QtGui.QPainter.Antialiasing | QtGui.QPainter.SmoothPixmapTransform)
         self.setTransformationAnchor(QtWidgets.QGraphicsView.AnchorUnderMouse)

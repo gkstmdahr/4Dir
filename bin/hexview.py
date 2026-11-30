@@ -53,6 +53,7 @@ class HexWidget(QtWidgets.QAbstractScrollArea):
 
     def __init__(self, path, parent=None):
         super().__init__(parent)
+        self.setLayoutDirection(Qt.LeftToRight)   # 0.9.162 오른쪽→왼쪽 언어에서도 왼쪽→오른쪽 고정 (코드·숫자·그림 화면)
         self.path = path
         self.size = os.path.getsize(path)
         self.mark = -1   # 0.9.110: 파일을 계속 열어 두지 않음 (보는 동안 지우기·이름 바꾸기가 막히던 것) — 그릴 때만 잠깐 읽음   # 위치로 가기 표시

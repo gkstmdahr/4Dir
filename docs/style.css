@@ -55,6 +55,7 @@ footer{border-top:1px solid var(--line);padding:24px 0;color:var(--mut);font-siz
 .gs .keys{margin-top:8px}.side ol{list-style:none;padding-left:4px}.side li.tcat,.toc li.tcat{font-weight:700;margin-top:12px;color:var(--mut);list-style:none}
 ol.marks{list-style:none;counter-reset:m;padding-left:0}ol.marks li{counter-increment:m;position:relative;padding-left:34px;margin:10px 0}
 ol.marks li::before{content:counter(m);position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#e03131;color:#fff;font-size:13px;font-weight:700;text-align:center;line-height:22px}
+[dir=rtl] .tip{border-left:0;border-right:4px solid var(--acc)}[dir=rtl] .news ul,[dir=rtl] .ver ul,[dir=rtl] .toc ol{padding-left:0;padding-right:22px}[dir=rtl] .side ol{padding-left:0;padding-right:4px}[dir=rtl] .flag{margin-right:0;margin-left:8px}[dir=rtl] ol.marks li{padding-left:0;padding-right:34px}[dir=rtl] ol.marks li::before{left:auto;right:0}[dir=rtl] code,[dir=rtl] kbd{direction:ltr;unicode-bidi:isolate}[dir=rtl] .news li,[dir=rtl] .ver li{unicode-bidi:plaintext}
 kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font:13px Consolas,monospace;background:var(--card)}
 .totop{text-align:right;font-size:14px}
 @media (max-width:600px){.hero{padding:32px 0 16px}.sub{font-size:16px}.grid{grid-template-columns:1fr}.toc ol{columns:1}}

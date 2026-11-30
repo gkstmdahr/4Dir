@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Filhanterare med flera paneler och flikar för Windows (gratis, portabel)",
-  "desc": "4Dir är en gratis, portabel filhanterare för Windows: dela upp fönstret i upp till 20 paneler, var och en med egna flikar. Snabb sökning, SVN-status, ljust/mörkt tema, 32 språk.",
+  "desc": "4Dir är en gratis, portabel filhanterare för Windows: dela upp fönstret i upp till 20 paneler, var och en med egna flikar. Snabb sökning, SVN-status, ljust/mörkt tema, 34 språk.",
   "tagline": "En filhanterare med flera paneler, snabbare än Windows Utforskaren!!",
   "sub": "Ingen installation — packa upp och kör.",
   "dl": "Ladda ner 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Portabel och privat",
-    "Inställningarna ligger kvar i 4Dir-mappen. Ljust/mörkt tema, 32 språk, massomdöpning, sessionsåterställning och en hälsokontroll för Utforskaren är inbyggda."
+    "Inställningarna ligger kvar i 4Dir-mappen. Ljust/mörkt tema, 34 språk, massomdöpning, sessionsåterställning och en hälsokontroll för Utforskaren är inbyggda."
    ]
   ],
   "how_h": "Så installerar du",

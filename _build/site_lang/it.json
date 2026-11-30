@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — File manager a schede e multi-riquadro per Windows (gratuito, portatile)",
-  "desc": "4Dir è un file manager gratuito e portatile per Windows: dividi la finestra in un massimo di 20 riquadri, ciascuno con le sue schede. Ricerca veloce, stato SVN, tema chiaro/scuro, 32 lingue.",
+  "desc": "4Dir è un file manager gratuito e portatile per Windows: dividi la finestra in un massimo di 20 riquadri, ciascuno con le sue schede. Ricerca veloce, stato SVN, tema chiaro/scuro, 34 lingue.",
   "tagline": "Un file manager multi-riquadro più veloce di Esplora file di Windows!!",
   "sub": "Nessuna installazione: decomprimi e avvia.",
   "dl": "Scarica 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Portatile e riservato",
-    "Le impostazioni restano nella cartella di 4Dir. Tema chiaro/scuro, 32 lingue, rinomina multipla, ripristino della sessione e controllo dello stato di Esplora file integrati."
+    "Le impostazioni restano nella cartella di 4Dir. Tema chiaro/scuro, 34 lingue, rinomina multipla, ripristino della sessione e controllo dello stato di Esplora file integrati."
    ]
   ],
   "how_h": "Come installare",

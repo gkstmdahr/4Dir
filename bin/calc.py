@@ -342,6 +342,7 @@ def style(c):
 class CalcWindow(QtWidgets.QWidget):
     def __init__(self, settings, parent=None):
         super().__init__(parent, Qt.Window)
+        self.setLayoutDirection(Qt.LeftToRight)   # 0.9.162 오른쪽→왼쪽 언어에서도 왼쪽→오른쪽 고정 (코드·숫자·그림 화면)
         self.S = settings
         self.setWindowTitle(T("계산기"))
         self.setObjectName("calcWin")

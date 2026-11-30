@@ -91,6 +91,10 @@ class Settings:
                      "mouse": {},                 # 마우스 버튼 지정 {"Ctrl+middle": 기능} — 기본 동작과 다른 것만 (v0.9.83)
                      "folder_size": True,         # 폴더 크기 계산 — 크기 칸 (v0.9.89, 네트워크 드라이브 제외)
                      "select_pattern": "",        # 패턴으로 고르기 마지막 입력 (v0.9.89)
+                     "new_tab_dir": "",           # 0.9.162 빌드 6 토론 #23: 새 탭(Ctrl+T·+ 단추)으로 열 폴더 ("" = 지금 폴더, 내 PC, 또는 폴더 경로)
+                     "notice_pos": "br",          # 0.9.162 빌드 8 토론 #25: 알림 자리 br·bl·bc·tr·tc·tl = 칸 위에 떠 있는 상자(칸 안 밀림), bar = 예전 메뉴줄 아래 한 줄
+                     "filter_hl": False,          # 0.9.162 빌드 9 토론 #22: 빠른 필터를 강조로 (맞는 이름만 색칠, 나머지도 그대로 보임). 끄면 맞는 것만 보기(예전)
+                     "close_confirm": False,      # 0.9.162 빌드 5 토론 #21: 마지막 창을 닫기 단추·Alt+F4 로 닫을 때 '4Dir 를 닫을까요?' (기본 끔)
                      "delete_confirm": False,     # 0.9.138 빌드 4 받은 의견: 삭제할 때 휴지통·영구 삭제·취소 묻기 (기본 끔 = 탐색기와 같게)
                      "auto_refresh": True,        # 0.9.137 빌드 2: 끄면 폴더가 바뀌어도 F5 로만 새로 읽음 (받은 의견 11/13) · 0.9.139 = 다른 프로그램 변경만
                      "auto_resort": True,         # 0.9.139 이슈 11: 끄면 바뀐 것을 반영해도 순서 유지, 새 항목은 맨 아래 (F5·머리글로 정렬)
@@ -226,6 +230,8 @@ QMainWindow, #central {{ background:{T['win_bg']}; }}
 #favLabel {{ color:{F['sub']}; font-weight:bold; }}
 #favPanel QToolButton {{ padding:1px 4px; }}
 #notice {{ background:{F['notice_bg']}; border:1px solid #e0b84a; border-radius:3px; padding:2px 8px; color:{F['notice_fg']}; }}
+#noticeBox[float="true"] {{ background:{F['notice_bg']}; border:1px solid #e0b84a; border-radius:5px; }}
+#noticeBox[float="true"] #notice {{ border:none; background:transparent; }}
 #noticeAct {{ background:#1a73e8; color:white; border:none; border-radius:3px; padding:3px 12px; font-weight:bold; }}
 #noticeAct:hover {{ background:#1765cc; }}
 #noticeAct2 {{ background:{F['notice_bg']}; color:{F['notice_fg']}; border:1px solid #e0b84a; border-radius:3px; padding:2px 10px; }}
@@ -322,7 +328,11 @@ class FlowLayout(QtWidgets.QLayout):
                 nx = x + sh.width() + sp
                 line = 0
             if not test:
-                it.setGeometry(QtCore.QRect(QtCore.QPoint(x, y), sh))
+                g = QtCore.QRect(QtCore.QPoint(x, y), sh)
+                pw = self.parentWidget()
+                if pw is not None and pw.layoutDirection() == Qt.RightToLeft:   # 0.9.162 오른쪽→왼쪽 화면: 오른쪽부터 채움
+                    g.moveLeft(r.x() + r.right() - g.right())
+                it.setGeometry(g)
             x = nx
             line = max(line, sh.height())
         return y + line - r.y()

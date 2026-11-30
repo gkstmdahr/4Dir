@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Kidhibiti cha faili chenye vidirisha vingi na vichupo kwa Windows (bure, portable)",
-  "desc": "4Dir ni kidhibiti cha faili cha bure na portable kwa Windows: gawa dirisha hadi vidirisha 20, kila kimoja na vichupo vyake. Utafutaji wa haraka, hali ya SVN, mandhari angavu/meusi, lugha 32.",
+  "desc": "4Dir ni kidhibiti cha faili cha bure na portable kwa Windows: gawa dirisha hadi vidirisha 20, kila kimoja na vichupo vyake. Utafutaji wa haraka, hali ya SVN, mandhari angavu/meusi, lugha 34.",
   "tagline": "Kidhibiti cha faili chenye vidirisha vingi kilicho haraka kuliko Windows File Explorer!!",
   "sub": "Hakuna usakinishaji — fungua zip na uendeshe.",
   "dl": "Pakua 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Portable na ya faragha",
-    "Mipangilio hubaki kwenye folda ya 4Dir. Mandhari angavu/meusi, lugha 32, kubadilisha majina kwa wingi, kurejesha kipindi na ukaguzi wa afya wa Explorer vimejengewa ndani."
+    "Mipangilio hubaki kwenye folda ya 4Dir. Mandhari angavu/meusi, lugha 34, kubadilisha majina kwa wingi, kurejesha kipindi na ukaguzi wa afya wa Explorer vimejengewa ndani."
    ]
   ],
   "how_h": "Jinsi ya kusakinisha",

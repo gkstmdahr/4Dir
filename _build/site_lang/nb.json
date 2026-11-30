@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Filbehandler med flere ruter og faner for Windows (gratis, bærbar)",
-  "desc": "4Dir er en gratis, bærbar filbehandler for Windows: del vinduet i opptil 20 ruter, hver med egne faner. Raskt søk, SVN-status, lyst/mørkt tema, 32 språk.",
+  "desc": "4Dir er en gratis, bærbar filbehandler for Windows: del vinduet i opptil 20 ruter, hver med egne faner. Raskt søk, SVN-status, lyst/mørkt tema, 34 språk.",
   "tagline": "En filbehandler med flere ruter som er raskere enn Windows Filutforsker!!",
   "sub": "Ingen installasjon — pakk ut og kjør.",
   "dl": "Last ned 4Dir v{ver}",
@@ -32,7 +32,7 @@
    ],
    [
     "Bærbar og privat",
-    "Innstillingene blir i 4Dir-mappen. Lyst/mørkt tema, 32 språk, batch-omdøping, gjenoppretting av økt og en helsesjekk for Utforsker er innebygd."
+    "Innstillingene blir i 4Dir-mappen. Lyst/mørkt tema, 34 språk, batch-omdøping, gjenoppretting av økt og en helsesjekk for Utforsker er innebygd."
    ]
   ],
   "how_h": "Slik installerer du",

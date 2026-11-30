@@ -1,7 +1,7 @@
 {
  "T": {
   "title": "4Dir — Bestandsbeheer met meerdere deelvensters en tabbladen voor Windows (gratis, draagbaar)",
-  "desc": "4Dir is een gratis, draagbare bestandsbeheerder voor Windows: verdeel het venster in maximaal 20 deelvensters, elk met eigen tabbladen. Snel zoeken, SVN-status, licht/donker thema, 32 talen.",
+  "desc": "4Dir is een gratis, draagbare bestandsbeheerder voor Windows: verdeel het venster in maximaal 20 deelvensters, elk met eigen tabbladen. Snel zoeken, SVN-status, licht/donker thema, 34 talen.",
   "tagline": "Een bestandsbeheerder met meerdere deelvensters, sneller dan Windows Verkenner!!",
   "sub": "Geen installatie — uitpakken en starten.",
   "dl": "4Dir v{ver} downloaden",
@@ -32,7 +32,7 @@
    ],
    [
     "Draagbaar en privé",
-    "Instellingen blijven in de 4Dir-map. Licht/donker thema, 32 talen, bulksgewijs hernoemen, sessieherstel en een ingebouwde gezondheidscontrole van Verkenner."
+    "Instellingen blijven in de 4Dir-map. Licht/donker thema, 34 talen, bulksgewijs hernoemen, sessieherstel en een ingebouwde gezondheidscontrole van Verkenner."
    ]
   ],
   "how_h": "Installeren",

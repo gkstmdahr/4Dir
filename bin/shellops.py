@@ -584,6 +584,33 @@ def link_target(lnk):
         return ""
 
 
+def make_links(srcs, folder):
+    """0.9.162 빌드 7 토론 #24: folder 에 srcs 각각의 바로 가기(.lnk) 만들기 (Alt+끌어 놓기, 탐색기와 같은 이름 '이름 - 바로 가기').
+    같은 이름이 있으면 ' (2)'… 붙임. 만든 경로 목록을 돌려줌 (실패한 것은 로그만)"""
+    import pythoncom
+    out = []
+    for src in srcs:
+        src = os.path.normpath(src)
+        base = os.path.basename(src.rstrip("\\")) or src[:1]   # 드라이브(C:\) 는 'C'
+        stem = T("{0} - 바로 가기").format(base)
+        dst = os.path.join(folder, stem + ".lnk")
+        n = 2
+        while os.path.exists(dst):
+            dst = os.path.join(folder, "%s (%d).lnk" % (stem, n))
+            n += 1
+        try:
+            sl = pythoncom.CoCreateInstance(shell.CLSID_ShellLink, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellLink)
+            sl.SetPath(src)
+            wd = src if os.path.isdir(src) else os.path.dirname(src)
+            sl.SetWorkingDirectory(wd)
+            sl.QueryInterface(pythoncom.IID_IPersistFile).Save(dst, 0)
+            out.append(dst)
+            log.info("바로 가기 만듦 %s → %s", dst, src)
+        except Exception as ex:
+            log.warning("바로 가기 만들기 실패 %s → %s: %s", src, folder, ex)
+    return out
+
+
 def copy_as_path(paths):
     """탐색기 '경로로 복사'와 같은 글자: 따옴표로 감싼 전체 경로, 여러 개면 줄바꿈"""
     QtGui.QGuiApplication.clipboard().setText("\r\n".join(f'"{os.path.normpath(p)}"' for p in paths))

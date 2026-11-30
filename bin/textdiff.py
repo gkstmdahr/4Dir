@@ -132,6 +132,7 @@ class DiffView(QtWidgets.QAbstractScrollArea):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.setLayoutDirection(Qt.LeftToRight)   # 0.9.162 오른쪽→왼쪽 언어에서도 왼쪽→오른쪽 고정 (코드·숫자·그림 화면)
         f = QtGui.QFont("Consolas")
         f.setStyleHint(QtGui.QFont.Monospace)
         f.setPointSize(10)

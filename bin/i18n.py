@@ -29,7 +29,10 @@ LANGS = [("ko", "한국어"), ("en", "English"), ("zh_CN", "简体中文"), ("zh
          ("cs", "Čeština"), ("hu", "Magyar"), ("el", "Ελληνικά"), ("ro", "Română"), ("sv", "Svenska"), ("da", "Dansk"),
          ("fi", "Suomi"), ("nb", "Norsk (bokmål)"), ("vi", "Tiếng Việt"), ("th", "ไทย"),
          # 0.9.161: 6개 언어 추가 (사용자 11/29 'Ethnologue 2026 상위 20위 중 빠진 왼쪽→오른쪽 언어')
-         ("hi", "हिन्दी"), ("bn", "বাংলা"), ("mr", "मराठी"), ("te", "తెలుగు"), ("sw", "Kiswahili"), ("ha", "Hausa")]
+         ("hi", "हिन्दी"), ("bn", "বাংলা"), ("mr", "मराठी"), ("te", "తెలుగు"), ("sw", "Kiswahili"), ("ha", "Hausa"),
+         # 0.9.162: 오른쪽→왼쪽 언어 2개 (사용자 11/30) — 화면 전체 좌우 뒤집힘
+         ("ar", "العربية"), ("ur", "اردو")]
+RTL_LANGS = ("ar", "ur")   # 0.9.162 오른쪽→왼쪽 언어
 # 언어별 화면 글꼴 (윈도우 기본 탑재) — 0.9.161 인도 문자(데바나가리·벵골·텔루구) = Nirmala UI
 FONTS = {"ko": "Malgun Gothic", "ja": "Yu Gothic UI", "zh_CN": "Microsoft YaHei UI", "zh_TW": "Microsoft JhengHei UI", "th": "Leelawadee UI",
          "hi": "Nirmala UI", "bn": "Nirmala UI", "mr": "Nirmala UI", "te": "Nirmala UI"}
@@ -52,7 +55,7 @@ def windows_lang():
     return {0x12: "ko", 0x09: "en", 0x11: "ja", 0x0A: "es", 0x07: "de", 0x0C: "fr", 0x16: "pt_BR",
             0x19: "ru", 0x10: "it", 0x15: "pl", 0x13: "nl", 0x1F: "tr", 0x22: "uk", 0x21: "id",
             0x05: "cs", 0x0E: "hu", 0x08: "el", 0x18: "ro", 0x1D: "sv", 0x06: "da", 0x0B: "fi", 0x14: "nb", 0x2A: "vi", 0x1E: "th",
-            0x39: "hi", 0x45: "bn", 0x4E: "mr", 0x4A: "te", 0x41: "sw", 0x68: "ha"}.get(prim, "en")
+            0x39: "hi", 0x45: "bn", 0x4E: "mr", 0x4A: "te", 0x41: "sw", 0x68: "ha", 0x01: "ar", 0x20: "ur"}.get(prim, "en")
 
 
 def chosen_setting():
@@ -91,6 +94,8 @@ def init(code=None):
     global lang, _tr, _en
     lang = code or chosen_setting() or windows_lang()
     _tr = {} if lang == "ko" else _load(lang)
+    if lang in RTL_LANGS:   # 0.9.162 b2: 아랍 글자 뒤 '4Dir' 의 숫자 4 가 아랍 쪽에 붙어 '4 … Dir' 로 쪼개지던 것 → 왼쪽→오른쪽 묶음
+        _tr = {k: v.replace("4Dir", "\u20664Dir\u2069") for k, v in _tr.items()}
     _en = {} if lang in ("ko", "en") else _load("en")
     log.info("언어 %s (설정=%s, 윈도우=%s) 번역 %d개", lang, chosen_setting(), windows_lang(), len(_tr))
 
@@ -99,6 +104,19 @@ def T(s):
     if lang == "ko":
         return s
     return _tr.get(s) or _en.get(s) or s
+
+
+def is_rtl():
+    """0.9.162: 지금 언어가 오른쪽→왼쪽(아랍어·우르두어)이면 True — 앱 전체 좌우 뒤집기"""
+    return lang in RTL_LANGS
+
+
+def ltr(s):
+    """0.9.162: 경로·파일 이름·날짜 같은 왼쪽→오른쪽 조각을 오른쪽→왼쪽 화면에서 글자 순서가 안 뒤섞이게 묶음 (FSI…PDI).
+    왼쪽→오른쪽 언어면 그대로"""
+    if not s or lang not in RTL_LANGS:
+        return s
+    return "\u2068" + s + "\u2069"
 
 
 def font_family():
@@ -141,6 +159,10 @@ def apply_font(app, family=None, pt=0):
     f.setFamilies(fams)
     f.setPointSizeF(_BASE_PT[None] * k)
     QApplication.setFont(f)
+    from PySide6.QtCore import Qt
+    app = app or QApplication.instance()
+    if app is not None:   # 0.9.162 오른쪽→왼쪽 언어면 화면 전체 좌우 뒤집기
+        app.setLayoutDirection(Qt.RightToLeft if is_rtl() else Qt.LeftToRight)
     for c in FONT_CLASSES:
         cf = QApplication.font(c)
         if c not in _BASE_PT:
