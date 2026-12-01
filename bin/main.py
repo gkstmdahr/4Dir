@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.162"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 10             #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.163"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 11              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -913,7 +913,47 @@ def _memo_remind(m):
 class TipGate(QtCore.QObject):
     """풍선 도움말 끄기 (빌드 13 사용자: 모든 기능에 툴팁 + 옵션에서 끌 수 있게). 도구줄 » 단추(Qt 가 만듦)에도 설명"""
 
+    LAG_SEC = 1.0   # 0.9.163 빌드 2 느린 입력 기록 (사용자 11/30 '왼쪽 누를 때 가끔 몇 초' + '오른쪽 눌렀을 때도 재라')
+    LAG_KINDS = {QtCore.QEvent.MouseButtonPress: "누름", QtCore.QEvent.MouseButtonRelease: "뗌",
+                 QtCore.QEvent.MouseButtonDblClick: "두 번 누름", QtCore.QEvent.ContextMenu: "우클릭 메뉴",
+                 QtCore.QEvent.KeyPress: "키", QtCore.QEvent.Wheel: "휠"}
+    _lag = None
+
+    def _lag_start(self, obj, ev):
+        """입력 하나가 들어오면 시각을 적고, 이벤트 처리가 끝나 다시 돌아오는 순간(0초 타이머) 걸린 시간을 잼.
+        입력 때만 재므로 가만히 있을 땐 아무것도 안 함. 1초 넘으면 4Dir.log 에 '느린 입력' 한 줄"""
+        kind = self.LAG_KINDS[ev.type()]
+        if ev.type() in (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonRelease, QtCore.QEvent.MouseButtonDblClick):
+            b = ev.button()
+            kind = ("왼쪽 " if b == Qt.LeftButton else "오른쪽 " if b == Qt.RightButton else "가운데·옆 ") + kind
+        elif ev.type() == QtCore.QEvent.KeyPress:
+            kind += " " + QtGui.QKeySequence(ev.keyCombination()).toString()
+        self._lag = (time.perf_counter(), kind, type(obj).__name__, obj.objectName())
+        QtCore.QTimer.singleShot(0, self._lag_done)
+
+    def _lag_done(self):
+        lag, self._lag = self._lag, None
+        if not lag:
+            return
+        dt = time.perf_counter() - lag[0]
+        if dt >= self.LAG_SEC:
+            log.warning("느린 입력 %.1f초: %s (%s%s)", dt, lag[1], lag[2], f" {lag[3]}" if lag[3] else "")
+
+    _side_t = 0.0
+
     def eventFilter(self, obj, ev):
+        if self._lag is None and ev.type() in self.LAG_KINDS and isinstance(obj, QtWidgets.QWidget):
+            self._lag_start(obj, ev)
+        if ev.type() in (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonDblClick) and isinstance(obj, QtWidgets.QWidget) and ev.button() in (Qt.BackButton, Qt.ForwardButton)                 and time.perf_counter() - self._side_t > 0.05:   # 0.9.163 빌드 3 진단: 본창 필터가 처리하면 여기까지 안 옴 → 이 줄 = 받았는데 처리 못 한 것
+            self._side_t = time.perf_counter()
+            win = obj.window() if isinstance(obj, QtWidgets.QWidget) else None
+            log.info("사이드 버튼 받았지만 4Dir 뒤로/앞으로 처리 안 됨: %s (위젯 %s, 창 %s, 열린 팝업 %s)", "뒤로" if ev.button() == Qt.BackButton else "앞으로",
+                     type(obj).__name__, type(win).__name__ if win is not None else type(obj).__name__,
+                     type(QtWidgets.QApplication.activePopupWidget()).__name__ if QtWidgets.QApplication.activePopupWidget() else "없음")
+        if ev.type() == QtCore.QEvent.MouseButtonRelease and DEFER_ACT["win"] is not None and ev.button() == Qt.LeftButton:
+            w, DEFER_ACT["win"] = DEFER_ACT["win"], None   # 0.9.163 빌드 9: 뒤 창 항목을 누르고 끌지 않고 뗌 → 이제 앞으로 (탐색기처럼)
+            log.info("뒤 창 항목 뗌(끌지 않음) → 앞으로")
+            QtCore.QTimer.singleShot(0, lambda: (w.raise_(), w.activateWindow()) if w in WINDOWS else None)
         if ev.type() == QtCore.QEvent.ToolTip:
             if not SETTINGS["tooltips"]:
                 return True
@@ -929,6 +969,7 @@ class TipGate(QtCore.QObject):
 
 
 TIP_GATE = TipGate()
+DEFER_ACT = {"win": None}   # 0.9.163 빌드 9: 뒤에 있던 창의 항목을 눌러 아직 앞으로 안 올린 창 (끌기 시작하면 None — 끌어 놓는 동안·뒤에도 안 올림)
 from i18n import T  # noqa: E402  (화면 문구 번역)
 RTL = i18n.is_rtl()  # 0.9.162 오른쪽→왼쪽 언어(아랍어·우르두어) — 화면 좌우 뒤집힘
 
@@ -2146,6 +2187,98 @@ def date_bucket(ts, now=None):
     return 7, T("오래전")
 
 
+IN_USE_ASK = None   # 시험용: 정해 두면 창 대신 이 함수가 답함 (True = 다시 시도)
+
+
+def in_use_dialog(src, app=None):
+    """0.9.163 빌드 10 (사용자 12/1 '탐색기랑 똑같이'): 탐색기 '사용 중인 파일' 창과 같은 모양 —
+    ⚠ '파일이 Excel에서 열려 있으므로 이 작업을 완료할 수 없습니다.' / '파일을 닫고 다시 시도하십시오.' /
+    파일 아이콘 + 이름·유형·만든 이·크기·수정한 날짜(윈도우 세부 정보와 같은 글자) / [다시 시도(R)] [취소]. 다시 시도 = Accepted"""
+    import inuse
+    src = os.path.normpath(src)   # 윈도우 속성 읽기는 / 경로를 거부함
+    app = app or inuse.app_name(src)
+    d = QtWidgets.QDialog(QtWidgets.QApplication.activeWindow())
+    d.setWindowTitle(T("사용 중인 파일"))
+    d.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
+    lay = QtWidgets.QVBoxLayout(d)
+    lay.setContentsMargins(20, 18, 16, 14)
+    top = QtWidgets.QHBoxLayout()
+    warn = QtWidgets.QLabel()
+    warn.setPixmap(d.style().standardIcon(QtWidgets.QStyle.SP_MessageBoxWarning).pixmap(32, 32))
+    warn.setAlignment(Qt.AlignTop)
+    top.addWidget(warn)
+    top.addSpacing(10)
+    body = QtWidgets.QVBoxLayout()
+    msg = (T("파일이 {0}에서 열려 있으므로 이 작업을 완료할 수 없습니다.").format(app) if app
+           else T("파일이 다른 프로그램에서 열려 있으므로 이 작업을 완료할 수 없습니다."))
+    m1 = QtWidgets.QLabel(msg)
+    m1.setObjectName("inUseMsg")
+    body.addWidget(m1)
+    body.addSpacing(8)
+    body.addWidget(QtWidgets.QLabel(T("파일을 닫고 다시 시도하십시오.")))
+    body.addSpacing(10)
+    info = QtWidgets.QHBoxLayout()
+    name = os.path.basename(src)
+    ic = shellops.icon_for(name, False, 48)
+    ic = ic if isinstance(ic, QtGui.QIcon) else QtGui.QIcon(ic)
+    il = QtWidgets.QLabel()
+    il.setPixmap(ic.pixmap(48, 48))
+    il.setAlignment(Qt.AlignTop)
+    info.addWidget(il)
+    info.addSpacing(8)
+    rows = [name]
+    try:
+        pv = propcols.read(src, ["System.ItemTypeText", "System.Author", "System.Size", "System.DateModified"])
+        for k in ("System.ItemTypeText", "System.Author", "System.Size", "System.DateModified"):
+            if pv.get(k, ("", None))[0]:
+                rows.append(f"{propcols.display_name(k)}: {pv[k][0]}")
+    except Exception:
+        log.exception("사용 중 파일 정보 못 읽음 %s", src)
+    det = QtWidgets.QLabel("\n".join(rows))
+    det.setObjectName("inUseInfo")
+    det.setTextInteractionFlags(Qt.TextSelectableByMouse)
+    info.addWidget(det)
+    info.addStretch(1)
+    body.addLayout(info)
+    top.addLayout(body)
+    lay.addLayout(top)
+    lay.addSpacing(12)
+    bb = QtWidgets.QHBoxLayout()
+    bb.addStretch(1)
+    retry = QtWidgets.QPushButton(T("다시 시도(&R)"))
+    retry.setDefault(True)
+    retry.setAutoDefault(True)
+    cancel = QtWidgets.QPushButton(T("취소"))
+    for b in (retry, cancel):
+        b.setMinimumWidth(96)
+        bb.addWidget(b)
+    retry.clicked.connect(d.accept)
+    cancel.clicked.connect(d.reject)
+    lay.addLayout(bb)
+    d.retry_btn, d.cancel_btn = retry, cancel
+    log.info("사용 중인 파일 창: %s / %s", msg, " · ".join(rows))
+    return d
+
+
+def in_use_retry(src, old, new, idx, model):
+    """0.9.163 빌드 8 (사용자 12/1 메일 '탐색기는 사용 중인 파일 이름을 바꾸면 입력값이 남고, 파일을 닫으면 바뀜'):
+    탐색기 '사용 중인 파일' 창처럼 — 묻는 동안 목록엔 새 이름을 보여 주고, 다시 시도 = True, 취소 = 원래 이름으로 돌림"""
+    log.info("이름변경: 다른 프로그램이 사용 중 → 다시 시도/취소 묻기 %s -> %s", src, new)
+    e = model.rows[idx.row()] if idx.row() < len(model.rows) else None
+    if e is not None:
+        e[0] = new
+        model.dataChanged.emit(idx, idx)
+    if IN_USE_ASK is not None:
+        again = IN_USE_ASK(src, new)
+    else:
+        again = in_use_dialog(src).exec() == QtWidgets.QDialog.Accepted
+    log.info("이름변경 사용 중 → %s", "다시 시도" if again else "취소")
+    if e is not None and idx.row() < len(model.rows) and model.rows[idx.row()] is e:
+        e[0] = old   # 다시 시도면 성공한 뒤 setData 가 새 이름으로 바꿈
+        model.dataChanged.emit(idx, idx)
+    return again
+
+
 class DirModel(QtCore.QAbstractTableModel):
     renamed = QtCore.Signal(str, str)
     rename_failed = QtCore.Signal(str)   # 0.9.136 이름 바꾸기 실패한 그 파일(전체 경로) → 목록이 다시 고름
@@ -2514,13 +2647,18 @@ class DirModel(QtCore.QAbstractTableModel):
             self.dataChanged.emit(idx, idx)
             return True
         dst = os.path.join(os.path.dirname(src), new)   # 검색 결과는 항목마다 폴더가 다름
-        try:
-            os.rename(src, dst)
-        except OSError as ex:
-            log.warning("이름변경 실패 %s -> %s : %s", src, dst, ex)
-            QtWidgets.QMessageBox.warning(None, T("이름 바꾸기"), T('이름을 바꿀 수 없습니다.\n{0}').format(ex))
-            self.rename_failed.emit(src)   # 0.9.136 사용자 11/12: 다른 파일 눌러 끝냈어도 실패하면 그 파일로 돌아감
-            return False
+        while True:
+            try:
+                os.rename(src, dst)
+                break
+            except OSError as ex:
+                log.warning("이름변경 실패 %s -> %s : %s (winerror=%s)", src, dst, ex, getattr(ex, "winerror", None))
+                if getattr(ex, "winerror", None) in (32, 33) and in_use_retry(src, e[0], new, idx, self):   # 0.9.163 빌드 8 탐색기처럼 '다시 시도'
+                    continue
+                if getattr(ex, "winerror", None) not in (32, 33):
+                    QtWidgets.QMessageBox.warning(None, T("이름 바꾸기"), T('이름을 바꿀 수 없습니다.\n{0}').format(ex))
+                self.rename_failed.emit(src)   # 0.9.136 사용자 11/12: 다른 파일 눌러 끝냈어도 실패하면 그 파일로 돌아감
+                return False
         log.info("이름변경 %s -> %s", src, new)
         own_changed([os.path.dirname(src)], "rename", [(src, dst)])   # 0.9.139 같은 폴더를 보는 다른 칸도
         push_undo("rename", (dst, src), T('이름 바꾸기 ({0} → {1})').format(os.path.basename(src), new))
@@ -3395,6 +3533,7 @@ class ViewMixin(DragScrollMixin):
         """Qt 기본은 고른 줄 전체를 그림으로 끌어 폴더를 가림 → 작은 상자 그림(탐색기와 같게)"""
         idxs = [i for i in self.selectionModel().selectedIndexes() if i.column() == 0]
         self._drag_started = True
+        DEFER_ACT["win"] = None   # 0.9.163 빌드 9: 뒤 창에서 끌기 시작 = 앞으로 안 올림(놓는 창이 가려지지 않게)
         log.info("끌기 시작 %s %d개", type(self).__name__, len(idxs))   # 10/24 '하나 끌었는데 여러 개 선택됨' 진단
         if not idxs:
             return
@@ -4754,6 +4893,9 @@ class Page(QtWidgets.QWidget):
             p = self.back.pop()
             self.fwd.append(cur)
             self.navigate(p, record=False, select=os.path.basename(cur) if os.path.dirname(cur) == p else None)
+        elif not self.locked:   # 0.9.163 빌드 5: 뒤로 기록이 없으면(새 탭·4Dir 다시 켬) 상위 폴더로 (사용자 11/30 '뒤로 = 상위 폴더 갈 때 안 됨')
+            log.info("뒤로 기록 없음 → 상위 폴더로 (%s)", self.path)
+            self.go_up()
 
     def go_fwd(self):
         if self.fwd and self.locked:
@@ -5518,7 +5660,13 @@ class Page(QtWidgets.QWidget):
             return
         if ps and self.path != THIS_PC:   # 검색 결과에서도 됨 (전체 경로)
             silent = False
-            if SETTINGS["delete_confirm"] and not permanent:   # 0.9.138 빌드 4 받은 의견: 휴지통·영구 삭제·취소 묻기
+            # 0.9.163 빌드 7 (사용자 12/1 파일 서버 시험): 네트워크(서버·네트워크 드라이브)는 휴지통이 없어 늘 완전 삭제 →
+            # 4Dir 질문([휴지통으로]) 대신 윈도우 '완전히 삭제' 확인 창, 되돌리기 기록도 안 남김
+            remote = [p for p in ps if foldersize.is_remote(os.path.normpath(p))]
+            if remote:   # 섞여 있어도(검색 결과) 윈도우는 한 작업 전체를 '완전히 삭제'로 물음(12/1 실측) → 전부 완전 삭제·기록 없음
+                permanent = True
+                log.info("삭제: 네트워크 경로 %d/%d개 → 휴지통 없음, 윈도우 확인 창으로", len(remote), len(ps))
+            if SETTINGS["delete_confirm"] and not permanent and not remote:   # 0.9.138 빌드 4 받은 의견: 휴지통·영구 삭제·취소 묻기
                 ch = self.ask_delete(ps)
                 log.info("삭제 묻기 %d개 → %s", len(ps), ch)
                 if ch is None:
@@ -6709,7 +6857,7 @@ class Page(QtWidgets.QWidget):
             return Qt.MoveAction
         srcs = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
         tgt = self._drop_target(view, ev)
-        same_drive = srcs and os.path.splitdrive(srcs[0])[0].lower() == os.path.splitdrive(tgt)[0].lower()
+        same_drive = srcs and os.path.normcase(os.path.splitdrive(srcs[0])[0]) == os.path.normcase(os.path.splitdrive(tgt)[0])   # 0.9.163 빌드 6: 파일 서버 경로는 끌기로 오면 슬래시 방향이 달라 .lower() 만으론 다른 드라이브로 봐 복사했음
         return Qt.MoveAction if same_drive else Qt.CopyAction
 
     def drop(self, view, ev):
@@ -7239,6 +7387,7 @@ class Sidebar(DragScrollMixin, QtWidgets.QTreeWidget):
         TREE_SIG.changed.connect(self._refresh_paths)
 
     def startDrag(self, actions):
+        DEFER_ACT["win"] = None   # 0.9.163 빌드 9 (목록과 같게)
         it = self.currentItem()
         path = it.data(0, PATH_ROLE) if it is not None else None
         if not path or path == THIS_PC or not os.path.isdir(path) or len(os.path.normpath(path)) <= 3:
@@ -7301,7 +7450,7 @@ class Sidebar(DragScrollMixin, QtWidgets.QTreeWidget):
         if m & Qt.ShiftModifier:
             return Qt.MoveAction
         srcs = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
-        same = srcs and os.path.splitdrive(srcs[0])[0].lower() == os.path.splitdrive(tgt)[0].lower()
+        same = srcs and os.path.normcase(os.path.splitdrive(srcs[0])[0]) == os.path.normcase(os.path.splitdrive(tgt)[0])   # 0.9.163 빌드 6: 파일 서버 슬래시 방향 차이
         return Qt.MoveAction if same else Qt.CopyAction
 
     def _set_drop_item(self, it):
@@ -10100,7 +10249,7 @@ class FavPanel(QtWidgets.QFrame):
         if m & Qt.ShiftModifier:
             return Qt.MoveAction
         srcs = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
-        same = srcs and os.path.splitdrive(srcs[0])[0].lower() == os.path.splitdrive(tgt)[0].lower()
+        same = srcs and os.path.normcase(os.path.splitdrive(srcs[0])[0]) == os.path.normcase(os.path.splitdrive(tgt)[0])   # 0.9.163 빌드 6: 파일 서버 슬래시 방향 차이
         return Qt.MoveAction if same else Qt.CopyAction
 
     def dragEnterEvent(self, ev):
@@ -14672,7 +14821,8 @@ class Main(QtWidgets.QMainWindow):
     # ---------------------------------------------------------- 마우스 뒤로/앞으로 (앱 전체 이벤트 필터)
     def eventFilter(self, obj, ev):
         t = ev.type()
-        if t != QtCore.QEvent.MouseButtonPress and t != QtCore.QEvent.KeyPress:
+        if t != QtCore.QEvent.MouseButtonPress and t != QtCore.QEvent.KeyPress and not (
+                t == QtCore.QEvent.MouseButtonDblClick and ev.button() in (Qt.BackButton, Qt.ForwardButton)):   # 빌드 4 사이드 버튼 두 번 누름
             return False
         if t == QtCore.QEvent.KeyPress and (ev.modifiers() & Qt.AltModifier or ev.nativeScanCode() == 0x0D) \
                 and obj is QtWidgets.QApplication.focusWidget() and isinstance(obj, QtWidgets.QWidget) and obj.window() is self:
@@ -14690,7 +14840,8 @@ class Main(QtWidgets.QMainWindow):
             for p in self.panes:
                 if p.filt.isVisible() and not any(x is obj or x.isAncestorOf(obj) for x in (p.filt, p.btn_find, p.btn_deep)):
                     p.close_filter_if_empty()
-        if t == QtCore.QEvent.MouseButtonPress and ev.button() in (Qt.BackButton, Qt.ForwardButton) and \
+        side_press = t in (QtCore.QEvent.MouseButtonPress, QtCore.QEvent.MouseButtonDblClick)   # 0.9.163 빌드 4: 빨리 두 번 누르면 두 번째는 '두 번 누름'으로 옴 → 그것도 뒤로/앞으로 (예전엔 목록이 두 번 누름으로 받아 커서 아래 파일이 열림, 사용자 11/30)
+        if side_press and ev.button() in (Qt.BackButton, Qt.ForwardButton) and \
                 keymap.mouse_action(SETTINGS["mouse"], keymap.mouse_combo(ev.button(), ev.modifiers())) != keymap.BUILTIN:
             w = obj if isinstance(obj, QtWidgets.QWidget) else None
             if w is None or w.window() is not self:
@@ -14706,7 +14857,7 @@ class Main(QtWidgets.QMainWindow):
             inside = vp is w or vp.isAncestorOf(w)   # 목록 안에서 눌렀으면 그 자리 파일에, 밖이면 지금 고른 것에
             pg.mouse_override(lv, ev, vp.mapFromGlobal(ev.globalPosition().toPoint()) if inside else None)
             return True
-        if t == QtCore.QEvent.MouseButtonPress and ev.button() in (Qt.BackButton, Qt.ForwardButton):
+        if side_press and ev.button() in (Qt.BackButton, Qt.ForwardButton):
             kind, back = T("마우스 버튼"), ev.button() == Qt.BackButton
         elif t == QtCore.QEvent.KeyPress and ev.key() in (Qt.Key_Back, Qt.Key_Forward):
             kind, back = T("브라우저 키"), ev.key() == Qt.Key_Back
@@ -14714,6 +14865,8 @@ class Main(QtWidgets.QMainWindow):
             return super().eventFilter(obj, ev)
         w = obj if isinstance(obj, QtWidgets.QWidget) else None
         if w is None or w.window() is not self:
+            if w is not None and w.window() is w and not isinstance(w.window(), Main):   # 빌드 3 진단: 다른 창(팝업·미리보기 등)에 들어가 안 씀
+                log.info("사이드 버튼: 4Dir 본창이 아닌 %s 에 들어가 뒤로/앞으로 안 함", type(w).__name__)
             return super().eventFilter(obj, ev)
         p = w
         while p is not None and not isinstance(p, Pane):
@@ -16798,11 +16951,28 @@ eports.
             log.info("창 닫기 (남은 창 %d개)", len(WINDOWS))
         super().closeEvent(ev)
 
+    def _item_under(self, gpos):
+        """0.9.163 빌드 9: 화면 좌표 gpos 아래가 이 창의 목록·탐색 창 항목(끌 수 있는 것)인가 — 빈 곳·단추·탭은 아님"""
+        w = self.childAt(self.mapFromGlobal(gpos))   # 이 창 안에서만 (WM_MOUSEACTIVATE 는 커서 아래 창에만 옴)
+        while w is not None and not isinstance(w, QtWidgets.QAbstractItemView):
+            w = w.parentWidget()
+        if w is None or w.window() is not self:
+            return False
+        idx = w.indexAt(w.viewport().mapFromGlobal(gpos))
+        return idx.isValid() and bool(idx.flags() & Qt.ItemIsDragEnabled)
+
     # ---------------------------------------------------------- 우클릭 메뉴의 하위메뉴(새로 만들기·보내기·연결 프로그램) 채우기
     def nativeEvent(self, et, message):
         try:
             m = ctypes.wintypes.MSG.from_address(int(message)).message
-            if m == 0x0011:      # WM_QUERYENDSESSION — 윈도우 종료·재부팅·로그오프 (Qt commitDataRequest 와 함께, 먼저 오는 쪽)
+            if m == 0x0021:      # WM_MOUSEACTIVATE — 0.9.163 빌드 9 탐색기처럼: 뒤에 있는 창의 항목을 누르면 앞으로 안 올림(뗄 때 올림)
+                lp = ctypes.wintypes.MSG.from_address(int(message)).lParam
+                if (lp & 0xFFFF) == 1 and (lp >> 16) & 0xFFFF == 0x0201 and not self.isActiveWindow() and self._item_under(QtGui.QCursor.pos()):
+                    DEFER_ACT["win"] = self   # HTCLIENT + WM_LBUTTONDOWN
+                    log.info("뒤 창 항목 누름 → 앞으로 안 올림(끌어 놓기용, 끌지 않고 떼면 올림)")
+                    return True, 3   # MA_NOACTIVATE
+                DEFER_ACT["win"] = None
+            elif m == 0x0011:      # WM_QUERYENDSESSION — 윈도우 종료·재부팅·로그오프 (Qt commitDataRequest 와 함께, 먼저 오는 쪽)
                 on_session_end()
             elif m == 0x0010 and ctypes.wintypes.MSG.from_address(int(message)).wParam == 0x4D44:   # WM_CLOSE + '4D' 표시 = 개발용 교체(swap_live) → 닫기 확인 안 물음
                 self._close_no_ask = True
@@ -16989,11 +17159,28 @@ def _on_second_launch():
     c = SERVER.nextPendingConnection()
     if c is None:
         return
-    c.waitForReadyRead(500)
-    try:
-        msg = json.loads(bytes(c.readAll()).decode("utf-8") or "{}")
-    except Exception:
+    # 0.9.163 빌드 8: 0.5초 한 번만 읽던 것 → 내용이 다 올 때까지(최대 3초) 읽고 '받음' 답. 빈 내용이면 Win+E 가 새 창 대신 '앞으로'만 하던 것
+    # (실사용 로그 12/1 11:35 — 4Dir 가 바깥 프로그램 끌어 놓기를 117초 기다리는 중 Win+E, 38초 뒤 받았는데 내용 {})
+    buf, t0, msg = b"", time.time(), None
+    while msg is None:
+        buf += bytes(c.readAll())
+        try:
+            msg = json.loads(buf.decode("utf-8")) if buf else None
+        except ValueError:
+            msg = None
+        if msg is None and time.time() - t0 > 3:
+            log.warning("다시 실행 신호 내용 못 받음 (%d바이트, %.1f초) %r", len(buf), time.time() - t0, buf[:200])
+            msg = {}
+        elif msg is None:
+            c.waitForReadyRead(200)
+    if not isinstance(msg, dict):
         msg = {}
+    try:
+        c.write(b"ok")
+        c.flush()
+        c.waitForBytesWritten(300)
+    except Exception:
+        log.exception("다시 실행 '받음' 답 실패")
     c.disconnectFromServer()
     log.info("다시 실행 감지 → 마지막에 쓴 창 앞으로 %s (창 %d개)", msg, len(WINDOWS))
     if WINDOWS and msg.get("new_window"):   # 0.9.109 빌드 5 Win+E: 빈 새 창 (칸 1개 · 내 PC) — 사용자 11/6 '새로운 빈 창'
@@ -17018,6 +17205,13 @@ def hand_off_to_running(arg_path, new_window=False):
     s.write(json.dumps({"path": arg_path, "new_window": new_window}).encode("utf-8"))
     s.flush()
     s.waitForBytesWritten(500)
+    # 0.9.163 빌드 8: 받았다는 답이 올 때까지 끊지 않음 — 켜져 있는 4Dir 가 바쁘면(바깥 끌어 놓기 대기 등) 나중에 읽는데,
+    # 그 전에 끊고 끝나면 내용이 사라져 Win+E 가 새 창 없이 '앞으로'만 했음. 이 프로세스는 창이 없어 기다려도 안 보임
+    t0, got = time.time(), b""
+    while b"ok" not in got and time.time() - t0 < 60 and s.state() == QtNetwork.QLocalSocket.ConnectedState:
+        if s.waitForReadyRead(500):
+            got += bytes(s.readAll())
+    log.info("다시 실행 신호 보냄 new_window=%s path=%s → 받음 답 %s (%.1f초)", new_window, arg_path, b"ok" in got, time.time() - t0)
     s.disconnectFromServer()
     return True
 

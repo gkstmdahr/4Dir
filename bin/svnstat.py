@@ -149,8 +149,9 @@ def judge_file(full, tsize, mtime, cks, props, st=None):
         return "modified"
 
 
-def folder_status(folder, names=None):
-    """folder 안 항목들의 SVN 상태 {이름: 상태}. SVN 작업 폴더가 아니면 {} (빠르게)"""
+def folder_status(folder, names=None, _try=0):
+    """folder 안 항목들의 SVN 상태 {이름: 상태}. SVN 작업 폴더가 아니면 {} (빠르게).
+    0.9.163 빌드 2: wc.db 가 잠겨 있으면(SVN 작업·TortoiseSVN 캐시) 0.7초 뒤 다시 읽기 최대 5번 — 예전엔 한 번 실패하면 배지가 안 보였음 (사용자 11/30). 뒤 스레드에서만 불림"""
     t0 = time.perf_counter()
     root = wc_root(folder)
     if not root:
@@ -191,8 +192,12 @@ def folder_status(folder, names=None):
             anc = anc.rsplit("/", 1)[0] if "/" in anc else ""
         pristine = {}
     except sqlite3.Error as e:
-        log.warning("wc.db 읽기 실패(잠김 등) %s: %s", db, e)
         con.close()
+        if "locked" in str(e).lower() and _try < 5:
+            log.info("wc.db 잠김 → %d번째 다시 읽기 %s", _try + 1, folder)
+            time.sleep(0.7)
+            return folder_status(folder, names, _try + 1)
+        log.warning("wc.db 읽기 실패(잠김 등) %s: %s", db, e)
         return {}
     # 이름별 가장 위 층(op_depth 최대)이 지금 작업 상태
     work, base = {}, {}
