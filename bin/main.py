@@ -10,7 +10,7 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.164"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_VERSION = "0.9.165"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
 QE_BUILD = 2              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
@@ -970,7 +970,18 @@ class TipGate(QtCore.QObject):
 
 TIP_GATE = TipGate()
 DEFER_ACT = {"win": None}
-LAST_OPEN = {"t": 0.0}   # 0.9.164 빌드 1: 마지막으로 파일을 연 때 (이름 고치기 진단 기록용)   # 0.9.163 빌드 9: 뒤에 있던 창의 항목을 눌러 아직 앞으로 안 올린 창 (끌기 시작하면 None — 끌어 놓는 동안·뒤에도 안 올림)
+LAST_OPEN = {"t": 0.0}
+BOOT = {"t0": 0.0, "prev": 0.0, "done": False}   # 0.9.165 빌드 1: 시작 단계별 시간 (받은 문제 보고 12/2 '아이콘 눌러 시작할 때 느림')
+
+
+def boot_step(name):
+    """시작 단계 시간 기록 — 단계 사이가 오래 걸린 곳을 로그로 찾기 위함 (첫 창이 다 뜬 뒤로는 안 찍음)"""
+    if BOOT["done"] or not BOOT["t0"]:
+        return
+    now = time.perf_counter()
+    d = (now - BOOT["prev"]) * 1000
+    BOOT["prev"] = now
+    (log.warning if d >= 1000 else log.info)("시작 단계 %s %.0fms (누적 %.0fms)", name, d, (now - BOOT["t0"]) * 1000)   # 0.9.164 빌드 1: 마지막으로 파일을 연 때 (이름 고치기 진단 기록용)   # 0.9.163 빌드 9: 뒤에 있던 창의 항목을 눌러 아직 앞으로 안 올린 창 (끌기 시작하면 None — 끌어 놓는 동안·뒤에도 안 올림)
 from i18n import T  # noqa: E402  (화면 문구 번역)
 RTL = i18n.is_rtl()  # 0.9.162 오른쪽→왼쪽 언어(아랍어·우르두어) — 화면 좌우 뒤집힘
 
@@ -13257,8 +13268,11 @@ class Main(QtWidgets.QMainWindow):
             s.setHandleWidth(5)
             s.splitterMoved.connect(lambda *_: self.save_timer.start())
         self.top, self.bot = self.rows[0], self.rows[1]   # 예전 이름 (테스트·저장 호환)
+        boot_step("창 뼈대")
         self._ensure_panes(NPANES)
+        boot_step("칸 %d개 만듦" % NPANES)
         self._build_top_bar()
+        boot_step("맨 위 메뉴줄")
         central = QtWidgets.QWidget()
         central.setObjectName("central")
         cl = QtWidgets.QVBoxLayout(central)
@@ -13412,7 +13426,9 @@ class Main(QtWidgets.QMainWindow):
                 self._place_new_window(src)   # 0.9.137 빌드 3 (사용자 11/13 '새 창이 화면 구석에') — 예전: 원래 창 +40,+40 (큰 창이면 화면 밖으로)
             saved = ""
         else:
+            boot_step("탐색 창·메모 등")
             saved = self.load_state()
+            boot_step("지난 탭·폴더 복원")
         if self.crashed:
             self.show_notice(T("⚠ 지난번에 비정상 종료됨 — 마지막 저장 상태({0})로 복원했습니다. 다른 시점은 '세션 복구' 메뉴  ✕").format(saved or '?'),
                              action=(T("문제 보고 만들기"), self.save_report))
@@ -14770,10 +14786,25 @@ class Main(QtWidgets.QMainWindow):
             self.show_notice(T("작업 관리자를 열지 못했습니다: {0}  ✕").format(e), sticky=False, ms=8000)
 
     def set_sysmon(self, on, save=True):
-        if on and self.mon is None:
-            import sysmon
-            self.mon = sysmon.SysMon()
-            self.mon.cpu()   # 첫 기준값
+        if on and self.mon is None and not getattr(self, "_mon_loading", False):
+            # 0.9.165 빌드 1 (받은 문제 보고 12/2): PDH 카운터·NVIDIA 드라이버 준비가 어떤 PC 에서 12~17초 → 화면 멈춤.
+            # 뒤 스레드에서 만들고, 다 되면 _update_mon 이 받아 씀 (그 전엔 사용량 칸 비어 있음)
+            self._mon_loading = True
+            self._mon_gen = getattr(self, "_mon_gen", 0) + 1
+            gen = self._mon_gen
+
+            def _make():
+                t0 = time.perf_counter()
+                try:
+                    import sysmon
+                    m = sysmon.SysMon()
+                    m.cpu()   # 첫 기준값
+                except Exception:
+                    log.exception("사용량 측정기 준비 실패")
+                    m = None
+                log.info("사용량 측정기 뒤에서 준비 %.0fms", (time.perf_counter() - t0) * 1000)
+                self._mon_ready = (gen, m)
+            threading.Thread(target=_make, daemon=True, name="sysmon-init").start()
         self.mon_act.setVisible(on)
         if on and not self.isMinimized():
             self.mon_timer.start()
@@ -14786,6 +14817,8 @@ class Main(QtWidgets.QMainWindow):
 
     def drop_sysmon(self):
         """빌드 4 가볍게 쓰기: 사용량 측정기(PDH·GPU 질의)를 놓음 — 다시 켜면 set_sysmon 이 새로 만듦"""
+        self._mon_gen = getattr(self, "_mon_gen", 0) + 1   # 0.9.165 빌드 1: 뒤에서 준비 중이던 것은 버림
+        self._mon_loading = False
         mon, self.mon = self.mon, None
         if mon is not None:
             try:
@@ -14795,7 +14828,16 @@ class Main(QtWidgets.QMainWindow):
             log.info("사용량 측정기 놓음")
 
     def _update_mon(self):
-        if not self.mon:
+        rd = getattr(self, "_mon_ready", None)
+        if rd is not None:   # 0.9.165 빌드 1: 뒤 스레드에서 준비 끝남
+            self._mon_ready = None
+            self._mon_loading = False
+            gen, m = rd
+            if gen == getattr(self, "_mon_gen", 0) and self.mon is None:
+                self.mon = m
+            elif m is not None:
+                getattr(m, "close", lambda: None)()
+        if not self.mon:   # 준비 중이면 다음 갱신(1.5초) 때 다시 봄
             return
         t0 = time.perf_counter()
 
@@ -17301,6 +17343,7 @@ def main():
     log.info("=" * 60)
     log.info("데이터 폴더 %s (스토어판 %s)", DATA_DIR, datadir.PACKAGED)
     log.info("4Dir v%s (빌드 %s) 시작 python=%s pid=%d", QE_VERSION, QE_BUILD, sys.version.split()[0], os.getpid())
+    BOOT["t0"] = BOOT["prev"] = time.perf_counter()
     arg_path = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]) else None
     neutral_cwd()
     try:  # 작업표시줄에 파이썬 아이콘 대신 4Dir 아이콘이 보이게
@@ -17309,6 +17352,7 @@ def main():
         pass
     QtWidgets.QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QtWidgets.QApplication(sys.argv)
+    boot_step("Qt 준비")
     app.installEventFilter(TIP_GATE)   # 빌드 13: 풍선 도움말 끄기
     if "--new-window" in sys.argv[1:] and hand_off_to_running(None, new_window=True):   # Win+E (빌드 5): 켜져 있으면 그 안에 빈 새 창
         log.info("Win+E: 이미 실행 중 → 그 안에 빈 새 창 열고 종료")
@@ -17324,8 +17368,16 @@ def main():
     app.setWindowIcon(ui_parts.app_icon())
     apply_ui_font(app)   # 언어별 글꼴 (목록·메뉴 등 종류별 글꼴까지) + 0.9.133 사용자 글꼴·크기
     FAV.load()
+    boot_step("글꼴·즐겨찾기")
     w = Main(crashed=crashed)
+    boot_step("창 만듦(끝)")
     w.show()
+    boot_step("창 보임")
+
+    def _boot_done():
+        boot_step("첫 화면 그림 → 손 쓸 수 있음")
+        BOOT["done"] = True
+    QtCore.QTimer.singleShot(0, _boot_done)
     if RESTORED:   # v0.9.94 설정 가져오기 적용됨
         msg = T("설정을 가져왔습니다. 이전 설정은 bin\\restore_backup 에 보관했습니다  ✕")
         if backup.LAST_OTHERS:   # 0.9.160 b2 즐겨찾기 PC 별

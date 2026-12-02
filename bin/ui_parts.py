@@ -56,7 +56,7 @@ class Settings:
                      "dark": False,          # 지금 실제로 어두운지 (theme_mode 로 계산됨)
                      "fav_expanded": True, "on_top": False,
                      "allow_multi": False,   # False = 창 하나만 (다시 실행하면 기존 창을 앞으로)
-                     "sysmon": True,         # 상단에 CPU·GPU 사용량 표시
+                     "sysmon": False,        # 상단에 CPU·GPU 사용량 표시 (0.9.165 빌드 2: 기본 끔 — 시작 느림 보고 12/2)
                      "top_hidden": [],       # 0.9.128 상단 도구줄에서 숨긴 항목 키 (Main.top_items)
                      "folder_prev": {"sub": False, "cols": 3},   # 0.9.132 미리보기 창 폴더: 하위 폴더까지·한 줄 칸 수
                      "preview_pane": False,  # 오른쪽 미리보기 창 (v0.9.58, 보기 > 미리보기 창 / Alt+P)
