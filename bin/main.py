@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.163"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 11              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.164"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 2              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -969,7 +969,8 @@ class TipGate(QtCore.QObject):
 
 
 TIP_GATE = TipGate()
-DEFER_ACT = {"win": None}   # 0.9.163 빌드 9: 뒤에 있던 창의 항목을 눌러 아직 앞으로 안 올린 창 (끌기 시작하면 None — 끌어 놓는 동안·뒤에도 안 올림)
+DEFER_ACT = {"win": None}
+LAST_OPEN = {"t": 0.0}   # 0.9.164 빌드 1: 마지막으로 파일을 연 때 (이름 고치기 진단 기록용)   # 0.9.163 빌드 9: 뒤에 있던 창의 항목을 눌러 아직 앞으로 안 올린 창 (끌기 시작하면 None — 끌어 놓는 동안·뒤에도 안 올림)
 from i18n import T  # noqa: E402  (화면 문구 번역)
 RTL = i18n.is_rtl()  # 0.9.162 오른쪽→왼쪽 언어(아랍어·우르두어) — 화면 좌우 뒤집힘
 
@@ -3632,9 +3633,29 @@ class ViewMixin(DragScrollMixin):
             hy = max(4, min(H - 4, int(dy * H / r.height())))
         return QtCore.QPoint(hx, hy)
 
+    def edit(self, index, trigger=None, event=None):
+        """0.9.164 빌드 1 진단(받은 메일 12/2 '더블클릭하면 이름 고치기까지 켜지면서 파일이 실행됨'): 이름 고치기가 켜질 때 무엇 때문인지·마지막 열기 뒤 몇 ms 인지 기록"""
+        if trigger is None:
+            return super().edit(index)
+        # 0.9.164 빌드 2 (사용자 12/2 '3번 다다닥 누르니 이름 고치기'): 더블클릭 바로 뒤 세 번째 누름은 천천히 누름이 아님 —
+        # 탐색기처럼 바로 앞 누름과 더블클릭 간격 안이면 이름 고치기 안 켬 (로그: 열기 118~277ms 뒤 SelectedClicked → 0.5초 뒤 켜짐)
+        if trigger == QtWidgets.QAbstractItemView.SelectedClicked:
+            gap = getattr(self, "_t_press", 0.0) - getattr(self, "_t_press_prev", 0.0)
+            if gap * 1000 < QtWidgets.QApplication.styleHints().mouseDoubleClickInterval():
+                log.info("이름 고치기 안 켬 — 바로 앞 누름과 %dms (더블클릭에 이어 누름)", int(gap * 1000))
+                return False
+        ok = super().edit(index, trigger, event)
+        if ok and trigger not in (QtWidgets.QAbstractItemView.NoEditTriggers,):
+            m0 = self.model()
+            nm = m0.rows[index.row()][0] if index.isValid() and index.row() < len(getattr(m0, "rows", [])) else "?"
+            log.info("이름 고치기 켬 %s 항목=%s 까닭=%s 상태=%s 창활성=%s 마지막 열기 뒤 %dms", type(self).__name__, nm,
+                     getattr(trigger, "name", trigger), self.state().name, self.window().isActiveWindow(), int((time.time() - LAST_OPEN["t"]) * 1000))
+        return ok
+
     def mousePressEvent(self, ev):
         # 진단 기록 (10/24 사용자: 파일 하나를 끌었는데 여러 개가 선택됨) — 누른 곳이 항목인지, 이미 골라져 있었는지
         if ev.button() == Qt.LeftButton:
+            self._t_press_prev, self._t_press = getattr(self, "_t_press", 0.0), time.time()   # 0.9.164 빌드 2: 누른 때 (더블클릭에 이은 누름 가리기)
             pos = ev.position().toPoint()
             idx = self.indexAt(pos)
             m0 = self.model()
@@ -3664,6 +3685,8 @@ class ViewMixin(DragScrollMixin):
                 log.info("마우스 뗌 %s 고른수 %d (누를 때 %d) 끌기=%s", type(self).__name__, n, self._press_sel, getattr(self, "_drag_started", False))
 
     def mouseDoubleClickEvent(self, ev):
+        if ev.button() == Qt.LeftButton:
+            self._t_press_prev, self._t_press = getattr(self, "_t_press", 0.0), time.time()   # 0.9.164 빌드 2: 더블클릭의 두 번째 누름도 누름
         if keymap.mouse_action(SETTINGS["mouse"], keymap.mouse_combo(ev.button(), ev.modifiers())) != keymap.BUILTIN:
             return   # 마우스 버튼 지정(v0.9.83): 빠르게 두 번 눌러도 기능은 한 번만
         # 빈 곳 더블클릭 → 상위 폴더 (옵션, v0.9.81 사용자 의견: 한 번 클릭은 선택 해제로 씀 → 더블클릭으로)
@@ -5337,6 +5360,7 @@ class Page(QtWidgets.QWidget):
                 return
             log.info("바로 가기 대상이 폴더 아님(%s) → 윈도우로 열기", tgt or "경로 없음")
         log.info("파일 열기 %s", fp)
+        LAST_OPEN["t"] = time.time()   # 0.9.164 빌드 1 진단: 이름 고치기가 열기 직후 켜지는지
         try:
             open_file(fp)
         except OSError as ex:
