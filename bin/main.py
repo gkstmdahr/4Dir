@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.166"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 4              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.167"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 3              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -111,6 +111,10 @@ sys.excepthook = _excepthook
 # ---- 멈춤 감시 (10/6: 밤사이 '응답 없음'으로 윈도우가 강제로 닫았는데 로그엔 원인이 없었음) ----
 import faulthandler  # noqa: E402
 HANG_SEC = 8
+# 0.9.167 빌드 2 (토론 #27 재보고: 꺼짐 4번 모두 hang.log 가 줄 중간에서 끊기고 access violation): faulthandler 가 '모든 스레드' 위치를
+# 읽는 동안 화면 스레드가 파이썬을 계속 돌리면 읽던 자리가 바뀌어 4Dir 가 죽음. → 8초 기록은 파이썬 감시 스레드(_hang_py_watch)가
+# 파이썬 잠금을 쥐고 안전하게 씀. faulthandler 는 HANG_C_SEC 동안 그 감시 스레드조차 못 돈 경우(화면이 잠금 쥔 채 굳음 = 안 움직임)만
+HANG_C_SEC = 20
 _hang = {"file": None, "last": 0.0}
 
 
@@ -132,11 +136,12 @@ def start_hang_watch(app):
         # hang.log 가 줄 중간에서 끊기고 윈도우 오류 기록 = python313.dll c0000005). 지금 스레드만 기록하면 안전.
         # 멈춤 감시(dump_traceback_later)는 그대로 모든 스레드 기록.
         faulthandler.enable(file=f, all_threads=False)
-        faulthandler.dump_traceback_later(HANG_SEC, exit=False, file=f)
+        faulthandler.dump_traceback_later(HANG_C_SEC, exit=False, file=f)
     except Exception:
         log.exception("멈춤 감시 시작 실패")
         return
     _hang["file"] = f
+    threading.Thread(target=_hang_py_watch, name="hang_watch", daemon=True).start()   # 0.9.167 빌드 2
     _hang["last"] = _awake_now()
     t = QtCore.QTimer(app)
     t.setInterval(3000)
@@ -162,7 +167,7 @@ def _hang_pause(on):
         return
     _hang["last"] = _awake_now()
     if _hang["file"] is not None:
-        faulthandler.dump_traceback_later(HANG_SEC, exit=False, file=_hang["file"])
+        faulthandler.dump_traceback_later(HANG_C_SEC, exit=False, file=_hang["file"])
 
 
 def window_program_at_cursor():
@@ -209,7 +214,42 @@ def _hang_tick():
             # 알림은 닫을 때까지 남으므로 언제 멈췄는지 시각을 앞에 붙임 (10/7 사용자 요청) — 번역 문구는 그대로
             w.show_notice(time.strftime("[%H:%M] ") + T("⚠ 4Dir 화면이 약 {0}초 멈췄었습니다. 멈춘 위치를 기록해 두었습니다  ✕").format(f"{gap:.0f}"),
                           sticky=True, action=(T("문제 보고 만들기"), w.save_report))
-    faulthandler.dump_traceback_later(HANG_SEC, exit=False, file=f)
+    faulthandler.dump_traceback_later(HANG_C_SEC, exit=False, file=f)
+
+
+def _hang_stack_text(gap):
+    """모든 스레드 위치 (파이썬 잠금을 쥔 채 읽음 → 읽는 동안 다른 스레드가 안 움직여 안전). 경로는 폴더/파일 두 단계만 (사용자 이름 안 남김)"""
+    me, main_id = threading.get_ident(), threading.main_thread().ident
+    out = [f"Timeout ({gap:.0f}s, 파이썬 감시)!\n"]
+    for tid, fr in sorted(sys._current_frames().items(), key=lambda x: x[0] == main_id):
+        if tid == me:
+            continue
+        out.append(f"Thread 0x{tid:08x}{' (화면)' if tid == main_id else ''} (most recent call first):\n")
+        for fs in reversed(traceback.extract_stack(fr)):
+            fn = os.path.join(os.path.basename(os.path.dirname(fs.filename)), os.path.basename(fs.filename))
+            out.append(f'  File "{fn}", line {fs.lineno} in {fs.name}\n')
+        out.append("\n")
+    return "".join(out)
+
+
+def _hang_py_watch():
+    """0.9.167 빌드 2: 2초마다 — 화면이 HANG_SEC 넘게 멈췄으면 한 번 위치 기록, 그리고 faulthandler 비상 기록을 HANG_C_SEC 뒤로 미룸
+    (이 스레드가 돈다 = 파이썬 잠금이 풀려 있음 = faulthandler 가 나설 필요 없음)"""
+    while True:
+        time.sleep(2.0)
+        f = _hang["file"]
+        if f is None or _hang.get("paused"):
+            continue
+        try:
+            faulthandler.dump_traceback_later(HANG_C_SEC, exit=False, file=f)
+            last = _hang["last"]
+            gap = _awake_now() - last
+            if gap > HANG_SEC and _hang.get("py_dumped") != last:
+                _hang["py_dumped"] = last
+                f.write(_hang_stack_text(gap))
+                f.flush()
+        except Exception:
+            log.exception("멈춤 위치 기록 실패")
 
 
 def size_short(b):
@@ -2152,6 +2192,18 @@ CMP_KIND = {"only": ("#1a7f37", T("두 칸 비교: 이쪽에만 있음")),
 
 
 GROUP_MARK = "\0"   # 날짜 묶음 제목 줄 (v0.9.90): 이름 앞 글자 — 파일 이름엔 못 쓰는 글자라 실제 파일과 안 겹침
+class QR:
+    """0.9.167 빌드 1 (토론 #27 재보고 'WinSxS 목록 보기에서 멈추고 꺼짐'): 표시 역할 번호를 정수로 미리 둠.
+    PySide6 6.11 에서 Qt.DisplayRole 같은 이름은 한 번 읽을 때마다 약 3us (정수 비교 0.04us) — FileModel._data 는 호출마다
+    20번쯤 비교해서, 목록 보기(항목마다 크기)는 1.7만 개 × 역할 8개 = 배치 한 번 12초 멈춤 (12/3 실측)"""
+    Display = int(Qt.DisplayRole)
+    Decoration = int(Qt.DecorationRole)
+    Edit = int(Qt.EditRole)
+    ToolTip = int(Qt.ToolTipRole)
+    Font = int(Qt.FontRole)
+    TextAlignment = int(Qt.TextAlignmentRole)
+    Background = int(Qt.BackgroundRole)
+    Foreground = int(Qt.ForegroundRole)
 
 
 def is_group(e):
@@ -2470,7 +2522,7 @@ class DirModel(QtCore.QAbstractTableModel):
 
     def data(self, idx, role=Qt.DisplayRole):
         r = self._data(idx, role)
-        if role == Qt.DisplayRole and RTL and r and isinstance(r, str):   # 0.9.162 오른쪽→왼쪽 화면: 이름·날짜·크기 글자 순서 안 섞이게 묶음
+        if role == QR.Display and RTL and r and isinstance(r, str):   # 0.9.162 오른쪽→왼쪽 화면: 이름·날짜·크기 글자 순서 안 섞이게 묶음
             return i18n.ltr(r)
         return r
 
@@ -2479,15 +2531,15 @@ class DirModel(QtCore.QAbstractTableModel):
             return None
         e, c = self.rows[idx.row()], idx.column()
         if e[0][:1] == GROUP_MARK:   # 날짜 묶음 제목 줄 — 글자는 CheckDelegate.paint 가 그림
-            return e[7] if role == Qt.DisplayRole and c == 0 else None
-        if c >= PROP_BASE and role in (Qt.DisplayRole, Qt.ToolTipRole):   # 0.9.147 윈도우 속성 열 (풍선 = 전체 글)
+            return e[7] if role == QR.Display and c == 0 else None
+        if c >= PROP_BASE and role in (QR.Display, QR.ToolTip):   # 0.9.147 윈도우 속성 열 (풍선 = 전체 글)
             return self._pprop_text(e, c)
-        if role == Qt.DisplayRole and self.path == THIS_PC and c in (1, 2, 3):   # 0.9.124 내 PC: 종류 · 전체 크기 · 사용 가능한 공간
+        if role == QR.Display and self.path == THIS_PC and c in (1, 2, 3):   # 0.9.124 내 PC: 종류 · 전체 크기 · 사용 가능한 공간
             if c == 1:
                 return T(PC_INFO[e[5]][0]) if e[5] in PC_INFO else (T("파일 폴더") if e[1] and not e[0].endswith(":\\") else "")
             sp = PC_SPACE.get(e[5])
             return fmt_bytes(sp[0 if c == 2 else 1]) if sp else ""
-        if role == Qt.DisplayRole:
+        if role == QR.Display:
             if c == 0:
                 if e[7]:
                     return e[7]
@@ -2534,12 +2586,12 @@ class DirModel(QtCore.QAbstractTableModel):
                 if c == 13:   # 0.9.116 쪽 수
                     return f"{v:,}"
                 return f"{v[0]} x {v[1]}"
-        elif role == Qt.EditRole and c == 0:
+        elif role == QR.Edit and c == 0:
             return e[0]
-        elif c == 10 and self.cloud and role in (Qt.DecorationRole, Qt.ToolTipRole):   # 동기화 상태 (v0.9.94)
+        elif c == 10 and self.cloud and role in (QR.Decoration, QR.ToolTip):   # 동기화 상태 (v0.9.94)
             st = self._cstate(e)
-            return cloud.icon(st, self.icon_px if self.icon_px <= 20 else 16) if role == Qt.DecorationRole else cloud.STATES[st][1]
-        elif role == Qt.DecorationRole and c == 0:
+            return cloud.icon(st, self.icon_px if self.icon_px <= 20 else 16) if role == QR.Decoration else cloud.STATES[st][1]
+        elif role == QR.Decoration and c == 0:
             if e[1] and e[6] is None and fileicons.wants(e[0], True, e[4]):   # 0.9.149 토론 #15: desktop.ini 로 바꾼 폴더 아이콘 (표지보다 먼저 — 탐색기와 같게)
                 fp = self.full(e)
                 if not (devices.is_dev(fp) or archives.is_arc(fp) or ftpfs.is_url(fp)):
@@ -2572,41 +2624,41 @@ class DirModel(QtCore.QAbstractTableModel):
                 pm.setDevicePixelRatio(self.thumb_px / max(1, self.icon_px))
                 return pm
             return shellops.icon_for(e[0], e[1], self.icon_px, e[6])
-        elif role == Qt.TextAlignmentRole and c == 2 and self.path == THIS_PC:
+        elif role == QR.TextAlignment and c == 2 and self.path == THIS_PC:
             return int(Qt.AlignRight | Qt.AlignVCenter)
-        elif role == Qt.TextAlignmentRole and c in (3, 6, 13):
+        elif role == QR.TextAlignment and c in (3, 6, 13):
             return int(Qt.AlignRight | Qt.AlignVCenter)
-        elif role == Qt.ForegroundRole and self.cmp and e[0] in self.cmp:
+        elif role == QR.Foreground and self.cmp and e[0] in self.cmp:
             return QtGui.QColor(CMP_KIND[self.cmp[e[0]]][0])
-        elif role == Qt.FontRole and self.cmp and self.cmp.get(e[0]) in ("only", "newer"):
+        elif role == QR.Font and self.cmp and self.cmp.get(e[0]) in ("only", "newer"):
             f = QtGui.QFont()
             f.setBold(True)
             return f
-        elif role == Qt.BackgroundRole and self._hl_ok is not None and self._hl_ok(e):   # 0.9.162 빌드 9 강조 필터
+        elif role == QR.Background and self._hl_ok is not None and self._hl_ok(e):   # 0.9.162 빌드 9 강조 필터
             return QtGui.QColor(HL_BG[bool(SETTINGS["dark"])])
-        elif role == Qt.BackgroundRole and LABELS.data:
+        elif role == QR.Background and LABELS.data:
             lc = LABELS.get(self.full(e))
             b = labels.bg(lc, SETTINGS["dark"]) if lc else ""
             if b:
                 return QtGui.QColor(b)
-        elif role == Qt.ToolTipRole and c == 0 and self.cmp and e[0] in self.cmp:
+        elif role == QR.ToolTip and c == 0 and self.cmp and e[0] in self.cmp:
             return CMP_KIND[self.cmp[e[0]]][1]
-        elif role == Qt.ForegroundRole and c == 12:   # 별점 = 금색
+        elif role == QR.Foreground and c == 12:   # 별점 = 금색
             return QtGui.QColor("#d99a00")
-        elif role == Qt.ForegroundRole and c == 11 and TAGS.files and TAGS.tags_of(self.full(e)):   # 태그 = 첫 태그 색
+        elif role == QR.Foreground and c == 11 and TAGS.files and TAGS.tags_of(self.full(e)):   # 태그 = 첫 태그 색
             return QtGui.QColor(TAGS.color(TAGS.tags_of(self.full(e))[0]))
-        elif (role == Qt.ForegroundRole and COLOR_RULES.rules and not e[7] and self.path != THIS_PC
+        elif (role == QR.Foreground and COLOR_RULES.rules and not e[7] and self.path != THIS_PC
               and (rc := COLOR_RULES.color(e[0], e[1], e[3])) is not None):   # 0.9.127 빌드 5 파일 색 규칙
             return rc
-        elif role == Qt.ForegroundRole and (e[4] & HIDDEN_MASK):
+        elif role == QR.Foreground and (e[4] & HIDDEN_MASK):
             return QtGui.QColor(140, 140, 140)
-        elif role == Qt.ForegroundRole:
+        elif role == QR.Foreground:
             # 탐색기와 같게: 이름 = 진한 검정, 날짜·유형·크기 = 회색 (10/6 탐색기 캡처 실측 #000000 / #6d6d6d)
             return LIST_TEXT[bool(SETTINGS["dark"])][0 if c == 0 else 1]
-        elif role == Qt.ToolTipRole and self.path == THIS_PC and e[5] in PC_SPACE:
+        elif role == QR.ToolTip and self.path == THIS_PC and e[5] in PC_SPACE:
             tot, free = PC_SPACE[e[5]]
             return f"{e[7] or e[5]}\n" + T("{0} 중 {1} 사용 가능").format(fmt_bytes(tot), fmt_bytes(free))
-        elif role == Qt.ToolTipRole and c == 0 and e[5]:
+        elif role == QR.ToolTip and c == 0 and e[5]:
             if CONTENT_HITS and is_search(self.path):   # 0.9.145 내용 결과: 찾은 문장 조각
                 sn = content_snip(parse_search(self.path)[0], e)
                 if sn is not None:
@@ -3151,9 +3203,13 @@ def paint_svn_badge(p, r, cell, st):
 
 
 class CheckDelegate(QtWidgets.QStyledItemDelegate):
+    _LV_LIST = QtWidgets.QListView.ListMode   # 0.9.167 빌드 2: 열거형 이름은 읽을 때마다 느려서(약 3us) 미리 둠
+    _LV_TTB = QtWidgets.QListView.TopToBottom
+
     def __init__(self, sel, parent=None):
         super().__init__(parent)
         self.sel = sel
+        self._lw = None   # 0.9.167 빌드 2 목록 보기 칸: (기준 키, 아이콘·여백 폭, 줄 높이)
 
     def sizeHint(self, opt, idx):
         # 줄 높이를 탐색기와 같게 = 글자 높이 + 5 (100% 배율에서 21px — 10/6 탐색기 캡처 실측, 예전 4Dir 20px)
@@ -3164,6 +3220,19 @@ class CheckDelegate(QtWidgets.QStyledItemDelegate):
             if opt.widget.viewMode() == QtWidgets.QListView.ListMode:
                 return QtCore.QSize(max(300, opt.widget.viewport().width() - 4), 50)
             return QtCore.QSize(PC_TILE)
+        # 0.9.167 빌드 2 (토론 #27 재보고): 목록 보기는 배치 때마다 모든 항목 크기를 물음 → Qt 기본 계산(역할 8개 읽기)은 1.7만 개에 2.5초.
+        # 폭 = 아이콘·여백(기준 항목 하나로 한 번 잼) + 이름 글자 폭, 높이 = 같음. 굵은 글자(폴더 비교)·묶음 제목 줄은 원래 계산
+        w, m = opt.widget, idx.model()
+        if (isinstance(w, QtWidgets.QListView) and w.viewMode() == self._LV_LIST and w.flow() == self._LV_TTB and w.isWrapping()
+                and not getattr(m, "cmp", None) and getattr(m, "rows", None) and idx.row() < len(m.rows) and not is_group(m.rows[idx.row()])):
+            fm = opt.fontMetrics
+            key = (id(w), opt.font.key(), w.iconSize().width(), OPTS["checkboxes"])
+            c = self._lw
+            if c is None or c[0] != key:
+                sz = super().sizeHint(opt, idx)
+                c = self._lw = (key, sz.width() - fm.horizontalAdvance(m.data(idx, QR.Display) or ""), sz.height())
+            tw = c[1] + fm.horizontalAdvance(m.data(idx, QR.Display) or "")
+            return QtCore.QSize(tw if SETTINGS["list_full_names"] else min(tw, LIST_MAX_W), c[2])
         sz = super().sizeHint(opt, idx)
         if isinstance(opt.widget, QtWidgets.QTreeView):
             sz.setHeight(max(sz.height(), opt.fontMetrics.height() + 5))
@@ -3656,6 +3725,14 @@ class ViewMixin(DragScrollMixin):
             hy = max(4, min(H - 4, int(dy * H / r.height())))
         return QtCore.QPoint(hx, hy)
 
+    def timerEvent(self, e):
+        """0.9.167 빌드 3: 느린 누름으로 예약된 이름 고치기는 Qt 타이머가 켬 — 그 안에서 온 edit 인지 표시"""
+        self._in_timer = True
+        try:
+            super().timerEvent(e)
+        finally:
+            self._in_timer = False
+
     def edit(self, index, trigger=None, event=None):
         """0.9.164 빌드 1 진단(받은 메일 12/2 '더블클릭하면 이름 고치기까지 켜지면서 파일이 실행됨'): 이름 고치기가 켜질 때 무엇 때문인지·마지막 열기 뒤 몇 ms 인지 기록"""
         if trigger is None:
@@ -3669,7 +3746,9 @@ class ViewMixin(DragScrollMixin):
                 return False
         # 0.9.166 빌드 3 (사용자 12/3 로그: 느린 누름으로 예약된 이름 고치기 타이머가 더블클릭 열기 106~432ms 뒤 켜짐):
         # 예약(SelectedClicked) 뒤에 또 누르거나 파일을 열었으면 타이머(AllEditTriggers, event 없음)로는 안 켬
-        if trigger == QtWidgets.QAbstractItemView.AllEditTriggers and event is None:
+        # 0.9.167 빌드 3 (사용자 12/3 'F2 눌러도 이름 바꾸기 안 뜸'): F2·메뉴 '이름 바꾸기'도 edit(idx) = AllEditTriggers·event 없음이라
+        # 같이 막혔음 → Qt 의 예약 타이머(timerEvent 안)에서 온 것만 막음
+        if trigger == QtWidgets.QAbstractItemView.AllEditTriggers and event is None and getattr(self, "_in_timer", False):
             t0 = getattr(self, "_t_sel_sched", 0.0)
             if getattr(self, "_t_press", 0.0) > t0 or LAST_OPEN["t"] > t0:
                 log.info("이름 고치기 안 켬 — 예약 뒤 누름/열기 있음 (예약 뒤 누름 %s, 열기 %s)",
