@@ -32,7 +32,15 @@ THEME_KEYS = {
     "sel_border": (T("선택한 항목 테두리"), "#3f94dcff", "#6a9fe0ff"),
     "sel_border_off": (T("선택한 항목 테두리 (다른 칸)"), "#a7bbd0ff", "#5a6878ff"),
     "hover":    (T("마우스 올린 항목"), "#e5f3ffff", "#2c3138ff"),   # 밝게 = 윈도우 11 탐색기 마우스 올림 색
+    # 0.9.166 빌드 4 (이슈 #26 '최종 선택된 칸 외 다른 칸은 배경이 조금 다른 색이면'): 설정 '선택 안 된 칸 바탕 다르게' 켰을 때
+    "pane_off": (T("선택 안 된 칸 바탕"), "#e8ecf1ff", "#141517ff"),
 }
+# 0.9.166 빌드 4 (이슈 #26 'nord 테마도'): Nord 색표(nordtheme.com — Polar Night·Snow Storm·Frost) 로 만든 어두운 테마
+NORD_THEME = {"win_bg": "#242933ff", "top_bg": "#2e3440ff", "head_bg": "#3b4252ff", "tab_row": "#2e3440ff", "tab": "#3b4252ff",
+              "status": "#3b4252ff", "side_bg": "#2e3440ff", "accent": "#88c0d0ff", "border": "#4c566aff", "sel": "#5e81acff",
+              "sel_off": "#434c5eff", "sel_border": "#88c0d0ff", "sel_border_off": "#616e88ff", "hover": "#3b4252ff",
+              "pane_off": "#252a33ff"}
+NORD = False   # 지금 Nord 테마인지 (main.apply_theme 이 정함)
 THEME_DEFAULT = {k: (v[0], v[1]) for k, v in THEME_KEYS.items()}          # (호환) 밝은 테마
 THEME_DARK_DEFAULT = {k: (v[0], v[2]) for k, v in THEME_KEYS.items()}
 # 색상 설정에 안 나오는 고정색 (테마별)
@@ -43,6 +51,9 @@ FIXED = {
     True:  {"pane_bg": "#1e1f22", "text": "#dfe3e8", "sub": "#9aa4af", "tab_text": "#c4cad1", "tab_sel": "#1e1f22",
             "tab_sel_text": "#ffffff", "tab_hover": "#383d44", "notice_bg": "#4a3f12", "notice_fg": "#ffe9a6",
             "crumb_hover": "#3d4148", "crumb_press": "#4a4f57"},
+    "nord": {"pane_bg": "#2e3440", "text": "#d8dee9", "sub": "#a3acbb", "tab_text": "#c7cfdb", "tab_sel": "#2e3440",
+             "tab_sel_text": "#eceff4", "tab_hover": "#434c5e", "notice_bg": "#4a4536", "notice_fg": "#ebcb8b",
+             "crumb_hover": "#434c5e", "crumb_press": "#4c566a"},   # 0.9.166 빌드 4 이슈 #26
 }
 
 
@@ -51,6 +62,9 @@ class Settings:
         self.path = path
         self.data = {"theme": {k: v[1] for k, v in THEME_KEYS.items()},
                      "theme_dark": {k: v[2] for k, v in THEME_KEYS.items()},
+                     "theme_nord": dict(NORD_THEME),   # 0.9.166 빌드 4 이슈 #26
+                     "dim_inactive": False,   # 0.9.166 빌드 4 이슈 #26: 선택 안 된 칸 바탕을 다른 색으로 (pane_off)
+                     "list_full_names": False,   # 0.9.166 빌드 4 토론 #29: 목록 보기에서 긴 이름도 줄이지 않음 (끄면 LIST_MAX_W 에서 …)
                      "theme_mode": "system",  # 화면 테마: system(윈도우 설정 따름) / light / dark
                      "ui_font": "", "ui_font_pt": 0,   # 0.9.133 화면 글꼴(빈칸 = 언어별 기본: 한국어 맑은 고딕) · 글자 크기 pt(0 = 윈도우 기본 9)
                      "dark": False,          # 지금 실제로 어두운지 (theme_mode 로 계산됨)
@@ -92,7 +106,8 @@ class Settings:
                      "folder_size": True,         # 폴더 크기 계산 — 크기 칸 (v0.9.89, 네트워크 드라이브 제외)
                      "select_pattern": "",        # 패턴으로 고르기 마지막 입력 (v0.9.89)
                      "new_tab_dir": "",           # 0.9.162 빌드 6 토론 #23: 새 탭(Ctrl+T·+ 단추)으로 열 폴더 ("" = 지금 폴더, 내 PC, 또는 폴더 경로)
-                     "notice_pos": "br",          # 0.9.162 빌드 8 토론 #25: 알림 자리 br·bl·bc·tr·tc·tl = 칸 위에 떠 있는 상자(칸 안 밀림), bar = 예전 메뉴줄 아래 한 줄
+                     "notice_pos": "tr",          # 0.9.166 빌드 2 사용자 12/2 '위가 눈에 잘 띈다' → 기본 위 오른쪽 (전엔 br) · 0.9.162 빌드 8 토론 #25: 알림 자리 br·bl·bc·tr·tc·tl = 칸 위에 떠 있는 상자(칸 안 밀림), bar = 예전 메뉴줄 아래 한 줄
+                     "notice_pos_set": False,     # 0.9.166 빌드 2: 사용자가 설정 창에서 알림 자리를 직접 고른 적 있음 (없으면 옛 기본 br 을 tr 로 옮김)
                      "filter_hl": False,          # 0.9.162 빌드 9 토론 #22: 빠른 필터를 강조로 (맞는 이름만 색칠, 나머지도 그대로 보임). 끄면 맞는 것만 보기(예전)
                      "close_confirm": False,      # 0.9.162 빌드 5 토론 #21: 마지막 창을 닫기 단추·Alt+F4 로 닫을 때 '4Dir 를 닫을까요?' (기본 끔)
                      "delete_confirm": False,     # 0.9.138 빌드 4 받은 의견: 삭제할 때 휴지통·영구 삭제·취소 묻기 (기본 끔 = 탐색기와 같게)
@@ -135,7 +150,7 @@ class Settings:
             try:
                 with open(path, encoding="utf-8") as f:
                     d = json.load(f)
-                for tk in ("theme", "theme_dark"):
+                for tk in ("theme", "theme_dark", "theme_nord"):
                     self.data[tk].update({k: v for k, v in d.get(tk, {}).items() if k in THEME_KEYS})
                 if "theme_mode" not in d and d.get("dark"):   # 0.6.2 이전: 다크 모드 켜둔 사람은 '어둡게' 유지
                     self.data["theme_mode"] = "dark"
@@ -145,12 +160,18 @@ class Settings:
                 # 0.9.158: 위 목록에 빠진 키(content_search·winidx_asked·winidx_skip_junk·auto_resort)는 다시 켜면 기본값으로 돌아갔음
                 #   → 기본값에 있는 키는 모두 불러옴 (새 키를 목록에 안 넣어도 저장·복원되게)
                 for k in self.data:
-                    if k not in ("theme", "theme_dark") and k in d:
+                    if k not in ("theme", "theme_dark", "theme_nord") and k in d:
                         self.data[k] = d[k]
+                # 0.9.166 빌드 2: 옛 기본값(아래 오른쪽)이 저장만 된 것이면 새 기본(위 오른쪽)으로 — 직접 고른 사람은 그대로
+                if self.data.get("notice_pos") == "br" and not d.get("notice_pos_set"):
+                    self.data["notice_pos"] = "tr"
+                    log.info("알림 자리 옛 기본 br → 새 기본 tr")
             except Exception:
                 log.exception("설정 파일 깨짐 → 기본값")
 
     def theme_key(self):
+        if self.data.get("theme_mode") == "nord":   # 0.9.166 빌드 4
+            return "theme_nord"
         return "theme_dark" if self.data["dark"] else "theme"
 
     def save(self):
@@ -197,8 +218,19 @@ def system_dark():
         return False
 
 
+def fixed(dark):
+    """고정색 (테마별) — 0.9.166 빌드 4: Nord 이면 Nord 고정색"""
+    return FIXED["nord"] if dark and NORD else FIXED[bool(dark)]
+
+
+_NORD_PAL = {"Window": "#3b4252", "WindowText": "#d8dee9", "Base": "#2e3440", "AlternateBase": "#333a47", "ToolTipBase": "#3b4252",
+             "ToolTipText": "#eceff4", "Text": "#d8dee9", "Button": "#3b4252", "ButtonText": "#d8dee9", "BrightText": "#ffffff",
+             "Highlight": "#5e81ac", "HighlightedText": "#eceff4", "Link": "#88c0d0", "PlaceholderText": "#7b88a1",
+             "Mid": "#4c566a", "Dark": "#242933", "Light": "#4c566a"}
+
+
 def apply_palette(app, dark):
-    """목록·입력칸·메뉴 등 기본 위젯 색. 다크 = Fusion 스타일 + 어두운 팔레트, 밝게 = 원래대로"""
+    """목록·입력칸·메뉴 등 기본 위젯 색. 다크 = Fusion 스타일 + 어두운 팔레트, 밝게 = 원래대로 (0.9.166 빌드 4: Nord 팔레트)"""
     if "style" not in _ORIG:
         _ORIG["style"] = app.style().name()
         _ORIG["palette"] = QtGui.QPalette(app.palette())
@@ -215,14 +247,21 @@ def apply_palette(app, dark):
                       (P.HighlightedText, "#ffffff"), (P.Link, "#6aa9ff"), (P.PlaceholderText, "#7d868f"), (P.Mid, "#3a3f46"),
                       (P.Dark, "#15171a"), (P.Light, "#3a3f46")):
         p.setColor(role, C(col))
+    if NORD:
+        for name, col in _NORD_PAL.items():
+            p.setColor(getattr(P, name), C(col))
     for role in (P.Text, P.WindowText, P.ButtonText):
-        p.setColor(P.Disabled, role, C("#6b737c"))
+        p.setColor(P.Disabled, role, C("#616e88" if NORD else "#6b737c"))
     app.setPalette(p)
 
 
-def build_style(t, dark=False):
+def build_style(t, dark=False, dim=False):
+    t = dict(t)
+    t.setdefault("pane_off", THEME_KEYS["pane_off"][2 if dark else 1])
     T = {k: css(v) for k, v in t.items()}
-    F = FIXED[bool(dark)]
+    F = fixed(dark)
+    # 0.9.166 빌드 4 이슈 #26: 선택 안 된 칸 바탕 (설정에서 켬)
+    dim_css = (f"#pane[active=\"false\"] QTreeView, #pane[active=\"false\"] QListView {{ background:{T['pane_off']}; }}\n" if dim else "")
     return f"""
 QMainWindow, #central {{ background:{T['win_bg']}; }}
 #topBar {{ background:{T['top_bg']}; border:none; border-bottom:1px solid {T['border']}; spacing:2px; padding:1px 4px; }}
@@ -267,7 +306,7 @@ QListView::item:selected {{ border:1px solid {T['sel_border_off']}; }}
 #pane[active="true"] QListView::item:selected {{ border:1px solid {T['sel_border']}; }}
 QSplitter::handle {{ background:{T['win_bg']}; }}
 QSplitter::handle:hover {{ background:#8fb3e6; }}
-"""
+""" + dim_css
 
 
 # ================================================================ 줄바꿈 배치 (Qt 예제 FlowLayout 이식)

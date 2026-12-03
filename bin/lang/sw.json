@@ -2586,5 +2586,16 @@
  "파일이 {0}에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Kitendo hakiwezi kukamilika kwa sababu faili limefunguliwa katika {0}.",
  "파일이 다른 프로그램에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Kitendo hakiwezi kukamilika kwa sababu faili limefunguliwa katika programu nyingine.",
  "파일을 닫고 다시 시도하십시오.": "Funga faili kisha ujaribu tena.",
- "다시 시도(&R)": "&Jaribu Tena"
+ "다시 시도(&R)": "&Jaribu Tena",
+ "한 단계씩 뒤로·앞으로 — [실제로 적용] 한 이름 바꾸기도 원래대로 되돌림 (Ctrl+Z / Ctrl+Y)": "Rudi nyuma au songa mbele hatua moja — pia hutendua kubadilisha jina kulikofanywa kwa [Tekeleza] (Ctrl+Z / Ctrl+Y)",
+ "◀ 뒤로": "◀ Nyuma",
+ "앞으로 ▶": "Mbele ▶",
+ "↶ 적용 취소: {0}개 원래 이름으로": "↶ Imetenduliwa: {0} kwa majina ya awali",
+ "↷ 다시 적용: {0}개": "↷ Imetekelezwa tena: {0}",
+ "아래 오른쪽": "Chini kulia",
+ "위 오른쪽 (기본)": "Juu kulia (chaguo-msingi)",
+ "선택 안 된 칸 바탕": "Mandharinyuma ya vidirisha visivyotumika",
+ "Nord (어두운 푸른 회색)": "Nord (kijivu-buluu iliyokolea)",
+ "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Mwonekano wa orodha: onyesha majina marefu kikamilifu",
+ "선택 안 된 칸 바탕을 다른 색으로": "Mandharinyuma tofauti kwa vidirisha visivyotumika"
 }

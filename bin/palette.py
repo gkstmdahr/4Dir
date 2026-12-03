@@ -10,7 +10,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
 log = logging.getLogger("QE.palette")
-PALETTE_VER = "2.1.0"   # 2.1.0: 줄 색 번갈아, 분류 제목 줄 색
+PALETTE_VER = "2.2.0"   # 2.2.0: 찾는 글자와 같은 이름이 맨 위 / 2.1.0: 줄 색 번갈아, 분류 제목 줄 색
 
 
 def _norm(it):
@@ -29,7 +29,13 @@ def match(text, items):
         name = it[0].lower()
         hay = " ".join((name, it[1], it[3], it[4])).lower()
         if all(w in hay for w in words):
-            out.append((0 if name.startswith(words[0]) else 1 if all(w in name for w in words) else 2, it))
+            # 2.2.0 (0.9.166 빌드 3): '새 탭' 을 찾으면 '새 창'(첫 낱말만 맞음)이 '새 탭' 보다 위에 와서 Enter 로 새 창이 열리던 것 →
+            # 이름이 찾는 글자와 같음 > 그 글자로 시작 > 첫 낱말로 시작 + 낱말 모두 이름에 > 첫 낱말로 시작 > 낱말 모두 이름에 > 설명 등에만
+            full = " ".join(words)
+            inname = all(w in name for w in words)
+            r = (0 if name == full else 1 if name.startswith(full) else 2 if name.startswith(words[0]) and inname
+                 else 3 if name.startswith(words[0]) else 4 if inname else 5)
+            out.append((r, it))
     return [it for _r, it in sorted(out, key=lambda x: x[0])]
 
 

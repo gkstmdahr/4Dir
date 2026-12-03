@@ -2586,5 +2586,16 @@
  "파일이 {0}에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Handlingen kan ikke fuldføres, fordi filen er åben i {0}.",
  "파일이 다른 프로그램에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Handlingen kan ikke fuldføres, fordi filen er åben i et andet program.",
  "파일을 닫고 다시 시도하십시오.": "Luk filen, og prøv igen.",
- "다시 시도(&R)": "&Prøv igen"
+ "다시 시도(&R)": "&Prøv igen",
+ "한 단계씩 뒤로·앞으로 — [실제로 적용] 한 이름 바꾸기도 원래대로 되돌림 (Ctrl+Z / Ctrl+Y)": "Et trin tilbage eller frem — fortryder også en omdøbning lavet med [Anvend] (Ctrl+Z / Ctrl+Y)",
+ "◀ 뒤로": "◀ Tilbage",
+ "앞으로 ▶": "Frem ▶",
+ "↶ 적용 취소: {0}개 원래 이름으로": "↶ Fortrudt: {0} har det oprindelige navn",
+ "↷ 다시 적용: {0}개": "↷ Anvendt igen: {0}",
+ "아래 오른쪽": "Nederst til højre",
+ "위 오른쪽 (기본)": "Øverst til højre (standard)",
+ "선택 안 된 칸 바탕": "Baggrund for inaktive ruder",
+ "Nord (어두운 푸른 회색)": "Nord (mørk blågrå)",
+ "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Listevisning: vis lange navne fuldt ud",
+ "선택 안 된 칸 바탕을 다른 색으로": "Anden baggrund for inaktive ruder"
 }

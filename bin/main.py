@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.165"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 2              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.166"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 4              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -3169,7 +3169,8 @@ class CheckDelegate(QtWidgets.QStyledItemDelegate):
             sz.setHeight(max(sz.height(), opt.fontMetrics.height() + 5))
         elif (isinstance(opt.widget, QtWidgets.QListView) and opt.widget.viewMode() == QtWidgets.QListView.ListMode
               and opt.widget.flow() == QtWidgets.QListView.TopToBottom and opt.widget.isWrapping()):   # 0.9.149 토론 #13 목록 보기
-            sz.setWidth(min(sz.width(), LIST_MAX_W))
+            if not SETTINGS["list_full_names"]:   # 0.9.166 빌드 4 토론 #29: 켜면 긴 이름도 줄이지 않음
+                sz.setWidth(min(sz.width(), LIST_MAX_W))
         elif isinstance(opt.widget, QtWidgets.QListView) and opt.widget.viewMode() == QtWidgets.QListView.IconMode:
             # v0.9.96: 아이콘 보기는 모든 칸 같은 크기(uniformItemSizes) → 칸 크기를 격자에 맞춤. 전엔 Qt 가 고른 한 항목의 크기를 다 같이 써서
             # 그 항목이 낮으면(예: K:\ 의 .psd 43px) 모든 이름이 잘림 (11/5 사용자 제보 '외장하드 최상위 보통 아이콘', 재현 rect 90x43)
@@ -3431,6 +3432,17 @@ def drop_hint(text=None, gpos=None):
     DROP_HINT.raise_()
 
 
+def phys_pt(gp):
+    """Qt 화면 좌표(논리) → 윈도우 물리 픽셀. 0.9.166 빌드 3 (이슈 #26: 배율 다른 보조 모니터에서 우클릭 메뉴가 오른쪽 끝에 뜸):
+    예전엔 전체 좌표에 배율을 곱해 모니터 시작점(예: x=1920)까지 곱해짐. Qt 는 모니터 시작점을 물리 픽셀 그대로 두므로
+    시작점 + (점 - 시작점) × 그 모니터 배율"""
+    scr = QtGui.QGuiApplication.screenAt(gp) or QtGui.QGuiApplication.primaryScreen()
+    o, d = scr.geometry().topLeft(), scr.devicePixelRatio()
+    x, y = int(round(o.x() + (gp.x() - o.x()) * d)), int(round(o.y() + (gp.y() - o.y()) * d))
+    log.info("메뉴 자리 논리 %d,%d → 물리 %d,%d (모니터 %s 시작 %d,%d 배율 %.2f)", gp.x(), gp.y(), x, y, scr.name(), o.x(), o.y(), d)
+    return x, y
+
+
 def drag_pixmap(icon, n, dpr, thumb=False):
     """윈도우 탐색기 같은 끌기 그림: 반투명 상자 + 큰 아이콘 + (여러 개면) 파란 개수 표시. 커서는 상자 아래.
     thumb=True 면 그림 미리보기라 상자를 거의 꽉 채움 (v0.9.67)"""
@@ -3655,7 +3667,17 @@ class ViewMixin(DragScrollMixin):
             if gap * 1000 < QtWidgets.QApplication.styleHints().mouseDoubleClickInterval():
                 log.info("이름 고치기 안 켬 — 바로 앞 누름과 %dms (더블클릭에 이어 누름)", int(gap * 1000))
                 return False
+        # 0.9.166 빌드 3 (사용자 12/3 로그: 느린 누름으로 예약된 이름 고치기 타이머가 더블클릭 열기 106~432ms 뒤 켜짐):
+        # 예약(SelectedClicked) 뒤에 또 누르거나 파일을 열었으면 타이머(AllEditTriggers, event 없음)로는 안 켬
+        if trigger == QtWidgets.QAbstractItemView.AllEditTriggers and event is None:
+            t0 = getattr(self, "_t_sel_sched", 0.0)
+            if getattr(self, "_t_press", 0.0) > t0 or LAST_OPEN["t"] > t0:
+                log.info("이름 고치기 안 켬 — 예약 뒤 누름/열기 있음 (예약 뒤 누름 %s, 열기 %s)",
+                         getattr(self, "_t_press", 0.0) > t0, LAST_OPEN["t"] > t0)
+                return False
         ok = super().edit(index, trigger, event)
+        if ok and trigger == QtWidgets.QAbstractItemView.SelectedClicked:
+            self._t_sel_sched = time.time()
         if ok and trigger not in (QtWidgets.QAbstractItemView.NoEditTriggers,):
             m0 = self.model()
             nm = m0.rows[index.row()][0] if index.isValid() and index.row() < len(getattr(m0, "rows", [])) else "?"
@@ -3997,6 +4019,18 @@ def _drop_paint(view, painter, r):
     painter.setBrush(Qt.NoBrush)
     painter.drawRect(r.adjusted(1, 1, -1, -1))
     painter.restore()
+
+
+def header_text_color(h):
+    """머리줄 글자 = 밝게는 탐색기와 같은 파란 회색 (실측 #4c607a), 어둡게·Nord 는 프로그램 색 그대로.
+    0.9.166 빌드 4: 전엔 만들 때 한 번만 칠해 밝게 → 어둡게·Nord 로 바꾸면 어두운 바탕에 파란 회색 글자가 남아 안 보였음 → 테마 바꿀 때마다 다시"""
+    if SETTINGS["dark"]:
+        h.setPalette(QtWidgets.QApplication.palette())
+        return
+    pal = QtGui.QPalette(QtWidgets.QApplication.palette())
+    for role in (QtGui.QPalette.ButtonText, QtGui.QPalette.WindowText, QtGui.QPalette.Text):
+        pal.setColor(role, QtGui.QColor("#4c607a"))
+    h.setPalette(pal)
 
 
 class HoverHeader(QtWidgets.QHeaderView):
@@ -4528,11 +4562,7 @@ class Page(QtWidgets.QWidget):
         h.setContextMenuPolicy(Qt.CustomContextMenu)   # v0.9.76: 머리글 우클릭 = 보일 열 고르기 (탐색기와 같게)
         h.customContextMenuRequested.connect(self._header_menu)
         h.sectionResized.connect(self._prop_resized)   # 0.9.147
-        if not SETTINGS["dark"]:   # 머리줄 글자 = 탐색기와 같은 파란 회색 (실측 #4c607a)
-            pal = h.palette()
-            for role in (QtGui.QPalette.ButtonText, QtGui.QPalette.WindowText, QtGui.QPalette.Text):
-                pal.setColor(role, QtGui.QColor("#4c607a"))
-            h.setPalette(pal)
+        header_text_color(h)
         self.tree.setColumnHidden(4, True)   # '위치' 열 = 검색 결과에서만
         h.moveSection(h.visualIndex(10), 1)  # 상태 열은 탐색기처럼 이름 바로 오른쪽 (v0.9.94)
         h.moveSection(h.visualIndex(14), h.visualIndex(3))   # 0.9.138 빌드 4 특성 열 = 유형과 크기 사이
@@ -5154,20 +5184,43 @@ class Page(QtWidgets.QWidget):
         self._fsize_job.start()
 
     def _on_fsize(self, gen, name, size):
+        """0.9.166 빌드 3 (토론 #27 WinSxS 시작 15초 멈춤): 결과 1개마다 전체 목록을 두 번 훑던 것(17,103 × 17,105) →
+        모아 두었다가 0.1초마다 한 번에 넣음 (목록 한 번 훑기 + 크기 칸 dataChanged 한 번)"""
         if gen != self.gen:
             return
+        pend = getattr(self, "_fsize_pend", None)
+        if pend is None or pend[0] != gen:
+            pend = self._fsize_pend = [gen, {}]
+        pend[1][name] = size
+        t = getattr(self, "_fsize_timer", None)
+        if t is None:
+            t = self._fsize_timer = QtCore.QTimer(self)
+            t.setSingleShot(True)
+            t.timeout.connect(self._fsize_flush)
+        if not t.isActive():
+            t.start(100)
+
+    def _fsize_flush(self):
+        pend, self._fsize_pend = getattr(self, "_fsize_pend", None), None
+        if not pend or pend[0] != self.gen or not pend[1]:
+            return
+        got, t0 = pend[1], time.time()
         for e in self.model_.all:
-            if e[1] and e[0] == name:
-                e[2] = size
-                break
-        for r, e in enumerate(self.model_.rows):
-            if e[0] == name:
-                ix = self.model_.index(r, 3)
-                self.model_.dataChanged.emit(ix, ix, [Qt.DisplayRole])
-                break
+            if e[1] and e[0] in got:
+                e[2] = got[e[0]]
+        for e in self.model_.rows:   # 보이는 줄이 다른 목록(묶음 등)이어도 같은 값
+            if e[1] and e[0] in got:
+                e[2] = got[e[0]]
+        n = len(self.model_.rows)
+        if n:
+            self.model_.dataChanged.emit(self.model_.index(0, 3), self.model_.index(n - 1, 3), [Qt.DisplayRole])
+        dt = time.time() - t0
+        if dt > 0.05:
+            log.info("폴더 크기 %d개 한 번에 넣음 %.0fms (목록 %d줄)", len(got), dt * 1000, n)
 
     def _on_fsize_done(self, gen):
         self._fsize_job = None
+        self._fsize_flush()   # 0.9.166 빌드 3: 남은 것 먼저 넣고 (크기순 다시 정렬 전에)
         if gen == self.gen and self.model_.sort_col == 3:   # 크기순이면 다 잰 뒤 한 번 다시 정렬
             self.model_.sort(3, self.model_.sort_order)
 
@@ -6571,8 +6624,7 @@ class Page(QtWidgets.QWidget):
         paths = self.selected_paths() if idx.isValid() else []
         names = self.selected_names() if idx.isValid() else []
         gp = ev.globalPos()
-        dpr = self.devicePixelRatioF()  # 화면 배율 보정 (Qt 논리좌표 → 물리 픽셀)
-        x, y = int(gp.x() * dpr), int(gp.y() * dpr)
+        x, y = phys_pt(gp)   # 화면 배율 보정 (Qt 논리좌표 → 물리 픽셀). 0.9.166 빌드 3: 모니터 시작점 기준 (이슈 #26 보조 모니터에서 메뉴가 오른쪽 끝)
         pane = self.pane()
 
         if is_search(self.path):
@@ -8591,7 +8643,7 @@ class PaneTabBar(QtWidgets.QTabBar):
         f.setBold(sel)
         p.setFont(f)
         dark = self.palette().color(QtGui.QPalette.Window).lightness() < 128
-        fx = ui_parts.FIXED[dark]
+        fx = ui_parts.fixed(dark)
         p.setPen(QtGui.QColor(fx["tab_sel_text"] if sel else fx["tab_text"]))
         txt = QtGui.QFontMetrics(f).elidedText(self.tabText(i), self.elideMode() if self.elideMode() != Qt.ElideNone else Qt.ElideRight, max(10, r.width()))
         p.drawText(r, int(Qt.AlignVCenter | Qt.AlignLeft), txt)
@@ -10372,8 +10424,9 @@ SET_TOGGLES = [("hide_single_tab", T("탭이 하나면 탭 줄 숨기기 (새 �
                ("folder_view_memory", T("폴더마다 보기 기억")),
                ("auto_refresh", T("탐색기 등 다른 프로그램에서 바뀐 것도 보이기")),
                ("auto_resort", T("바뀌면 다시 정렬 (윈도우 기본, 끄면 새 파일은 맨 아래, F5 로 정렬)")),   # 0.9.139 이슈 11
-               ("delete_confirm", T("삭제할 때 휴지통으로 버릴지 영구 삭제할지 묻기"))]   # 0.9.138 빌드 4   # 0.9.137 빌드 2   # 0.9.116 빌드 2 (사용자 게시판: 안 쓰면 줄째 숨기기)
-THEMES = [("system", T("시스템 설정 따름")), ("light", T("밝게 (Light)")), ("dark", T("어둡게 (Dark)"))]
+               ("delete_confirm", T("삭제할 때 휴지통으로 버릴지 영구 삭제할지 묻기")),
+               ("list_full_names", T("목록 보기: 긴 이름도 줄이지 않고 전부 보이기")), ("dim_inactive", T("선택 안 된 칸 바탕을 다른 색으로"))]   # 0.9.138 빌드 4   # 0.9.137 빌드 2   # 0.9.116 빌드 2 (사용자 게시판: 안 쓰면 줄째 숨기기)
+THEMES = [("system", T("시스템 설정 따름")), ("light", T("밝게 (Light)")), ("dark", T("어둡게 (Dark)")), ("nord", T("Nord (어두운 푸른 회색)"))]
 
 
 def _extra_actions():
@@ -11243,7 +11296,7 @@ class SettingsDialog(QtWidgets.QDialog):
         lr.addStretch(1)
         form.addRow(T("언어 (Language)"), lr)
         self.theme = QtWidgets.QComboBox()
-        for mode, label in (("system", T("시스템 설정 따름")), ("light", T("밝게 (Light)")), ("dark", T("어둡게 (Dark)"))):
+        for mode, label in THEMES:   # 0.9.166 빌드 4: Nord 포함
             self.theme.addItem(label, mode)
         self.theme.setCurrentIndex(max(0, self.theme.findData(SETTINGS["theme_mode"])))
         self.theme.currentIndexChanged.connect(lambda i: (m.set_theme_mode(self.theme.itemData(i)), self.setStyleSheet(m.styleSheet())))
@@ -11311,6 +11364,7 @@ class SettingsDialog(QtWidgets.QDialog):
         cb.setToolTip(T("복원·새 버전 같은 알림이 뜨는 곳입니다.\n구석에 뜨는 알림은 칸 위에 떠서 파일 목록이 밀리지 않습니다"))
 
         def notice_pos(_i, cb=cb):
+            SETTINGS.data["notice_pos_set"] = True   # 0.9.166 빌드 2: 직접 고름 — 옛 기본 옮기기에서 빼기
             SETTINGS["notice_pos"] = cb.currentData()
             log.info("설정 창: 알림 자리 = %s", SETTINGS["notice_pos"])
             for w in WINDOWS:
@@ -11539,6 +11593,8 @@ class SettingsDialog(QtWidgets.QDialog):
         self._opt(lay, "show_hidden", T("숨긴 항목"))
         self._opt(lay, "checkboxes", T("항목 확인란"))
         self._opt(lay, "thumbnails", T("그림 미리보기 (아이콘 보기)"))
+        self._set(lay, "list_full_names", T("목록 보기: 긴 이름도 줄이지 않고 전부 보이기"))   # 0.9.166 빌드 4 토론 #29
+        self._set(lay, "dim_inactive", T("선택 안 된 칸 바탕을 다른 색으로"))   # 0.9.166 빌드 4 이슈 #26
         self._check(lay, "preview_dock", T("미리보기 창을 4Dir 창 오른쪽 칸에 붙이기 (끄면 따로 창)"), lambda: SETTINGS["preview_dock"],
                     lambda: self.main.set_preview_dock(not SETTINGS["preview_dock"]))   # 0.9.147
         self._check(lay, "breadcrumb", T("경로를 버튼으로 (브레드크럼)"), lambda: SETTINGS["breadcrumb"], self.main.toggle_breadcrumb)
@@ -13110,7 +13166,8 @@ class PreviewPane(QtWidgets.QFrame):
                 self.cur = None
                 self._set_pic(None)
                 return
-        if not e[1] and OPTS["thumbnails"] and (thumbs.is_image(e[0]) or os.path.splitext(e[0])[1].lower() in self.DOC_PREVIEW):
+        if not e[1] and OPTS["thumbnails"] and (thumbs.is_image(e[0]) or os.path.splitext(e[0])[1].lower() in self.DOC_PREVIEW
+                                                 or thumbs.has_shell_thumb(e[0])):   # 0.9.166 빌드 4 토론 #28: 처리기 등록된 형식도
             self.cur = (path, e[3])
             pm = thumbs_service().get(path, e[3], self.PX)   # 없으면 요청 → 다 되면 _on_ready (문서·영상은 윈도우 미리보기, 없으면 아이콘)
         else:
@@ -13160,8 +13217,8 @@ h1{{font-size:20px;font-weight:600;margin:0 0 8px;letter-spacing:-.2px;word-brea
 <div class='foot'>4Dir &middot; <a href='https://4dir.net'>4dir.net</a></div></div></body></html>"""
 
 
-NOTICE_POS = [("br", T("아래 오른쪽 (기본)")), ("bl", T("아래 왼쪽")), ("bc", T("아래 가운데")),
-              ("tr", T("위 오른쪽")), ("tc", T("위 가운데")), ("tl", T("위 왼쪽")),
+NOTICE_POS = [("tr", T("위 오른쪽 (기본)")), ("tc", T("위 가운데")), ("tl", T("위 왼쪽")),   # 0.9.166 빌드 2 기본 = 위 오른쪽
+              ("br", T("아래 오른쪽")), ("bl", T("아래 왼쪽")), ("bc", T("아래 가운데")),
               ("bar", T("메뉴줄 아래 한 줄 (뜰 때 칸이 아래로 밀림)"))]
 
 
@@ -13181,7 +13238,7 @@ class NoticeBox(QtWidgets.QFrame):
     @staticmethod
     def mode():
         m = SETTINGS["notice_pos"]
-        return m if m in dict(NOTICE_POS) else "br"
+        return m if m in dict(NOTICE_POS) else "tr"
 
     def eventFilter(self, o, ev):
         if o is self.anchor and ev.type() in (QtCore.QEvent.Resize, QtCore.QEvent.Move) and self.isVisible():
@@ -14718,7 +14775,7 @@ class Main(QtWidgets.QMainWindow):
         m.addAction(T("검색 범위 설정…"), self.open_search_roots)
         tm = m.addMenu(T("화면 테마"))
         grp = QtGui.QActionGroup(tm)
-        for mode, label in (("system", T("시스템 설정 따름")), ("light", T("밝게 (Light)")), ("dark", T("어둡게 (Dark)"))):
+        for mode, label in THEMES:   # 0.9.166 빌드 4: Nord 포함
             a = tm.addAction(label, lambda md=mode: self.set_theme_mode(md))
             a.setCheckable(True)
             a.setChecked(SETTINGS["theme_mode"] == mode)
@@ -15192,7 +15249,17 @@ class Main(QtWidgets.QMainWindow):
                 v = p.view()
                 if v is not None and v.active and v.path != THIS_PC:
                     v.reload("batch-rename")
-        w = batchrename.BatchRename(paths, SETTINGS, on_done=done)
+        def undone(pairs):   # 0.9.166 일괄 변경 창 [◀ 뒤로] 로 적용 취소 → 본창 Ctrl+Z 기록에서도 뺌
+            for i in range(len(UNDO) - 1, -1, -1):
+                if UNDO[i][0] == "batch" and UNDO[i][1] is pairs:
+                    del UNDO[i]
+                    break
+            own_changed([], "batch-rename", list(pairs))
+            for p in self.all_panes():
+                v = p.view()
+                if v is not None and v.active and v.path != THIS_PC:
+                    v.reload("batch-rename-undo")
+        w = batchrename.BatchRename(paths, SETTINGS, on_done=done, on_undo=undone)
         w.setStyleSheet(self.styleSheet())
         w.show()
         w.activateWindow()
@@ -15751,8 +15818,9 @@ class Main(QtWidgets.QMainWindow):
     def apply_theme(self, app_wide=True):
         """app_wide=False: 프로그램 전체 색(팔레트)은 이미 맞음 → 이 창 스타일만 (새 창 열 때 0.6초 절약, 실측)"""
         mode = SETTINGS["theme_mode"]
-        dark = ui_parts.system_dark() if mode == "system" else mode == "dark"
+        dark = ui_parts.system_dark() if mode == "system" else mode in ("dark", "nord")
         SETTINGS.data["dark"] = dark
+        ui_parts.NORD = mode == "nord"   # 0.9.166 빌드 4 이슈 #26
         app = QtWidgets.QApplication.instance()
         # Qt 기본 스타일도 같은 쪽으로 (윈도우가 어둡게인데 '밝게'를 고른 경우 등)
         hints = app.styleHints()
@@ -15762,7 +15830,10 @@ class Main(QtWidgets.QMainWindow):
         if app_wide:
             ui_parts.apply_palette(app, dark)
             apply_ui_font(app)   # 스타일을 바꾸면 메뉴 글꼴이 윈도우 기본으로 돌아감(실측)
-        self.setStyleSheet(ui_parts.build_style(SETTINGS[SETTINGS.theme_key()], dark))
+        self.setStyleSheet(ui_parts.build_style(SETTINGS[SETTINGS.theme_key()], dark, dim=SETTINGS["dim_inactive"]))
+        for tv in self.findChildren(QtWidgets.QTreeView):   # 0.9.166 빌드 4: 머리줄 글자색도 테마 따라
+            if isinstance(tv.header(), HoverHeader):
+                header_text_color(tv.header())
         if getattr(self, "mon", None):
             self._update_mon()
         if MEMO_WIN is not None:   # v0.9.108 메모지 색도 밝게/어둡게 (빌드 8: 따로 창)
@@ -15900,7 +15971,7 @@ class Main(QtWidgets.QMainWindow):
             paint(key)
 
         def reset():
-            theme.update({k: (v[2] if SETTINGS["dark"] else v[1]) for k, v in ui_parts.THEME_KEYS.items()})
+            theme.update({k: (ui_parts.NORD_THEME.get(k, v[2]) if ui_parts.NORD else v[2] if SETTINGS["dark"] else v[1]) for k, v in ui_parts.THEME_KEYS.items()})
             for k in swatches:
                 paint(k)
             SETTINGS[tk] = dict(theme)
@@ -16648,6 +16719,12 @@ eports.
         if key == "hide_single_tab":
             for p in self.all_panes():
                 p.update_tabrow()
+        elif key == "dim_inactive":   # 0.9.166 빌드 4 이슈 #26
+            self.set_theme_mode(SETTINGS["theme_mode"])
+        elif key == "list_full_names":   # 0.9.166 빌드 4 토론 #29: 목록 보기 칸 폭 다시 계산
+            for p in self.all_panes():
+                for v in p.views():
+                    v.icons.doItemsLayout()
         elif key == "smooth_scroll":   # 0.9.152 빌드 3
             for p in self.all_panes():
                 for v in p.views():

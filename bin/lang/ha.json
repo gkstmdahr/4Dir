@@ -2586,5 +2586,16 @@
  "파일이 {0}에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Ba za a iya kammala aikin ba saboda an buɗe fayil ɗin a {0}.",
  "파일이 다른 프로그램에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Ba za a iya kammala aikin ba saboda an buɗe fayil ɗin a wani shiri.",
  "파일을 닫고 다시 시도하십시오.": "Rufe fayil ɗin sannan a sake gwadawa.",
- "다시 시도(&R)": "&Sake Gwadawa"
+ "다시 시도(&R)": "&Sake Gwadawa",
+ "한 단계씩 뒤로·앞으로 — [실제로 적용] 한 이름 바꾸기도 원래대로 되돌림 (Ctrl+Z / Ctrl+Y)": "Koma baya ko gaba mataki ɗaya — yana kuma soke canza suna da aka yi da [Aiwatar] (Ctrl+Z / Ctrl+Y)",
+ "◀ 뒤로": "◀ Baya",
+ "앞으로 ▶": "Gaba ▶",
+ "↶ 적용 취소: {0}개 원래 이름으로": "↶ An soke: {0} zuwa sunayen asali",
+ "↷ 다시 적용: {0}개": "↷ An sake aiwatarwa: {0}",
+ "아래 오른쪽": "Ƙasa dama",
+ "위 오른쪽 (기본)": "Sama dama (tsoho)",
+ "선택 안 된 칸 바탕": "Bangon ɓangarorin da ba a zaɓa ba",
+ "Nord (어두운 푸른 회색)": "Nord (toka mai shuɗi mai duhu)",
+ "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Kallon jeri: nuna dogayen sunaye gaba ɗaya",
+ "선택 안 된 칸 바탕을 다른 색으로": "Bango daban ga ɓangarorin da ba a zaɓa ba"
 }

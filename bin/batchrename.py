@@ -8,6 +8,10 @@
 - 적용한 것은 4Dir 의 Ctrl+Z(되돌리기) 한 번으로 전부 되돌림.
 - 1.0.8 (0.9.116 — 사용자 11/8 요청 '회계·인사 팀용'): [날짜 붙이기] 이름 앞에 날짜(수정 날짜/오늘/사진 찍은 날짜),
   형식 YYYYMMDD / YYYY-MM-DD / YYMMDD, 구분 글자 '_'. 이미 같은 날짜로 시작하면 안 붙임 (date_prefix 순수 함수)
+- 1.0.9 (0.9.166 — 사용자 12/2 '일괄 변경에 Ctrl+Z 가 안 된다, 앞으로·뒤로 단추'): 창 안 단계 기록.
+  [◀ 뒤로](Ctrl+Z)·[앞으로 ▶](Ctrl+Y). 목록이 바뀔 때마다(refresh 에서 전과 비교) 한 단계, [실제로 적용] 도 한 단계 —
+  적용 단계를 뒤로 가면 디스크 이름을 원래대로(바뀔이름은 적용했던 이름으로 남음), 앞으로 가면 다시 적용.
+  4Dir 본창 Ctrl+Z 기록(UNDO)과 맞춤: 뒤로 = on_undo(그 기록 뺌), 앞으로 = on_done(다시 넣음)
 """
 import os
 import re
@@ -24,7 +28,7 @@ import shellops
 
 log = logging.getLogger("QE.rename")
 BAD = re.compile(r'[\\/:*?"<>|]')
-VERSION = "1.0.8"
+VERSION = "1.0.9"
 DATE_FMTS = ["%Y%m%d", "%Y-%m-%d", "%y%m%d"]
 
 
@@ -142,7 +146,7 @@ class SelTable(QtWidgets.QTableWidget):
 class BatchRename(QtWidgets.QWidget):
     COLS = [T("현재이름"), T("바뀔이름"), T("현재폴더"), T("바뀔폴더"), T("파일크기"), T("변경시각"), T("생성시각"), T("전체경로")]
 
-    def __init__(self, paths, settings, on_done=None, parent=None):
+    def __init__(self, paths, settings, on_done=None, parent=None, on_undo=None):
         super().__init__(parent, Qt.Window)
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.setWindowTitle(T("이름 일괄 변경") + f"  (v{VERSION})")
@@ -150,7 +154,10 @@ class BatchRename(QtWidgets.QWidget):
         self.settings = settings          # 4Dir 설정 (마지막 입력값 기억)
         self.store = dict(settings.data.get("batch_rename") or {})
         self.on_done = on_done            # on_done(pairs) — 적용 후 4Dir 쪽(되돌리기 기록·새로 읽기)
+        self.on_undo = on_undo            # 1.0.9 on_undo(pairs) — 창에서 적용을 뒤로 돌렸을 때 4Dir 쪽(그 되돌리기 기록 빼기·새로 읽기)
         self.items = []
+        self.back, self.fwd = [], []      # 1.0.9 단계 기록: ("list", 상태) / ("apply", pairs, 적용 전 상태, 적용 뒤 상태)
+        self._last = None                 # 마지막으로 그린 목록 상태 (바뀌면 한 단계)
         self.setAcceptDrops(True)
 
         lay = QtWidgets.QHBoxLayout(self)
@@ -175,6 +182,18 @@ class BatchRename(QtWidgets.QWidget):
         self.table.itemChanged.connect(self._edited)
         self.table.itemSelectionChanged.connect(self._sel_status)
         center = QtWidgets.QVBoxLayout()
+        hist_tip = QtWidgets.QLabel(T("한 단계씩 뒤로·앞으로 — [실제로 적용] 한 이름 바꾸기도 원래대로 되돌림 (Ctrl+Z / Ctrl+Y)"))
+        center.addWidget(hist_tip)
+        hrow = QtWidgets.QHBoxLayout()
+        self.btn_back = QtWidgets.QPushButton(T("◀ 뒤로"))
+        self.btn_back.clicked.connect(self.go_back)
+        self.btn_fwd = QtWidgets.QPushButton(T("앞으로 ▶"))
+        self.btn_fwd.clicked.connect(self.go_fwd)
+        for b in (self.btn_back, self.btn_fwd):
+            b.setMinimumWidth(96)
+            hrow.addWidget(b)
+        hrow.addStretch(1)
+        center.addLayout(hrow)
         center.addWidget(self.table, 1)
         self.status = QtWidgets.QLabel()
         center.addWidget(self.status)
@@ -218,6 +237,9 @@ class BatchRename(QtWidgets.QWidget):
         self.table.doubleClicked.connect(lambda i: self.op_edit())
         QtGui.QShortcut(QtGui.QKeySequence("F2"), self.table, self.op_edit)
         QtGui.QShortcut(QtGui.QKeySequence("Delete"), self.table, self.op_remove_rows)
+        QtGui.QShortcut(QtGui.QKeySequence("Ctrl+Z"), self, self.go_back)   # 1.0.9 (칸 직접 고치는 중엔 글자칸이 먼저 받음)
+        QtGui.QShortcut(QtGui.QKeySequence("Ctrl+Y"), self, self.go_fwd)
+        QtGui.QShortcut(QtGui.QKeySequence("Ctrl+Shift+Z"), self, self.go_fwd)
         self.add_paths(paths)
         log.info("이름 일괄 변경 열기 %d개", len(self.items))
 
@@ -269,7 +291,82 @@ class BatchRename(QtWidgets.QWidget):
                 out[seen[os.path.normcase(it.src)]] = out.get(seen[os.path.normcase(it.src)]) or T("다른 줄과 같은 이름")
         return out
 
+    # ------------------------------------------------------------ 1.0.9 단계 기록 (뒤로·앞으로)
+    def _snap(self):
+        return tuple((it, it.src, it.new_name, it.new_dir) for it in self.items)
+
+    def _restore(self, snap):
+        self.items = [e[0] for e in snap]
+        for it, src, nn, nd in snap:
+            it.src, it.new_name, it.new_dir = src, nn, nd
+        self._last = snap
+        self.refresh()
+
+    def _hist_buttons(self):
+        self.btn_back.setEnabled(bool(self.back))
+        self.btn_fwd.setEnabled(bool(self.fwd))
+
+    def _disk(self, moves):
+        """디스크 이름 바꾸기 (뒤로·앞으로) — 성공하면 반대 방향 pairs, 못 하면 None (알림)"""
+        if not all(os.path.exists(a) for a, _b in moves):
+            log.warning("단계 이동 못 함: 파일이 바뀜 (첫 %s)", moves[0][0] if moves else "")
+            QtWidgets.QMessageBox.warning(self, T("이름 일괄 변경"), T("파일이 바뀌어 되돌릴 수 없습니다"))
+            return None
+        r = rename_all(list(moves))
+        if r is None:
+            QtWidgets.QMessageBox.warning(self, T("이름 일괄 변경"), T("바꾸다가 오류가 나서 원래대로 되돌렸습니다. 로그를 확인하세요."))
+        return r
+
+    def go_back(self):
+        if not self.back:
+            return
+        step = self.back[-1]
+        if step[0] == "apply":
+            _k, pairs, before, after = step
+            if self._disk(pairs) is None:   # pairs = [(새, 원래)]
+                return
+            self.back.pop()
+            self.fwd.append(step)
+            log.info("뒤로: 적용 취소 %d개 (첫 %s → %s)", len(pairs), pairs[0][0], pairs[0][1])
+            if self.on_undo:
+                self.on_undo(pairs)
+            self._restore(before)
+            self.status.setText(self.status.text() + "  ·  " + T("↶ 적용 취소: {0}개 원래 이름으로").format(len(pairs)))
+        else:
+            self.back.pop()
+            self.fwd.append(("list", self._snap()))
+            log.info("뒤로: 목록 단계 (남은 %d)", len(self.back))
+            self._restore(step[1])
+
+    def go_fwd(self):
+        if not self.fwd:
+            return
+        step = self.fwd[-1]
+        if step[0] == "apply":
+            _k, pairs, before, after = step
+            if self._disk([(b, a) for a, b in pairs]) is None:
+                return
+            self.fwd.pop()
+            self.back.append(step)
+            log.info("앞으로: 다시 적용 %d개", len(pairs))
+            if self.on_done:
+                self.on_done(pairs)
+            self._restore(after)
+            self.status.setText(self.status.text() + "  ·  " + T("↷ 다시 적용: {0}개").format(len(pairs)))
+        else:
+            self.fwd.pop()
+            self.back.append(("list", self._snap()))
+            log.info("앞으로: 목록 단계 (남은 %d)", len(self.fwd))
+            self._restore(step[1])
+
     def refresh(self):
+        cur = self._snap()
+        if self._last is not None and cur != self._last:   # 목록이 바뀜 → 바뀌기 전을 한 단계로
+            self.back.append(("list", self._last))
+            del self.back[:-100]
+            self.fwd.clear()
+        self._last = cur
+        self._hist_buttons()
         probs = self.problems()
         self.table.blockSignals(True)
         self.table.setRowCount(len(self.items))
@@ -510,6 +607,7 @@ class BatchRename(QtWidgets.QWidget):
         if probs or not todo:
             self.refresh()
             return
+        before = self._snap()
         pairs = rename_all([(it.src, it.target) for it in todo])
         if pairs is None:
             QtWidgets.QMessageBox.warning(self, T("이름 일괄 변경"), T("바꾸다가 오류가 나서 원래대로 되돌렸습니다. 로그를 확인하세요."))
@@ -518,6 +616,10 @@ class BatchRename(QtWidgets.QWidget):
         for it in todo:   # 새 이름이 '현재이름'이 됨
             it.src = os.path.normpath(it.target)
             it.new_dir = it.folder
+        after = self._snap()
+        self.back.append(("apply", pairs, before, after))   # 1.0.9 적용도 한 단계 (뒤로 = 디스크 원래대로)
+        self.fwd.clear()
+        self._last = after
         self.settings.data["batch_rename"] = self.store
         self.settings.save()
         if self.on_done:

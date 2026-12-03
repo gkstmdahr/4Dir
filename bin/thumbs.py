@@ -31,7 +31,7 @@ from ctypes import wintypes
 from PySide6 import QtCore, QtGui
 
 log = logging.getLogger("QE.thumb")
-VERSION = "1.6.1"   # 1.6.1: 가볍게 쓰기 화면용 그림도 MB 상한(실측 300개 = 41MB) / 1.6.0 (0.9.158 빌드 4): 가볍게 쓰기 — 보관 상한 줄이기(set_lite)·크기 보고(stats)
+VERSION = "1.7.0"   # 1.7.0 (0.9.166 빌드 4, 토론 #28): 윈도우 미리보기 처리기가 등록된 형식(SolidWorks·영상 등)도 미리보기 / 1.6.1: 가볍게 쓰기 화면용 그림도 MB 상한(실측 300개 = 41MB) / 1.6.0 (0.9.158 빌드 4): 가볍게 쓰기 — 보관 상한 줄이기(set_lite)·크기 보고(stats)
 BADGES = True    # 형식 딱지 (main 이 OPTS 로 정함)
 COVERS = True    # 폴더 표지
 BADGE_COLORS = {".pdf": "#c62828", ".psd": "#1f6fd1", ".png": "#2e9d4f", ".jpg": "#e07b00", ".jpeg": "#e07b00", ".gif": "#8e44ad", ".max": "#0f8b8d",
@@ -484,8 +484,52 @@ def make_image(path, px, badges=True):
 
 
 def has_preview(name):
-    """아이콘 보기에서 미리보기를 만들 파일 — 그림 + PDF(첫 쪽, 0.9.121)"""
-    return is_image(name) or name.lower().endswith(".pdf")
+    """아이콘 보기에서 미리보기를 만들 파일 — 그림 + PDF(첫 쪽, 0.9.121) + 1.7.0 윈도우 미리보기 처리기가 등록된 형식"""
+    return is_image(name) or name.lower().endswith(".pdf") or has_shell_thumb(name)
+
+
+# 1.7.0 (0.9.166 빌드 4, 토론 #28 'SolidWorks 파일이 탐색기는 미리보기, 4Dir 는 아이콘'): 탐색기처럼 형식마다
+# 윈도우 미리보기 처리기(IThumbnailProvider, ShellEx {e357fccd…}) 가 등록돼 있으면 미리보기 요청. 확장자마다 한 번만 레지스트리 봄.
+_THUMB_IID = "{e357fccd-a995-4576-b01f-234630154e96}"
+_NO_THUMB = {".exe", ".lnk", ".url", ".dll", ".sys", ".msi", ".bat", ".cmd", ".ps1", ".vbs", ".js", ".txt", ".log", ".ini", ".json", ".xml"}
+_thumb_ext = {}
+
+
+def _reg_default(path):
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, path) as k:
+            return winreg.QueryValueEx(k, "")[0] or ""
+    except OSError:
+        return None
+
+
+def _reg_value(path, name):
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, path) as k:
+            return winreg.QueryValueEx(k, name)[0] or ""
+    except OSError:
+        return ""
+
+
+def has_shell_thumb(name):
+    ext = os.path.splitext(name)[1].lower()
+    if not ext or ext in _NO_THUMB:
+        return False
+    r = _thumb_ext.get(ext)
+    if r is None:
+        sub = "\\ShellEx\\" + _THUMB_IID
+        keys = [ext + sub, "SystemFileAssociations\\" + ext + sub]
+        prog = _reg_default(ext)
+        if prog:
+            keys.append(prog + sub)
+        perc = _reg_value(ext, "PerceivedType")
+        if perc:
+            keys.append("SystemFileAssociations\\" + perc + sub)
+        r = _thumb_ext[ext] = any(_reg_default(k) for k in keys)
+        log.info("윈도우 미리보기 처리기 %s = %s (프로그램 %s, 종류 %s)", ext, r, prog, perc)
+    return r
 
 
 def _make_image(path, px):

@@ -2586,5 +2586,16 @@
  "파일이 {0}에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "A ação não pode ser concluída porque o arquivo está aberto em {0}.",
  "파일이 다른 프로그램에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "A ação não pode ser concluída porque o arquivo está aberto em outro programa.",
  "파일을 닫고 다시 시도하십시오.": "Feche o arquivo e tente novamente.",
- "다시 시도(&R)": "&Tentar Novamente"
+ "다시 시도(&R)": "&Tentar Novamente",
+ "한 단계씩 뒤로·앞으로 — [실제로 적용] 한 이름 바꾸기도 원래대로 되돌림 (Ctrl+Z / Ctrl+Y)": "Voltar ou avançar uma etapa — também desfaz uma renomeação feita com [Aplicar] (Ctrl+Z / Ctrl+Y)",
+ "◀ 뒤로": "◀ Voltar",
+ "앞으로 ▶": "Avançar ▶",
+ "↶ 적용 취소: {0}개 원래 이름으로": "↶ Desfeito: {0} com o nome original",
+ "↷ 다시 적용: {0}개": "↷ Aplicado de novo: {0}",
+ "아래 오른쪽": "Embaixo à direita",
+ "위 오른쪽 (기본)": "Em cima à direita (padrão)",
+ "선택 안 된 칸 바탕": "Fundo dos painéis inativos",
+ "Nord (어두운 푸른 회색)": "Nord (cinza-azulado escuro)",
+ "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Exibição em lista: mostrar nomes longos por inteiro",
+ "선택 안 된 칸 바탕을 다른 색으로": "Fundo diferente para painéis inativos"
 }

@@ -2586,5 +2586,16 @@
  "파일이 {0}에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Dosya {0} içinde açık olduğundan eylem tamamlanamıyor.",
  "파일이 다른 프로그램에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Dosya başka bir programda açık olduğundan eylem tamamlanamıyor.",
  "파일을 닫고 다시 시도하십시오.": "Dosyayı kapatıp yeniden deneyin.",
- "다시 시도(&R)": "&Yeniden Dene"
+ "다시 시도(&R)": "&Yeniden Dene",
+ "한 단계씩 뒤로·앞으로 — [실제로 적용] 한 이름 바꾸기도 원래대로 되돌림 (Ctrl+Z / Ctrl+Y)": "Adım adım geri veya ileri — [Uygula] ile yapılan yeniden adlandırmayı da geri alır (Ctrl+Z / Ctrl+Y)",
+ "◀ 뒤로": "◀ Geri",
+ "앞으로 ▶": "İleri ▶",
+ "↶ 적용 취소: {0}개 원래 이름으로": "↶ Geri alındı: {0} özgün adına döndü",
+ "↷ 다시 적용: {0}개": "↷ Yeniden uygulandı: {0}",
+ "아래 오른쪽": "Sağ alt",
+ "위 오른쪽 (기본)": "Sağ üst (varsayılan)",
+ "선택 안 된 칸 바탕": "Etkin olmayan bölmelerin arka planı",
+ "Nord (어두운 푸른 회색)": "Nord (koyu mavimsi gri)",
+ "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Liste görünümü: uzun adları tam göster",
+ "선택 안 된 칸 바탕을 다른 색으로": "Etkin olmayan bölmeler için farklı arka plan"
 }

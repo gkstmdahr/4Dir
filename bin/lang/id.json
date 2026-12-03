@@ -2586,5 +2586,16 @@
  "파일이 {0}에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Tindakan tidak dapat diselesaikan karena file terbuka di {0}.",
  "파일이 다른 프로그램에서 열려 있으므로 이 작업을 완료할 수 없습니다.": "Tindakan tidak dapat diselesaikan karena file terbuka di program lain.",
  "파일을 닫고 다시 시도하십시오.": "Tutup file dan coba lagi.",
- "다시 시도(&R)": "&Coba Lagi"
+ "다시 시도(&R)": "&Coba Lagi",
+ "한 단계씩 뒤로·앞으로 — [실제로 적용] 한 이름 바꾸기도 원래대로 되돌림 (Ctrl+Z / Ctrl+Y)": "Mundur atau maju satu langkah — juga membatalkan ganti nama yang dibuat dengan [Terapkan] (Ctrl+Z / Ctrl+Y)",
+ "◀ 뒤로": "◀ Mundur",
+ "앞으로 ▶": "Maju ▶",
+ "↶ 적용 취소: {0}개 원래 이름으로": "↶ Dibatalkan: {0} kembali ke nama asli",
+ "↷ 다시 적용: {0}개": "↷ Diterapkan lagi: {0}",
+ "아래 오른쪽": "Kanan bawah",
+ "위 오른쪽 (기본)": "Kanan atas (default)",
+ "선택 안 된 칸 바탕": "Latar panel yang tidak aktif",
+ "Nord (어두운 푸른 회색)": "Nord (abu-abu kebiruan gelap)",
+ "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Tampilan daftar: tampilkan nama panjang secara lengkap",
+ "선택 안 된 칸 바탕을 다른 색으로": "Latar berbeda untuk panel yang tidak aktif"
 }
