@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.167"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 3              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.168"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 1              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -5067,6 +5067,8 @@ class Page(QtWidgets.QWidget):
         return self.view().state() == QtWidgets.QAbstractItemView.EditingState
 
     def reload(self, reason="manual"):
+        if reason in ("key", "menu", "button") and self.path:   # 0.9.168 빌드 1 이슈 30: F5·새로 고침은 탐색 창의 그 폴더도 (탐색기처럼)
+            TREE_SIG.changed.emit([self.path])
         # 이름 편집 중에 목록을 새로 읽으면 편집창이 닫힘 → 편집 끝날 때까지 미룸
         if self.editing():
             self.reload_after_edit = True
@@ -7551,6 +7553,7 @@ class Sidebar(DragScrollMixin, QtWidgets.QTreeWidget):
         self._expand_timer.timeout.connect(self._hover_expand)
         self.setDragEnabled(True)               # 트리의 폴더를 끌어 다른 폴더·칸으로 (탐색기처럼)
         TREE_SIG.changed.connect(self._refresh_paths)
+        OWN_SIG.changed.connect(self._on_own_changed)   # 0.9.168 빌드 1 이슈 30: 새 폴더·이름 바꾸기·삭제도 탐색 창에 반영
 
     def startDrag(self, actions):
         DEFER_ACT["win"] = None   # 0.9.163 빌드 9 (목록과 같게)
@@ -7573,6 +7576,14 @@ class Sidebar(DragScrollMixin, QtWidgets.QTreeWidget):
             drop_hint(None)
             self._set_drop_item(None)
             self._stop_autoscroll()
+
+    def _on_own_changed(self, dirs, why):
+        """0.9.168 빌드 1 이슈 30: 4Dir 작업(새 폴더·이름 바꾸기·삭제·붙여넣기)이 끝나면 그 폴더의 트리 항목을 다시 읽음.
+        일괄 이름 바꾸기는 dirs 가 비어 있어 최근 이름 바꿈(RENAMES)의 부모 폴더도 넣음"""
+        ds = list(dirs)
+        if "rename" in why:
+            ds += [os.path.dirname(k) for k in RENAMES]
+        self._refresh_paths(ds)
 
     def _refresh_paths(self, paths):
         """그 폴더들의 하위 목록을 이미 읽어 둔 항목만 다시 읽음 (폴더가 옮겨진 뒤)"""
