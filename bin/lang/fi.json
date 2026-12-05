@@ -2597,5 +2597,6 @@
  "선택 안 된 칸 바탕": "Passiivisten ruutujen tausta",
  "Nord (어두운 푸른 회색)": "Nord (tumma sinertävä harmaa)",
  "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Luettelonäkymä: näytä pitkät nimet kokonaan",
- "선택 안 된 칸 바탕을 다른 색으로": "Eri tausta passiivisille ruuduille"
+ "선택 안 된 칸 바탕을 다른 색으로": "Eri tausta passiivisille ruuduille",
+ "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "Hiiren oikean painikkeen valikko kesti {0:.1f} s. Hidas Windows-laajennus: {1}"
 }

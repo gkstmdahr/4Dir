@@ -2597,5 +2597,6 @@
  "선택 안 된 칸 바탕": "Hintergrund inaktiver Bereiche",
  "Nord (어두운 푸른 회색)": "Nord (dunkles Blaugrau)",
  "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Listenansicht: lange Namen vollständig anzeigen",
- "선택 안 된 칸 바탕을 다른 색으로": "Inaktive Bereiche mit anderem Hintergrund"
+ "선택 안 된 칸 바탕을 다른 색으로": "Inaktive Bereiche mit anderem Hintergrund",
+ "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "Das Kontextmenü brauchte {0:.1f} s. Langsame Windows-Erweiterung: {1}"
 }

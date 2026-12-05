@@ -2597,5 +2597,6 @@
  "선택 안 된 칸 바탕": "Inactive pane background",
  "Nord (어두운 푸른 회색)": "Nord (dark bluish gray)",
  "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "List view: show long names in full",
- "선택 안 된 칸 바탕을 다른 색으로": "Use a different background for inactive panes"
+ "선택 안 된 칸 바탕을 다른 색으로": "Use a different background for inactive panes",
+ "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "The right-click menu took {0:.1f} s. Slow Windows extension: {1}"
 }

@@ -2597,5 +2597,6 @@
  "선택 안 된 칸 바탕": "Pozadí neaktivních panelů",
  "Nord (어두운 푸른 회색)": "Nord (tmavá modrošedá)",
  "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Zobrazení seznamu: zobrazit dlouhé názvy celé",
- "선택 안 된 칸 바탕을 다른 색으로": "Jiné pozadí pro neaktivní panely"
+ "선택 안 된 칸 바탕을 다른 색으로": "Jiné pozadí pro neaktivní panely",
+ "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "Místní nabídka trvala {0:.1f} s. Pomalé rozšíření Windows: {1}"
 }

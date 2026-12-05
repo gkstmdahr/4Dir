@@ -2597,5 +2597,6 @@
  "선택 안 된 칸 바탕": "Etkin olmayan bölmelerin arka planı",
  "Nord (어두운 푸른 회색)": "Nord (koyu mavimsi gri)",
  "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Liste görünümü: uzun adları tam göster",
- "선택 안 된 칸 바탕을 다른 색으로": "Etkin olmayan bölmeler için farklı arka plan"
+ "선택 안 된 칸 바탕을 다른 색으로": "Etkin olmayan bölmeler için farklı arka plan",
+ "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "Sağ tık menüsü {0:.1f} sn sürdü. Yavaş Windows uzantısı: {1}"
 }

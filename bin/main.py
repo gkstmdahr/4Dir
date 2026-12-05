@@ -10,7 +10,7 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.168"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_VERSION = "0.9.169"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
 QE_BUILD = 1              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
@@ -700,6 +700,7 @@ import ui_parts  # noqa: E402
 import keymap  # noqa: E402
 import search_index  # noqa: E402
 import svnstat  # noqa: E402
+import menuprobe  # noqa: E402  (0.9.169 느린 우클릭 셸 확장 재기)
 import thumbs  # noqa: E402
 import shellprops  # noqa: E402  (v0.9.75 정렬용 셸 속성)
 import propcols  # noqa: E402  (0.9.147 자세히 보기 윈도우 속성 열)
@@ -1670,6 +1671,30 @@ class MainCall(QtCore.QObject):
 
 
 MAIN_CALL = MainCall()
+
+
+def slow_probe(timing, path):
+    """0.9.169 (12/5 중국 사용자 '우클릭하면 오래 멈춤', 셸 확장 항목채우기 7.9초): 윈도우 셸 확장이 메뉴를 채우는 데
+    menuprobe.SLOW_MS 넘게 걸렸으면, 그 항목에 붙는 확장을 별도 프로세스에서 하나씩 재서 로그에 남기고
+    1초 넘는 확장이 있으면 이름을 알림으로 (같은 종류는 한 번 켠 동안 한 번만)"""
+    ms = (timing or {}).get("항목채우기(셸 확장)", 0)
+    if ms < menuprobe.SLOW_MS or not path or not os.path.exists(path):
+        return
+    total = ms / 1000
+
+    def done(res):
+        slow = [d for d in res if d.get("ms", 0) >= 1000]
+        if not slow:
+            return
+        names = ", ".join(f"{d['name']} ({d['ms'] / 1000:.1f}s)" for d in slow[:2])
+
+        def ui():
+            for w in QtWidgets.QApplication.topLevelWidgets():
+                if isinstance(w, Main) and w.isVisible():
+                    w.show_notice("⚠ " + T("우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}").format(total, names), sticky=True)
+                    break
+        MAIN_CALL.call.emit(ui)
+    menuprobe.start(path, done)
 
 
 class VFileProgress(QtWidgets.QDialog):
@@ -5338,6 +5363,7 @@ class Page(QtWidgets.QWidget):
     def set_ext_filter(self, kinds):
         """형식 단추 (빌드 17): kinds = {'.jpg', '/'(폴더) …}, 빈 것 = 전체"""
         self.model_.ext_filter = set(kinds)
+        self.model_.set_filter(self.model_.filter)   # 0.9.168 빌드 2: 강조 필터 방식은 모델을 다시 안 걸러서 형식 단추가 안 먹었음(12/5 중국 사용자 보고)
         self.set_filter(self.model_.filter)
         log.info("형식 거르기 %s → %d/%d", sorted(kinds) or "전체", self.model_.count(), len(self.model_.all))
 
@@ -6875,14 +6901,25 @@ class Page(QtWidgets.QWidget):
         folder, items = (self.path, names) if self.path != THIS_PC else ("", paths)
         before = {e[0] for e in self.model_.all}
         log.info("우클릭 4Dir 항목 준비 %.0fms (고른 것 %d개)", (time.perf_counter() - _t0) * 1000, len(paths))
+        QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)   # 0.9.169: 윈도우 셸 확장이 메뉴를 채우는 동안 모래시계 (12/5 중국 사용자 7.9초)
+        cur = [True]
+
+        def _ready():
+            if cur[0]:
+                cur[0] = False
+                QtWidgets.QApplication.restoreOverrideCursor()
+        shellops.ShellMenu.last_timing = {}
         try:
-            r = shellops.ShellMenu.show(self.hwnd(), folder, items, x, y, extras=spec,
+            r = shellops.ShellMenu.show(self.hwnd(), folder, items, x, y, extras=spec, ready=_ready,
                                         newfolder=newfolder[:2] if newfolder else None, after_open=bool(paths),   # 0.9.149 파일 메뉴 = '열기' 묶음 아래
                                         extended=bool(QtWidgets.QApplication.keyboardModifiers() & Qt.ShiftModifier),
                                         openwith=(lambda app, ps=list(paths): open_with_handoff(ps, app)) if paths else None)
         except Exception:
+            _ready()
             log.exception("셸메뉴 실패 → 기본 메뉴")
             r = self._fallback_menu(gp, names)
+        _ready()   # 메뉴 쪽이 못 불렀어도 커서는 반드시 되돌림
+        slow_probe(shellops.ShellMenu.last_timing, paths[0] if paths else self.path)
         if r and r[0] == "rename":
             self.do_rename()
         elif r and r[0] == "extra":

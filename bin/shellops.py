@@ -871,6 +871,7 @@ class ShellMenu:
     EXTRA_BASE = 0x8000  # 우리 항목 id (셸 항목 1~0x7FFF 와 겹치지 않음)
     ALT_BASE = 0x6000    # 0.9.109 빈 곳 메뉴의 빈 하위 메뉴를 채울 '폴더 자체' 메뉴 id (빈 곳 셸 항목은 1~0x5FFF)
     current = None
+    last_timing = {}
 
     def __init__(self, hwnd, folder, names, extras=(), extended=False, tail=(), newfolder=None, id_first=1, id_last=None, after_open=False):
         self.cm = None
@@ -1160,11 +1161,16 @@ class ShellMenu:
 
     # ------------------------------------------------------------ 메인창에서 부르는 진입점
     @staticmethod
-    def show(hwnd, folder, names, x, y, extras=(), extended=False, tail=(), newfolder=None, openwith=None, after_open=False):
+    def show(hwnd, folder, names, x, y, extras=(), extended=False, tail=(), newfolder=None, openwith=None, after_open=False, ready=None):
         """반환: ('extra', 번호) | ('rename', None) | ('invoked', verb) | None(취소)
         openwith(앱 글자) → True 면 '연결 프로그램 ▸ 앱' 을 부른 쪽이 대신 엶 (0.9.131 사진 앱 폴더 전체)"""
         log.info("셸메뉴 folder=%s names=%s", folder, names[:5])
-        m = ShellMenu(hwnd, folder, names, extras, extended, tail, newfolder, after_open=after_open)
+        try:
+            m = ShellMenu(hwnd, folder, names, extras, extended, tail, newfolder, after_open=after_open)
+        finally:
+            if ready:   # 0.9.169: 메뉴를 다 채웠으면(실패해도) 부른 쪽이 모래시계 커서를 되돌림
+                ready()
+        ShellMenu.last_timing = dict(m.timing)   # 0.9.169: 느렸으면 부른 쪽이 셸 확장을 따로 재 봄(menuprobe)
         ShellMenu.current = m
         try:
             cmd = win32gui.TrackPopupMenu(m.hmenu, win32con.TPM_RETURNCMD | win32con.TPM_RIGHTBUTTON,

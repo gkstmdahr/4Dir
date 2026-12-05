@@ -2597,5 +2597,6 @@
  "선택 안 된 칸 바탕": "Bakgrunn for inaktive ruter",
  "Nord (어두운 푸른 회색)": "Nord (mørk blågrå)",
  "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Listevisning: vis lange navn i sin helhet",
- "선택 안 된 칸 바탕을 다른 색으로": "Annen bakgrunn for inaktive ruter"
+ "선택 안 된 칸 바탕을 다른 색으로": "Annen bakgrunn for inaktive ruter",
+ "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "Høyreklikkmenyen brukte {0:.1f} s. Treg Windows-utvidelse: {1}"
 }

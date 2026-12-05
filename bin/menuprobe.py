@@ -1,0 +1,225 @@
+# -*- coding: utf-8 -*-
+"""menuprobe v1 (0.9.169, 12/5 중국 사용자 '우클릭하면 오래 멈춤' — 셸 확장 항목채우기 7.9초)
+우클릭 메뉴가 느렸을 때, 그 항목에 붙는 윈도우 셸 확장(우클릭 처리기·명령 처리기)을 하나씩 따로 불러 시간을 잰다.
+4Dir 본체가 아니라 별도 작업 프로세스에서 실행(확장이 멈추거나 죽어도 본체는 안전, 끝나면 확장 DLL 도 같이 내려감).
+
+본체 쪽:  start(path, on_done)  → 뒤 스레드가 프로세스를 띄우고 줄마다 로그, 끝나면 on_done(결과 목록) (뒤 스레드에서 부름)
+작업 쪽:  python menuprobe.py --probe <경로>   → 표준 출력에 JSON 한 줄씩 {"name","clsid","dll","kind","ms","err"}
+"""
+import json
+import logging
+import os
+import sys
+import threading
+import time
+
+log = logging.getLogger("QE.probe")
+SLOW_MS = 3000          # 우클릭 항목채우기가 이보다 오래 걸리면 잰다
+_done_keys = set()      # 한 번 켠 동안 같은 종류(확장자 · 폴더)는 한 번만
+_lock = threading.Lock()
+
+
+def kind_key(path):
+    return "<폴더>" if os.path.isdir(path) else (os.path.splitext(path)[1].lower() or "<확장자 없음>")
+
+
+def start(path, on_done=None):
+    """느렸던 우클릭 대상 path 로 재기 시작. 이미 잰 종류면 아무것도 안 함. 반환: 시작했는지"""
+    key = kind_key(path)
+    with _lock:
+        if key in _done_keys:
+            return False
+        _done_keys.add(key)
+    threading.Thread(target=_run_worker, args=(path, key, on_done), daemon=True, name="menu-probe").start()
+    return True
+
+
+def _run_worker(path, key, on_done):
+    import subprocess
+    cmd = [sys.executable, "-B", "-X", "utf8", os.path.abspath(__file__), "--probe", path]
+    log.info("셸 확장 재기 시작 (%s): %s", key, path)
+    t0 = time.time()
+    res = []
+    p = None
+    try:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             creationflags=0x08000000 | 0x00004000,   # 창 없음 + 낮은 우선순위
+                             encoding="utf-8", errors="replace")
+        killer = threading.Timer(90, lambda: _kill(p))   # 확장 하나가 영영 안 돌아오면 90초 뒤 정리
+        killer.daemon = True
+        killer.start()
+        for line in p.stdout:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                d = json.loads(line)
+            except ValueError:
+                log.info("셸 확장 재기 출력: %s", line[:300])
+                continue
+            res.append(d)
+            log.info("셸 확장 %7.0fms %-8s %s %s %s%s", d.get("ms", 0), d.get("kind", ""), d.get("name", ""),
+                     d.get("clsid", ""), d.get("dll", ""), (" 오류 " + d["err"]) if d.get("err") else "")
+        p.wait(5)
+        killer.cancel()
+    except Exception:
+        log.exception("셸 확장 재기 실패")
+    finally:
+        if p is not None and p.poll() is None:
+            _kill(p)
+    res.sort(key=lambda d: -d.get("ms", 0))
+    top = ", ".join(f"{d.get('name')} {d.get('ms', 0):.0f}ms" for d in res[:3])
+    log.info("셸 확장 재기 끝 (%s) %d개 %.1f초 · 느린 순: %s", key, len(res), time.time() - t0, top or "없음")
+    if on_done:
+        try:
+            on_done(res)
+        except Exception:
+            log.exception("셸 확장 재기 결과 처리 실패")
+
+
+def _kill(p):
+    try:
+        if p.poll() is None:
+            p.kill()
+            log.warning("셸 확장 재기 프로세스 시간 초과 → 종료")
+    except Exception:
+        pass
+
+
+# ======================================================================== 작업 프로세스 쪽
+def _reg_default(root, sub):
+    import winreg
+    try:
+        with winreg.OpenKey(root, sub) as k:
+            return winreg.QueryValueEx(k, "")[0]
+    except OSError:
+        return None
+
+
+def _reg_value(root, sub, name):
+    import winreg
+    try:
+        with winreg.OpenKey(root, sub) as k:
+            return winreg.QueryValueEx(k, name)[0]
+    except OSError:
+        return None
+
+
+def _subkeys(root, sub):
+    import winreg
+    out = []
+    try:
+        with winreg.OpenKey(root, sub) as k:
+            i = 0
+            while True:
+                try:
+                    out.append(winreg.EnumKey(k, i))
+                except OSError:
+                    break
+                i += 1
+    except OSError:
+        pass
+    return out
+
+
+def class_keys(path):
+    """윈도우가 이 항목 우클릭 메뉴에 확장을 찾는 HKCR 아래 자리들"""
+    import winreg
+    R = winreg.HKEY_CLASSES_ROOT
+    if os.path.isdir(path):
+        return ["Directory", "Folder", "AllFilesystemObjects"]
+    ext = os.path.splitext(path)[1].lower()
+    keys = ["*", "AllFilesystemObjects"]
+    if ext:
+        keys += [ext, "SystemFileAssociations\\" + ext]
+        prog = _reg_default(R, ext)
+        if prog:
+            keys.append(prog)
+        perc = _reg_value(R, ext, "PerceivedType")
+        if perc:
+            keys.append("SystemFileAssociations\\" + perc)
+    return keys
+
+
+def handlers(path):
+    """[(종류, 이름, clsid, 자리)] — 우클릭 처리기(shellex\\ContextMenuHandlers) + 명령 처리기(shell\\<동사> ExplorerCommandHandler)"""
+    import winreg
+    R = winreg.HKEY_CLASSES_ROOT
+    out, seen = [], set()
+    for key in class_keys(path):
+        base = key + "\\shellex\\ContextMenuHandlers"
+        for name in _subkeys(R, base):
+            clsid = name if name.startswith("{") else (_reg_default(R, base + "\\" + name) or "")
+            clsid = clsid.strip()
+            if not clsid.startswith("{") or clsid.upper() in seen:
+                continue
+            seen.add(clsid.upper())
+            out.append(("menu", name, clsid, key))
+        for verb in _subkeys(R, key + "\\shell"):
+            clsid = _reg_value(R, key + "\\shell\\" + verb, "ExplorerCommandHandler")
+            if clsid and clsid.startswith("{") and clsid.upper() not in seen:
+                seen.add(clsid.upper())
+                out.append(("command", verb, clsid, key))
+    return out
+
+
+def _dll_of(clsid):
+    import winreg
+    R = winreg.HKEY_CLASSES_ROOT
+    dll = _reg_default(R, "CLSID\\" + clsid + "\\InprocServer32") or ""
+    title = _reg_default(R, "CLSID\\" + clsid) or ""
+    return dll, title
+
+
+def probe(path):
+    import pythoncom
+    import winreg
+    import win32gui
+    from win32com.shell import shell
+    pythoncom.CoInitializeEx(pythoncom.COINIT_APARTMENTTHREADED)
+    path = os.path.abspath(path)
+    parent, name = os.path.split(path)
+    desk = shell.SHGetDesktopFolder()
+    pidl_parent = shell.SHParseDisplayName(parent, 0)[0]
+    pidl_item = shell.SHParseDisplayName(path, 0)[0]
+    folder = desk.BindToObject(pidl_parent, None, shell.IID_IShellFolder)
+    child = pidl_item[len(pidl_parent):]
+    dobj = folder.GetUIObjectOf(0, [child], pythoncom.IID_IDataObject, 0)[1]
+    items = shell.SHCreateShellItemArrayFromIDLists([pidl_item])
+    for kind, hname, clsid, key in handlers(path):
+        dll, title = _dll_of(clsid)
+        err = ""
+        t0 = time.perf_counter()
+        try:
+            if kind == "menu":
+                ext = pythoncom.CoCreateInstance(clsid, None, pythoncom.CLSCTX_INPROC_SERVER, shell.IID_IShellExtInit)
+                hk = None
+                try:
+                    hk = winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, key)
+                except OSError:
+                    pass
+                ext.Initialize(pidl_parent, dobj, hk.handle if hk else 0)
+                cm = ext.QueryInterface(shell.IID_IContextMenu)
+                hm = win32gui.CreatePopupMenu()
+                try:
+                    cm.QueryContextMenu(hm, 0, 1, 0x7FFF, 0)
+                finally:
+                    win32gui.DestroyMenu(hm)
+            else:
+                ec = pythoncom.CoCreateInstance(clsid, None, pythoncom.CLSCTX_INPROC_SERVER | pythoncom.CLSCTX_LOCAL_SERVER,
+                                                shell.IID_IExplorerCommand)
+                ec.GetState(items, False)
+        except Exception as e:
+            err = str(e)[:200]
+        ms = (time.perf_counter() - t0) * 1000
+        print(json.dumps({"kind": kind, "name": hname if not title else f"{hname} ({title})", "clsid": clsid,
+                          "dll": dll, "where": key, "ms": round(ms, 1), "err": err}, ensure_ascii=False), flush=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) >= 3 and sys.argv[1] == "--probe":
+        try:
+            probe(sys.argv[2])
+        except Exception as e:
+            print("probe 실패:", repr(e), flush=True)
+        os._exit(0)
