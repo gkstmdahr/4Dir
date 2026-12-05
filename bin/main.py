@@ -10,7 +10,7 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.169"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_VERSION = "0.9.170"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
 QE_BUILD = 1              #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
@@ -701,6 +701,7 @@ import keymap  # noqa: E402
 import search_index  # noqa: E402
 import svnstat  # noqa: E402
 import menuprobe  # noqa: E402  (0.9.169 느린 우클릭 셸 확장 재기)
+import menuwarm  # noqa: E402  (0.9.170 동기화 폴더 우클릭 메뉴 미리 데우기·4Dir 메뉴 먼저)
 import thumbs  # noqa: E402
 import shellprops  # noqa: E402  (v0.9.75 정렬용 셸 속성)
 import propcols  # noqa: E402  (0.9.147 자세히 보기 윈도우 속성 열)
@@ -760,7 +761,7 @@ import fileicons  # noqa: E402  0.9.112 exe 등 파일마다 다른 아이콘
 
 def ti(label, name):
     """우클릭(윈도우 메뉴) 항목 글자 + 도구 아이콘 (0.9.111 빌드 4)"""
-    return {"t": label, "bmp": toolicons.hbitmap(name)}
+    return {"t": label, "bmp": toolicons.hbitmap(name), "ico": name}   # ico: 0.9.170 4Dir 메뉴 먼저(QMenu)용
 
 
 TOOL_ICON_KEYS = [("계산기", "calc"), ("폴더 맞추기", "sync"), ("디스크 사용량 트리맵", "treemap"), ("FTP 연결", "ftp"),
@@ -1683,7 +1684,7 @@ def slow_probe(timing, path):
     total = ms / 1000
 
     def done(res):
-        slow = [d for d in res if d.get("ms", 0) >= 1000]
+        slow = [d for d in res if d.get("ms", 0) >= 1000 and d.get("kind") != "whole"]   # whole = 윈도우 메뉴 전체(0.9.170, 로그만)
         if not slow:
             return
         names = ", ".join(f"{d['name']} ({d['ms'] / 1000:.1f}s)" for d in slow[:2])
@@ -2466,6 +2467,11 @@ class DirModel(QtCore.QAbstractTableModel):
         self.cloud = cloud.root_of(path) if path and path != THIS_PC and not is_search(path) else None
         if self.cloud:   # 0.9.142 빌드 2: 폴더(와 항목 200개 이하면 전부) 상태는 원드라이브에 물어 봄 — 탐색기와 같게
             self._cloud_ask(path, entries)
+            # 0.9.170 (12/5 중국 사용자: OneDrive 폴더 첫 우클릭 11.7초): 폴더 하나·파일 하나의 윈도우 우클릭 메뉴를 뒤에서 미리 만들어 봄
+            # 파일은 이 PC 에 있는 것만 (클라우드 전용 파일은 확장이 읽으면 받기가 일어남 — 폴더 표지와 같은 이유)
+            warm = [next((e[0] for e in entries if e[1] and not e[7]), None),
+                    next((e[0] for e in entries if not e[1] and not e[7] and cloud.state(e[4]) != "cloud"), None)]
+            menuwarm.request(path, [n for n in warm if n])
         else:
             self.cstate = {}
         # 폴더 표지는 폴더 안을 훑고 첫 그림을 읽으므로 네트워크·클라우드(받기 일어남)·휴대폰·검색 결과는 제외
@@ -6901,6 +6907,13 @@ class Page(QtWidgets.QWidget):
         folder, items = (self.path, names) if self.path != THIS_PC else ("", paths)
         before = {e[0] for e in self.model_.all}
         log.info("우클릭 4Dir 항목 준비 %.0fms (고른 것 %d개)", (time.perf_counter() - _t0) * 1000, len(paths))
+        shift = bool(QtWidgets.QApplication.keyboardModifiers() & Qt.ShiftModifier)
+        if not shift and self.path != THIS_PC and menuwarm.need_quick(self.path):
+            # 0.9.170: 윈도우 메뉴가 오래 걸리는 폴더(데우는 중·이번에 3초 넘었던 곳) → 4Dir 메뉴 바로, 윈도우 메뉴는 맨 아래 항목으로
+            log.info("우클릭 4Dir 메뉴 먼저 (폴더 상태 %s): %s", menuwarm.state(self.path), self.path)
+            if not self._quick_menu(gp, extras, newfolder, paths):
+                return
+            log.info("4Dir 메뉴 → 윈도우 메뉴 전체 보기")
         QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)   # 0.9.169: 윈도우 셸 확장이 메뉴를 채우는 동안 모래시계 (12/5 중국 사용자 7.9초)
         cur = [True]
 
@@ -6919,6 +6932,8 @@ class Page(QtWidgets.QWidget):
             log.exception("셸메뉴 실패 → 기본 메뉴")
             r = self._fallback_menu(gp, names)
         _ready()   # 메뉴 쪽이 못 불렀어도 커서는 반드시 되돌림
+        if "항목채우기(셸 확장)" in shellops.ShellMenu.last_timing and self.path != THIS_PC:   # 0.9.170: 다음 우클릭을 4Dir 메뉴 먼저로 할지 (메뉴를 다 만든 때만)
+            menuwarm.mark(self.path, shellops.ShellMenu.last_timing["항목채우기(셸 확장)"], synced=bool(self.model_.cloud))
         slow_probe(shellops.ShellMenu.last_timing, paths[0] if paths else self.path)
         if r and r[0] == "rename":
             self.do_rename()
@@ -6978,6 +6993,70 @@ class Page(QtWidgets.QWidget):
         m.addAction(T("잘라내기"), lambda: self.do_copy(True))
         m.addAction(T("삭제 (휴지통)"), self.do_delete)
         m.exec(gp)
+
+    def _quick_menu(self, gp, extras, newfolder, paths):
+        """0.9.170 (12/5 중국 사용자 OneDrive 폴더 우클릭 7.9~11.7초): 윈도우 메뉴를 만들지 않고 4Dir 메뉴를 바로 띄움.
+        extras = context_menu 가 윈도우 메뉴에 끼워 넣으려던 우리 항목 그대로 + 탐색기 기본(열기·잘라내기·복사·삭제·이름 바꾸기·속성)
+        + 맨 아래 '윈도우 메뉴 전체 보기'. 반환: True = 윈도우 메뉴 전체를 띄워야 함"""
+        m = QtWidgets.QMenu(self)
+        chosen = []
+
+        def add(menu, label, cb):
+            if label == "-":
+                menu.addSeparator()
+                return
+            d = label if isinstance(label, dict) else {"t": label}
+            ico = None
+            if d.get("ico"):
+                try:
+                    ico = toolicons.icon(d["ico"], 16)
+                except Exception:
+                    ico = None
+            if isinstance(cb, list):
+                sm = menu.addMenu(ico, d["t"]) if ico else menu.addMenu(d["t"])
+                for l2, c2 in cb:
+                    add(sm, l2, c2)
+                return
+            a = menu.addAction(d["t"])
+            if ico:
+                a.setIcon(ico)
+            if "chk" in d:
+                a.setCheckable(True)
+                a.setChecked(bool(d["chk"]))
+            if d.get("off"):
+                a.setEnabled(False)
+            a.triggered.connect(lambda _=False, cb=cb: chosen.append(cb))
+        for label, cb in extras:
+            add(m, label, cb)
+        m.addSeparator()
+        if paths:
+            for lbl, cb in ((mlabel(T("열기"), "open", "O"), self.open_selected),
+                            (mlabel(T("잘라내기"), "cut", "T"), lambda: self.do_copy(True)),
+                            (mlabel(T("복사"), "copy", "C"), lambda: self.do_copy(False)),
+                            (mlabel(T("삭제"), "delete", "D"), self.do_delete),
+                            (mlabel(T("이름 바꾸기"), "rename", "M"), self.do_rename),
+                            (mlabel(T("속성"), "properties", "R"), self.show_properties)):
+                add(m, lbl, cb)
+        elif newfolder:
+            add(m, newfolder[0], newfolder[2])
+            add(m, mlabel(T("속성"), "properties", "R"), self.show_properties)
+        m.addSeparator()
+        full = m.addAction(T("윈도우 메뉴 전체 보기"))
+        set_menu_tips(m)   # 리뷰: 항목을 다 넣은 뒤 (부르는 순간 있는 항목에만 설명이 붙음, 하위 메뉴까지)
+        full.setProperty("qe_tip", T("이 폴더는 윈도우 우클릭 메뉴가 오래 걸려 4Dir 메뉴를 먼저 보여 줍니다. Shift 를 누른 채 우클릭하면 바로 윈도우 메뉴가 뜹니다."))
+        full.triggered.connect(lambda: chosen.append("full"))
+        m.exec(gp)
+        m.deleteLater()   # 우클릭마다 칸 자식으로 쌓이지 않게
+        if not chosen:
+            log.info("4Dir 메뉴 먼저: 취소")
+            return False
+        if chosen[0] == "full":
+            return True
+        try:
+            chosen[0]()
+        except Exception:
+            log.exception("4Dir 메뉴 먼저: 항목 실행 실패")
+        return False
 
     def _fallback_menu(self, pos, names):
         m = QtWidgets.QMenu(self)

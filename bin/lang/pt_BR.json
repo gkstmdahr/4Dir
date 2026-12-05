@@ -2598,5 +2598,7 @@
  "Nord (어두운 푸른 회색)": "Nord (cinza-azulado escuro)",
  "목록 보기: 긴 이름도 줄이지 않고 전부 보이기": "Exibição em lista: mostrar nomes longos por inteiro",
  "선택 안 된 칸 바탕을 다른 색으로": "Fundo diferente para painéis inativos",
- "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "O menu de contexto levou {0:.1f} s. Extensão do Windows lenta: {1}"
+ "우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 윈도우 확장: {1}": "O menu de contexto levou {0:.1f} s. Extensão do Windows lenta: {1}",
+ "윈도우 메뉴 전체 보기": "Mostrar o menu completo do Windows",
+ "이 폴더는 윈도우 우클릭 메뉴가 오래 걸려 4Dir 메뉴를 먼저 보여 줍니다. Shift 를 누른 채 우클릭하면 바로 윈도우 메뉴가 뜹니다.": "Nesta pasta o menu de contexto do Windows é lento, então o 4Dir mostra primeiro o próprio menu. Segure Shift ao clicar com o botão direito para abrir direto o menu do Windows."
 }

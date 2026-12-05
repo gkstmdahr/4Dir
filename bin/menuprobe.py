@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""menuprobe v1 (0.9.169, 12/5 중국 사용자 '우클릭하면 오래 멈춤' — 셸 확장 항목채우기 7.9초)
+"""menuprobe v3 (리뷰: 메뉴 전체 재기를 확장별 재기 뒤로 — 확장별 시간이 처음 값이 되게 · 다시 재기 실패면 두 오류 다) · v2 (0.9.170: 윈도우 메뉴 전체 시간(따로 프로세스, 처음·두 번째) + 초기화 안 되는 확장(OneDrive 등)은 명령 처리기로 다시 잼) · v1 (0.9.169, 12/5 중국 사용자 '우클릭하면 오래 멈춤' — 셸 확장 항목채우기 7.9초)
 우클릭 메뉴가 느렸을 때, 그 항목에 붙는 윈도우 셸 확장(우클릭 처리기·명령 처리기)을 하나씩 따로 불러 시간을 잰다.
 4Dir 본체가 아니라 별도 작업 프로세스에서 실행(확장이 멈추거나 죽어도 본체는 안전, 끝나면 확장 DLL 도 같이 내려감).
 
@@ -171,6 +171,10 @@ def _dll_of(clsid):
     return dll, title
 
 
+class _Done(Exception):
+    """명령 처리기로 다시 재서 끝남 (오류 아님)"""
+
+
 def probe(path):
     import pythoncom
     import winreg
@@ -198,7 +202,21 @@ def probe(path):
                     hk = winreg.OpenKey(winreg.HKEY_CLASSES_ROOT, key)
                 except OSError:
                     pass
-                ext.Initialize(pidl_parent, dobj, hk.handle if hk else 0)
+                try:
+                    ext.Initialize(pidl_parent, dobj, hk.handle if hk else 0)
+                except pythoncom.com_error as ie:
+                    # v2: OneDrive(FileSyncEx) 처럼 초기화를 안 받는 확장 = 명령 처리기일 수 있음 → 그 방식으로 다시
+                    try:
+                        ec = ext.QueryInterface(shell.IID_IExplorerCommand)
+                    except pythoncom.com_error:
+                        ec = pythoncom.CoCreateInstance(clsid, None, pythoncom.CLSCTX_INPROC_SERVER | pythoncom.CLSCTX_LOCAL_SERVER,
+                                                        shell.IID_IExplorerCommand)
+                    try:
+                        ec.GetState(items, False)
+                    except pythoncom.com_error as ge:
+                        raise RuntimeError(f"초기화 {ie} / 명령 처리기 {ge}") from ge
+                    kind = "menu→cmd"
+                    raise _Done() from ie
                 cm = ext.QueryInterface(shell.IID_IContextMenu)
                 hm = win32gui.CreatePopupMenu()
                 try:
@@ -209,11 +227,30 @@ def probe(path):
                 ec = pythoncom.CoCreateInstance(clsid, None, pythoncom.CLSCTX_INPROC_SERVER | pythoncom.CLSCTX_LOCAL_SERVER,
                                                 shell.IID_IExplorerCommand)
                 ec.GetState(items, False)
+        except _Done:
+            pass
         except Exception as e:
             err = str(e)[:200]
         ms = (time.perf_counter() - t0) * 1000
         print(json.dumps({"kind": kind, "name": hname if not title else f"{hname} ({title})", "clsid": clsid,
                           "dll": dll, "where": key, "ms": round(ms, 1), "err": err}, ensure_ascii=False), flush=True)
+    # v2·v3(확장별 재기 뒤): 윈도우가 실제로 만드는 메뉴 전체 (스토어 앱 항목·윈도우 기본 클라우드 항목까지) — 이 프로세스에선 처음이라 '처음' 값이 중요
+    for nth in ("처음", "두 번째"):
+        err, cnt = "", 0
+        t0 = time.perf_counter()
+        try:
+            cm = folder.GetUIObjectOf(0, [child], shell.IID_IContextMenu, 0)[1]
+            hm = win32gui.CreatePopupMenu()
+            try:
+                cm.QueryContextMenu(hm, 0, 1, 0x7FFF, 0x14)
+                cnt = win32gui.GetMenuItemCount(hm)
+            finally:
+                win32gui.DestroyMenu(hm)
+            cm = None
+        except Exception as e:
+            err = str(e)[:200]
+        print(json.dumps({"kind": "whole", "name": f"윈도우 메뉴 전체 {nth} (항목 {cnt})", "clsid": "", "dll": "", "where": "",
+                          "ms": round((time.perf_counter() - t0) * 1000, 1), "err": err}, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":
