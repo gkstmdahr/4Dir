@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""menuwarm v2 (리뷰: 기다리는 줄 최근 4개 · 동기화 아닌 폴더는 3초 넘기 두 번 연속일 때만 slow · 초기화 실패·예외 때 상태 되돌림) · v1 (0.9.170, 12/5 중국 사용자 0.9.169 보고 — OneDrive 폴더 첫 우클릭 11.7초)
+"""menuwarm v3 (0.9.171 빌드 2: 데우기 스레드에도 끈 오른쪽 메뉴 항목 막기(menublock) — 실제 메뉴와 같게, 끈 확장은 안 불림) · v2 (리뷰: 기다리는 줄 최근 4개 · 동기화 아닌 폴더는 3초 넘기 두 번 연속일 때만 slow · 초기화 실패·예외 때 상태 되돌림) · v1 (0.9.170, 12/5 중국 사용자 0.9.169 보고 — OneDrive 폴더 첫 우클릭 11.7초)
 로그로 본 것: 다른 프로그램 셸 확장 21개는 따로 재면 합 0.4초. 느린 건 'OneDrive 폴더 + 그 폴더 첫 우클릭' (같은 폴더 두 번째는 0.3~1.6초).
 
 1) 미리 데우기: 동기화(OneDrive 등) 폴더를 열면 뒤 스레드(낮은 우선순위)가 그 폴더 항목(폴더 1개·파일 1개)의
@@ -13,6 +13,7 @@ import os
 import threading
 import time
 
+VERSION = "menuwarm v3"
 log = logging.getLogger("QE.warm")
 SLOW_MS = 3000        # 진짜 우클릭 메뉴가 이보다 오래 걸린 폴더는 다음부터 4Dir 메뉴 먼저
 STUCK_S = 30          # 데우기 하나가 이보다 오래 안 끝나면 막힌 것으로 보고 로그 (그 폴더는 계속 4Dir 메뉴 먼저)
@@ -106,6 +107,13 @@ def _run():
                 _worker["folder"], _worker["t"] = folder, time.time()
             t0 = time.perf_counter()
             parts = []
+            try:   # v3: 끈 항목은 데우기에서도 안 부름 (목록이 바뀌었으면 다시 등록)
+                import menublock
+                blk = menublock.apply_on_this_thread()
+                if blk:
+                    parts.append(f"막은 확장 {len(blk)}개")
+            except Exception:
+                log.exception("메뉴 데우기 끈 항목 막기 실패")
             for n in names:
                 t1 = time.perf_counter()
                 try:
@@ -130,6 +138,11 @@ def _run():
             _pending.clear()
     finally:
         if co:
+            try:
+                import menublock
+                menublock.revoke_on_this_thread()
+            except Exception:
+                log.exception("메뉴 데우기 막기 해제 실패")
             pythoncom.CoUninitialize()
 
 

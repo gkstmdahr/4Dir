@@ -131,6 +131,9 @@ class Settings:
                      "memo_side": "right",        # 메모 창 위치 left / right
                      "memo_w": 280,
                      "memo_geo": "",
+                     "ctx_menu_wait": False,       # 0.9.171 빌드 1 우클릭: False = 기다리지 않음(윈도우 메뉴가 0.5초 넘으면 4Dir 메뉴 먼저) · True = 예전처럼 다 뜰 때까지 기다림
+                     "ctx_ext_off": {},            # 0.9.171 빌드 2 오른쪽 메뉴 항목 끄기 (4Dir 안에서만): {확장 CLSID: 이름}
+                     "stack_sample": True,         # 0.9.171 빌드 1 느린 순간 기록(0.5초 넘게 걸린 일의 네이티브 스택 표본) — 설정 파일에서만 끔. 환경 변수 QE_NO_STACK_SAMPLE=1 도 끔
                      "same_folder_current": False,  # 0.9.124 받은 의견: '다른 칸에 같은 폴더'를 새 탭 대신 다른 칸 지금 탭에서 (기본 새 탭)
                      "side_click_expand": True,
                      "side_pin": False,

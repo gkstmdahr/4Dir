@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""menuprobe v3 (리뷰: 메뉴 전체 재기를 확장별 재기 뒤로 — 확장별 시간이 처음 값이 되게 · 다시 재기 실패면 두 오류 다) · v2 (0.9.170: 윈도우 메뉴 전체 시간(따로 프로세스, 처음·두 번째) + 초기화 안 되는 확장(OneDrive 등)은 명령 처리기로 다시 잼) · v1 (0.9.169, 12/5 중국 사용자 '우클릭하면 오래 멈춤' — 셸 확장 항목채우기 7.9초)
+"""menuprobe v7 (리뷰: LAST_INFO[CLSID] = 종류·이름·자리 — 목록 자리에 없던 확장도 고르기 창에) · v6 (0.9.171 빌드 2: 확장마다 마지막으로 잰 시간 LAST[CLSID] = ms — 설정 ▸ 오른쪽 메뉴 항목 고르기 '측정 시간' 칸) · v5 (0.9.171 빌드 1 리뷰: 재기 표본 단계 이름 '재기' — 알림 가능 단계) · v4 (0.9.171 빌드 1 느린 순간 기록: 확장 하나·메뉴 전체 재기가 0.5초 넘으면 이 프로세스 안에서 네이티브 스택 표본 → JSON "stack") · v3 (리뷰: 메뉴 전체 재기를 확장별 재기 뒤로 — 확장별 시간이 처음 값이 되게 · 다시 재기 실패면 두 오류 다) · v2 (0.9.170: 윈도우 메뉴 전체 시간(따로 프로세스, 처음·두 번째) + 초기화 안 되는 확장(OneDrive 등)은 명령 처리기로 다시 잼) · v1 (0.9.169, 12/5 중국 사용자 '우클릭하면 오래 멈춤' — 셸 확장 항목채우기 7.9초)
 우클릭 메뉴가 느렸을 때, 그 항목에 붙는 윈도우 셸 확장(우클릭 처리기·명령 처리기)을 하나씩 따로 불러 시간을 잰다.
 4Dir 본체가 아니라 별도 작업 프로세스에서 실행(확장이 멈추거나 죽어도 본체는 안전, 끝나면 확장 DLL 도 같이 내려감).
 
@@ -17,6 +17,8 @@ log = logging.getLogger("QE.probe")
 SLOW_MS = 3000          # 우클릭 항목채우기가 이보다 오래 걸리면 잰다
 _done_keys = set()      # 한 번 켠 동안 같은 종류(확장자 · 폴더)는 한 번만
 _lock = threading.Lock()
+LAST = {}               # v6: CLSID(대문자 중괄호) → 마지막으로 잰 ms (한 번 켠 동안)
+LAST_INFO = {}          # v7: CLSID → {"kind", "name", "where"}
 
 
 def kind_key(path):
@@ -37,6 +39,13 @@ def start(path, on_done=None):
 def _run_worker(path, key, on_done):
     import subprocess
     cmd = [sys.executable, "-B", "-X", "utf8", os.path.abspath(__file__), "--probe", path]
+    env = dict(os.environ)
+    try:   # v4: 재기 프로세스의 원본 표본도 같은 slow_stacks.log 로
+        import stacksample
+        if stacksample._cfg["log_dir"]:
+            env["QE_STACK_LOG_DIR"] = stacksample._cfg["log_dir"]
+    except Exception:
+        pass
     log.info("셸 확장 재기 시작 (%s): %s", key, path)
     t0 = time.time()
     res = []
@@ -44,7 +53,7 @@ def _run_worker(path, key, on_done):
     try:
         p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                              creationflags=0x08000000 | 0x00004000,   # 창 없음 + 낮은 우선순위
-                             encoding="utf-8", errors="replace")
+                             encoding="utf-8", errors="replace", env=env)
         killer = threading.Timer(90, lambda: _kill(p))   # 확장 하나가 영영 안 돌아오면 90초 뒤 정리
         killer.daemon = True
         killer.start()
@@ -58,8 +67,17 @@ def _run_worker(path, key, on_done):
                 log.info("셸 확장 재기 출력: %s", line[:300])
                 continue
             res.append(d)
+            c = (d.get("clsid") or "").strip().upper()
+            if c.startswith("{") and d.get("kind") in ("menu", "command"):   # v6
+                LAST[c] = d.get("ms", 0)
+                LAST_INFO[c] = {"kind": d.get("kind"), "name": d.get("name") or c, "where": d.get("where") or ""}
             log.info("셸 확장 %7.0fms %-8s %s %s %s%s", d.get("ms", 0), d.get("kind", ""), d.get("name", ""),
                      d.get("clsid", ""), d.get("dll", ""), (" 오류 " + d["err"]) if d.get("err") else "")
+            st = d.get("stack")
+            if st:   # v4
+                log.info("셸 확장 재기 느린 순간 [%s] %s", st.get("label", ""), st.get("line", ""))
+                for x in st.get("stacks", []):
+                    log.info("  %s", x)
         p.wait(5)
         killer.cancel()
     except Exception:
@@ -175,6 +193,31 @@ class _Done(Exception):
     """명령 처리기로 다시 재서 끝남 (오류 아님)"""
 
 
+def _stack_setup():
+    """v4: 이 재기 프로세스 안 느린 순간 기록 준비 (실패하면 None — 재기는 그대로)"""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__))
+        if here not in sys.path:   # 배포판 파이썬(._pth)은 스크립트 폴더를 안 넣음
+            sys.path.insert(0, here)
+        import stacksample
+        stacksample.configure(os.environ.get("QE_STACK_LOG_DIR", ""),
+                              own_dirs=(sys.base_prefix, sys.prefix, os.path.dirname(sys.executable),
+                                        os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+        return stacksample
+    except Exception as e:
+        print("느린 순간 기록 준비 실패:", repr(e), flush=True)
+        return None
+
+
+def _stack_end(sw):
+    if sw is None:
+        return None
+    try:
+        return sw.stop()
+    except Exception as e:
+        return {"line": f"느린 순간 기록 실패 {e!r}", "stacks": []}
+
+
 def probe(path):
     import pythoncom
     import winreg
@@ -190,9 +233,21 @@ def probe(path):
     child = pidl_item[len(pidl_parent):]
     dobj = folder.GetUIObjectOf(0, [child], pythoncom.IID_IDataObject, 0)[1]
     items = shell.SHCreateShellItemArrayFromIDLists([pidl_item])
+    ss = _stack_setup()
+    td = int(os.environ.get("QE_PROBE_TEST_DELAY_MS") or 0)   # v4 시험용: 윈도우 기본 아닌 DLL(dwmapi) 안에서 기다리는 가짜 확장
+    if td:
+        import ctypes
+        sw = ss.watch_here("재기 시험 지연", stage="재기") if ss else None
+        t0 = time.perf_counter()
+        while (time.perf_counter() - t0) * 1000 < td:
+            if ctypes.windll.dwmapi.DwmFlush() != 0:
+                ctypes.windll.kernel32.Sleep(20)
+        print(json.dumps({"kind": "test", "name": "시험 지연(dwmapi)", "clsid": "", "dll": "dwmapi.dll", "where": "",
+                          "ms": round((time.perf_counter() - t0) * 1000, 1), "err": "", "stack": _stack_end(sw)}, ensure_ascii=False), flush=True)
     for kind, hname, clsid, key in handlers(path):
         dll, title = _dll_of(clsid)
         err = ""
+        sw = ss.watch_here(f"재기 {hname}", stage="재기") if ss else None
         t0 = time.perf_counter()
         try:
             if kind == "menu":
@@ -233,10 +288,11 @@ def probe(path):
             err = str(e)[:200]
         ms = (time.perf_counter() - t0) * 1000
         print(json.dumps({"kind": kind, "name": hname if not title else f"{hname} ({title})", "clsid": clsid,
-                          "dll": dll, "where": key, "ms": round(ms, 1), "err": err}, ensure_ascii=False), flush=True)
+                          "dll": dll, "where": key, "ms": round(ms, 1), "err": err, "stack": _stack_end(sw)}, ensure_ascii=False), flush=True)
     # v2·v3(확장별 재기 뒤): 윈도우가 실제로 만드는 메뉴 전체 (스토어 앱 항목·윈도우 기본 클라우드 항목까지) — 이 프로세스에선 처음이라 '처음' 값이 중요
     for nth in ("처음", "두 번째"):
         err, cnt = "", 0
+        sw = ss.watch_here(f"재기 메뉴 전체 {nth}", stage="재기") if ss else None
         t0 = time.perf_counter()
         try:
             cm = folder.GetUIObjectOf(0, [child], shell.IID_IContextMenu, 0)[1]
@@ -250,7 +306,7 @@ def probe(path):
         except Exception as e:
             err = str(e)[:200]
         print(json.dumps({"kind": "whole", "name": f"윈도우 메뉴 전체 {nth} (항목 {cnt})", "clsid": "", "dll": "", "where": "",
-                          "ms": round((time.perf_counter() - t0) * 1000, 1), "err": err}, ensure_ascii=False), flush=True)
+                          "ms": round((time.perf_counter() - t0) * 1000, 1), "err": err, "stack": _stack_end(sw)}, ensure_ascii=False), flush=True)
 
 
 if __name__ == "__main__":

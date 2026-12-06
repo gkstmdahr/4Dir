@@ -865,6 +865,18 @@ def _parse(path):
     return pidl
 
 
+STAGE = [None]   # 0.9.171 빌드 1: 느린 순간 기록(stacksample.set_stage) — 셸 메뉴 단계 이름을 알려 줌
+
+
+def _stage(name, pause=False):
+    f = STAGE[0]
+    if f is not None:
+        try:
+            f(name, pause)
+        except Exception:
+            pass
+
+
 class ShellMenu:
     """윈도우 클래식 우클릭 메뉴(TortoiseSVN·압축·새로 만들기·보내기·연결 프로그램 포함).
     메뉴가 떠 있는 동안 current 에 자신을 두고, 메인창 nativeEvent 가 하위메뉴 메시지를 forward() 로 넘긴다."""
@@ -885,6 +897,7 @@ class ShellMenu:
         self.cm_hi = None   # (ptr, 3|2)  IContextMenu3 또는 2
         self.hmenu = None
         self._pidls = []
+        _stage("만들기 객체")
         _t0 = time.perf_counter()   # 0.9.123 우클릭 지연(사용자: 1~2초) 단계별 시간 → 로그 '셸메뉴 시간'
         self.timing = {}
         psf = ctypes.c_void_p()
@@ -936,6 +949,7 @@ class ShellMenu:
             flags |= shellcon.CMF_EXTENDEDVERBS
         if id_last is None:
             id_last = ShellMenu.ALT_BASE - 1 if not names else 0x7FFF
+        _stage("항목채우기")
         _tq = time.perf_counter()
         _check(_com(self.cm, 3, [ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint],
                     self.hmenu, 0, id_first, id_last, flags), "QueryContextMenu")
@@ -1119,6 +1133,51 @@ class ShellMenu:
             log.exception("HandleMenuMsg 실패 msg=0x%x", msg)
             return False, 0
 
+    def log_items(self, why):
+        """0.9.171 빌드 1: 메뉴 만들기가 느렸을 때 그때 메뉴에 무엇이 있었는지 한 줄 (글자·동사·하위 메뉴, 항목 수, 읽은 시간).
+        동사는 셸 확장에 물어봄(GetCommandString) → 읽는 시간도 같이 남김"""
+        _stage("항목 기록")
+        t = time.perf_counter()
+        u = ctypes.windll.user32
+        u.GetMenuState.restype = ctypes.c_uint
+        out, cnt, vt, skipped = [], 0, 0.0, 0
+        try:
+            h = self.hmenu
+            for i in range(win32gui.GetMenuItemCount(h)):
+                st = u.GetMenuState(h, i, win32con.MF_BYPOSITION)
+                if st != 0xFFFFFFFF and st & win32con.MF_SEPARATOR:   # restype c_uint (부호 없음)
+                    if out and out[-1] != "|":
+                        out.append("|")
+                    continue
+                cnt += 1
+                txt = _menu_text(h, i).replace("&", "").split("\t")[0] or "(글자 없음)"
+                sub = u.GetSubMenu(h, i)
+                if sub:
+                    kids = [_menu_text(sub, k).replace("&", "").split("\t")[0] for k in range(win32gui.GetMenuItemCount(sub))]
+                    kids = [k for k in kids if k]
+                    out.append(f"{txt} ▸[{', '.join(kids[:12])}{' …' if len(kids) > 12 else ''}]" if kids else f"{txt} ▸")
+                    continue
+                idc = u.GetMenuItemID(h, i)
+                if idc >= ShellMenu.EXTRA_BASE:
+                    out.append(f"{txt} [4Dir]")
+                elif self.cm and self.id_first <= idc < ShellMenu.ALT_BASE:
+                    if vt < 0.2:   # 동사는 셸 확장에 묻는 것 — 합계 200ms 넘으면 그만 물음
+                        tv = time.perf_counter()
+                        v = self.verb(idc - self.id_first)
+                        vt += time.perf_counter() - tv
+                        out.append(f"{txt} ({v})" if v else txt)
+                    else:
+                        skipped += 1
+                        out.append(txt)
+                else:
+                    out.append(txt)
+        except Exception as e:
+            out.append(f"(읽기 실패 {e})")
+        ms = (time.perf_counter() - t) * 1000
+        log.info("우클릭 메뉴 항목 (%s) %d개 · 읽기 %.0fms (동사 묻기 %.0fms%s): %s", why, cnt, ms, vt * 1000,
+                 f", 200ms 넘어 {skipped}개 동사 생략" if skipped else "", " · ".join(out))
+        return cnt, ms
+
     def verb(self, idcmd):
         buf = ctypes.create_unicode_buffer(256)
         try:
@@ -1139,10 +1198,12 @@ class ShellMenu:
         ci.lpDirectoryW = folder
         ci.nShow = win32con.SW_SHOWNORMAL
         ci.ptInvoke = _wt.POINT(x, y)
+        _stage("실행 InvokeCommand")
         hr = _com(self.cm, 4, [ctypes.POINTER(_CMICEX)], ctypes.byref(ci))
         log.info("셸메뉴 실행 id=%d hr=0x%08X", idcmd, hr & 0xFFFFFFFF)
 
     def close(self):
+        _stage("해제")
         if self.alt is not None:
             self.alt.close()
             self.alt = None
@@ -1171,39 +1232,49 @@ class ShellMenu:
             if ready:   # 0.9.169: 메뉴를 다 채웠으면(실패해도) 부른 쪽이 모래시계 커서를 되돌림
                 ready()
         ShellMenu.last_timing = dict(m.timing)   # 0.9.169: 느렸으면 부른 쪽이 셸 확장을 따로 재 봄(menuprobe)
+        if m.timing.get("전체", 0) >= 500:   # 0.9.171 빌드 1: 느렸으면 그때 메뉴 항목 한 줄
+            m.log_items(f"예전 방식 만들기 {m.timing['전체'] / 1000:.1f}초")
         ShellMenu.current = m
         try:
+            _stage("메뉴 떠 있음", pause=True)   # 사용자가 고르는 시간은 재지 않음
             cmd = win32gui.TrackPopupMenu(m.hmenu, win32con.TPM_RETURNCMD | win32con.TPM_RIGHTBUTTON,
                                           x, y, 0, hwnd, None)
             ShellMenu.current = None
-            if not cmd:
-                log.info("셸메뉴 취소")
-                return None
-            if cmd >= ShellMenu.EXTRA_BASE:
-                log.info("셸메뉴 우리항목 %d", cmd - ShellMenu.EXTRA_BASE)
-                return ("extra", cmd - ShellMenu.EXTRA_BASE)
-            if m.alt is not None and cmd >= ShellMenu.ALT_BASE:   # 빈 곳 메뉴에 채워 넣은 '폴더 자체' 항목
-                verb = m.alt.verb(cmd - ShellMenu.ALT_BASE)
-                log.info("셸메뉴 선택(빈 곳 → 폴더 메뉴) id=%d verb=%s", cmd - ShellMenu.ALT_BASE, verb)
-                m.alt.invoke(hwnd, cmd - ShellMenu.ALT_BASE, folder, x, y)
-                return ("invoked", verb)
-            verb = m.verb(cmd - 1)
-            log.info("셸메뉴 선택 id=%d verb=%s", cmd - 1, verb)
-            if verb.lower() == "rename":
-                return ("rename", None)
-            app = m.openwith_text(cmd) if openwith is not None and not verb else None
-            if app:
-                log.info("셸메뉴 '연결 프로그램 ▸ %s' 고름", app)
-                try:
-                    if openwith(app):
-                        return ("invoked", "openwith")
-                except Exception:
-                    log.exception("연결 프로그램 넘김 실패 → 윈도우로 실행")
-            m.invoke(hwnd, cmd - 1, folder, x, y)
-            return ("invoked", verb)
+            _stage("고른 뒤")
+            return ShellMenu.result(m, cmd, hwnd, folder, x, y, openwith)
         finally:
             ShellMenu.current = None
             m.close()
+
+    @staticmethod
+    def result(m, cmd, hwnd, folder, x, y, openwith=None):
+        """고른 항목(cmd) 처리 — 0.9.171: show 와 메뉴 전용 스레드(menuhost)가 같이 씀.
+        반환: ('extra', 번호) | ('rename', None) | ('invoked', verb) | None(취소)"""
+        if not cmd:
+            log.info("셸메뉴 취소")
+            return None
+        if cmd >= ShellMenu.EXTRA_BASE:
+            log.info("셸메뉴 우리항목 %d", cmd - ShellMenu.EXTRA_BASE)
+            return ("extra", cmd - ShellMenu.EXTRA_BASE)
+        if m.alt is not None and cmd >= ShellMenu.ALT_BASE:   # 빈 곳 메뉴에 채워 넣은 '폴더 자체' 항목
+            verb = m.alt.verb(cmd - ShellMenu.ALT_BASE)
+            log.info("셸메뉴 선택(빈 곳 → 폴더 메뉴) id=%d verb=%s", cmd - ShellMenu.ALT_BASE, verb)
+            m.alt.invoke(hwnd, cmd - ShellMenu.ALT_BASE, folder, x, y)
+            return ("invoked", verb)
+        verb = m.verb(cmd - 1)
+        log.info("셸메뉴 선택 id=%d verb=%s", cmd - 1, verb)
+        if verb.lower() == "rename":
+            return ("rename", None)
+        app = m.openwith_text(cmd) if openwith is not None and not verb else None
+        if app:
+            log.info("셸메뉴 '연결 프로그램 ▸ %s' 고름", app)
+            try:
+                if openwith(app):
+                    return ("invoked", "openwith")
+            except Exception:
+                log.exception("연결 프로그램 넘김 실패 → 윈도우로 실행")
+        m.invoke(hwnd, cmd - 1, folder, x, y)
+        return ("invoked", verb)
 
     @staticmethod
     def forward(msg, wparam, lparam):
