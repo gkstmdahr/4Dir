@@ -854,6 +854,55 @@ def _menu_text(h, i):
     return b.value
 
 
+class _MII(ctypes.Structure):
+    _fields_ = [("cbSize", ctypes.c_uint), ("fMask", ctypes.c_uint), ("fType", ctypes.c_uint), ("fState", ctypes.c_uint), ("wID", ctypes.c_uint),
+                ("hSubMenu", ctypes.c_void_p), ("hbmpChecked", ctypes.c_void_p), ("hbmpUnchecked", ctypes.c_void_p), ("dwItemData", ctypes.c_size_t),
+                ("dwTypeData", ctypes.c_wchar_p), ("cch", ctypes.c_uint), ("hbmpItem", ctypes.c_void_p)]
+
+
+class _BMI(ctypes.Structure):
+    _fields_ = [("biSize", ctypes.c_uint32), ("biWidth", ctypes.c_int32), ("biHeight", ctypes.c_int32), ("biPlanes", ctypes.c_uint16),
+                ("biBitCount", ctypes.c_uint16), ("biCompression", ctypes.c_uint32), ("biSizeImage", ctypes.c_uint32), ("biXPelsPerMeter", ctypes.c_int32),
+                ("biYPelsPerMeter", ctypes.c_int32), ("biClrUsed", ctypes.c_uint32), ("biClrImportant", ctypes.c_uint32)]
+
+
+def _menu_item_pixels(h, i):
+    """0.9.172 빌드 2: 메뉴 항목(위치 i)에 붙은 그림(hbmpItem)을 (폭, 높이, 위→아래 BGRA 바이트) 로. 없거나 시스템 그림(HBMMENU_*)이면 None.
+    그림은 셸·확장이 가진 것 — 읽기만 하고 지우지 않음"""
+    try:
+        m = _MII()
+        m.cbSize = ctypes.sizeof(_MII)
+        m.fMask = 0x80   # MIIM_BITMAP
+        if not ctypes.windll.user32.GetMenuItemInfoW(ctypes.c_void_p(h), i, True, ctypes.byref(m)):
+            return None
+        hb = m.hbmpItem or 0
+        if hb in (0,) or (hb & 0xFFFFFFFFFFFFFFFF) >= 0xFFFFFFFFFFFFFFF0 or hb <= 11:   # 없음 · HBMMENU_CALLBACK(-1) · 시스템 그림 1~11
+            return None
+        g = ctypes.windll.gdi32
+        bm = (ctypes.c_byte * 32)()
+        if g.GetObjectW(ctypes.c_void_p(hb), 32, bm) <= 0:
+            return None
+        w, ht = struct.unpack_from("<ii", bytes(bm), 4)
+        if not (0 < w <= 64 and 0 < abs(ht) <= 64):
+            return None
+        ht = abs(ht)
+        bi = _BMI()
+        bi.biSize = ctypes.sizeof(_BMI)
+        bi.biWidth, bi.biHeight, bi.biPlanes, bi.biBitCount = w, -ht, 1, 32   # 위→아래
+        buf = ctypes.create_string_buffer(w * ht * 4)
+        dc = ctypes.windll.user32.GetDC(None)
+        try:
+            n = g.GetDIBits(ctypes.c_void_p(dc), ctypes.c_void_p(hb), 0, ht, buf, ctypes.byref(bi), 0)
+        finally:
+            ctypes.windll.user32.ReleaseDC(None, ctypes.c_void_p(dc))
+        if n != ht:
+            return None
+        return (w, ht, buf.raw)
+    except Exception as e:
+        log.debug("메뉴 항목 그림 읽기 실패 %s", e)
+        return None
+
+
 def _menu_plain(s):
     """'새 폴더(&N)' → '새 폴더' (단축 글자·& 빼고 소문자)"""
     return re.sub(r"\s*\(&?\w\)\s*$", "", s.split("\t")[0]).replace("&", "").strip().lower()
@@ -893,6 +942,7 @@ class ShellMenu:
         self.hwnd_ = hwnd
         self.folder_ = folder
         self.background = not names
+        self._stems = [os.path.splitext(str(n))[0].lower() for n in (names or ())][:20]   # 0.9.172: 파일 이름이 든 메뉴 글자는 목록에 안 남김
         self.newfolder_id = None   # 윈도우 '새 폴더' 자리에 넣은 우리 항목 id
         self.cm_hi = None   # (ptr, 3|2)  IContextMenu3 또는 2
         self.hmenu = None
@@ -954,6 +1004,7 @@ class ShellMenu:
         _check(_com(self.cm, 3, [ctypes.c_void_p, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint, ctypes.c_uint],
                     self.hmenu, 0, id_first, id_last, flags), "QueryContextMenu")
         self.timing["항목채우기(셸 확장)"] = (time.perf_counter() - _tq) * 1000
+        self.hidden_texts = self._hide_texts()   # 0.9.172 빌드 1: 글자로 숨기기 (우리 항목 넣기 전 = 윈도우·다른 프로그램 항목만)
         # 우리 항목 id 는 펼친 순서대로 EXTRA_BASE+n : extras → tail → newfolder (부르는 쪽 콜백 목록도 같은 순서)
         n = 0
         if extras:
@@ -1034,6 +1085,52 @@ class ShellMenu:
                  win32gui.GetMenuItemCount(self.hmenu), self.cm_hi[1] if self.cm_hi else "없음")
         self.timing["전체"] = (time.perf_counter() - _t0) * 1000
         log.info("셸메뉴 시간 %s", " · ".join(f"{k} {v:.0f}ms" for k, v in self.timing.items()))
+
+    def _hide_texts(self):
+        """0.9.172 빌드 1 (12/7 사용자 '체크한 툴은 어떻게 안 보이게'): 맨 윗단 항목 글자를 menublock 에 알리고(설정 창 목록),
+        숨길 글자면 지움 — 등록된 명령(Code 로 열기·Git Bash 등)·윈도우 11 명령은 확장 막기로 못 끄므로 글자로.
+        '전체 보기'(menublock.hiding_texts False) 면 알리기만. 지운 뒤 겹친·맨 앞·맨 끝 구분선 정리. 반환: 숨긴 글자"""
+        hidden = []
+        try:
+            import menublock
+            u = ctypes.windll.user32
+            u.GetMenuState.restype = ctypes.c_uint
+            h = self.hmenu
+            off = menublock.text_off() if menublock.hiding_texts() else set()
+            seen = []
+            for i in range(win32gui.GetMenuItemCount(h) - 1, -1, -1):
+                st = u.GetMenuState(h, i, win32con.MF_BYPOSITION)
+                if st != 0xFFFFFFFF and st & win32con.MF_SEPARATOR:
+                    continue
+                raw = _menu_text(h, i)
+                k = _menu_plain(raw)
+                if not k:
+                    continue
+                if not any(st_ + "." in k or (len(st_) >= 3 and st_ in k) for st_ in self._stems):   # 'abc.zip으로 압축하기' 처럼 파일마다 다른 글자는 빼고
+                    ico = None if menublock.has_icon(k) else _menu_item_pixels(h, i)   # 0.9.172 빌드 2: 항목 고르기 창 아이콘 (글자마다 한 번)
+                    seen.append((k, re.sub(r"\s*\(&?\w\)\s*$", "", raw.split("\t")[0]).replace("&", "").strip(), ico))
+                if k in off:
+                    win32gui.DeleteMenu(h, i, win32con.MF_BYPOSITION)
+                    hidden.append(k)
+            menublock.note_seen(reversed(seen))
+            if hidden:
+                prev_sep = True   # 맨 앞 구분선도 지움
+                i = 0
+                while i < win32gui.GetMenuItemCount(h):
+                    st = u.GetMenuState(h, i, win32con.MF_BYPOSITION)
+                    sep = st != 0xFFFFFFFF and bool(st & win32con.MF_SEPARATOR)
+                    if sep and prev_sep:
+                        win32gui.DeleteMenu(h, i, win32con.MF_BYPOSITION)
+                        continue
+                    prev_sep = sep
+                    i += 1
+                n = win32gui.GetMenuItemCount(h)
+                if n and (u.GetMenuState(h, n - 1, win32con.MF_BYPOSITION) & win32con.MF_SEPARATOR):
+                    win32gui.DeleteMenu(h, n - 1, win32con.MF_BYPOSITION)
+                log.info("셸메뉴 글자로 숨김 %d개: %s", len(hidden), ", ".join(hidden))
+        except Exception:
+            log.exception("셸메뉴 글자로 숨기기 실패 (그대로 둠)")
+        return hidden
 
     def openwith_text(self, cmd):
         """cmd 가 윈도우 '연결 프로그램' 하위 메뉴(그 안에 'openas' = 다른 앱 선택 이 있는 하위 메뉴)의 항목이면 그 글자, 아니면 None.

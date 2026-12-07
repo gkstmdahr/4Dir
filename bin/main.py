@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.171"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 4          #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.172"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 11          #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -739,6 +739,7 @@ import search_index  # noqa: E402
 import svnstat  # noqa: E402
 import menuprobe  # noqa: E402  (0.9.169 느린 우클릭 셸 확장 재기)
 import menuwarm  # noqa: E402  (0.9.170 동기화 폴더 우클릭 메뉴 미리 데우기·4Dir 메뉴 먼저)
+import menukeep  # noqa: E402  (0.9.172 빌드 10 우클릭 도우미 붙잡아 두기)
 import menuhost  # noqa: E402  (0.9.171 기다리지 않는 우클릭 — 윈도우 메뉴는 메뉴 전용 스레드에서)
 import menublock  # noqa: E402  (0.9.171 빌드 2 우클릭 메뉴 항목 끄기 — 4Dir 안에서만)
 import stacksample  # noqa: E402  (0.9.171 빌드 1 느린 순간 기록 — 0.5초 넘게 묶인 스레드의 네이티브 스택 표본 → 느린 DLL 이름)
@@ -1717,10 +1718,35 @@ class MainCall(QtCore.QObject):
 MAIN_CALL = MainCall()
 
 
+QUICK_FIRST_MS = 1000   # 0.9.172 빌드 9 (12/7 사용자 '윈도우 전체 메뉴 눌러야 보임' — 평소 0.51~0.60초라 0.5초면 매번 4Dir 메뉴) · 0.9.172 빌드 5: 설정 '윈도우 메뉴가 늦으면 4Dir 메뉴 먼저'(ctx_quick_menu, 빌드 6 부터 기본 켬) 일 때 기다림
+
+
 def menu_async():
     """0.9.171 빌드 1 (12/6 중국 사용자 0.9.170: 쉬었다 우클릭 한 번 항목채우기 7.8초 → 화면 8초 멈춤): True = 기다리지 않는 우클릭
     (윈도우 메뉴는 메뉴 전용 스레드 menuhost 에서, 0.5초 넘으면 4Dir 메뉴 먼저). 설정 ▸ 일반 '예전처럼 … 기다림' 이면 False = 0.9.170 그대로"""
     return not SETTINGS["ctx_menu_wait"]
+
+
+menukeep.ENABLED[0] = bool(SETTINGS["ctx_keep_helpers"])   # 0.9.172 빌드 10
+menukeep.load(os.path.join(LOG_DIR if os.environ.get("QE_LOG_DIR") else DATA_DIR, "4Dir_menuhelpers.json"))   # 0.9.172 빌드 11: 붙잡았던 도우미 목록 (시험은 시험 로그 폴더)
+
+
+def menu_keep_start(why="켤 때"):
+    """0.9.172 빌드 11 (사용자 결정 '켤 때 미리 붙잡기 후 공개'): 저장해 둔 우클릭 도우미를 메뉴 스레드에서 미리 붙잡음.
+    설정 ctx_keep_helpers 켬 + 기다리지 않는 우클릭(ctx_menu_wait 끔)일 때만. 반환 True = 맡김"""
+    if not SETTINGS["ctx_keep_helpers"] or not menu_async():
+        log.info("도우미 미리 붙잡기 안 함 (%s · 붙잡아 두기 %s · 예전 방식 %s)", why, SETTINGS["ctx_keep_helpers"], SETTINGS["ctx_menu_wait"])
+        return False
+    n = len(menukeep.saved())
+    if not n:
+        log.info("도우미 미리 붙잡기 안 함 (%s · 저장된 목록 없음)", why)
+        return False
+    if not menuhost.start(MAIN_CALL.call.emit):
+        log.warning("도우미 미리 붙잡기: 메뉴 스레드 못 띄움")
+        return False
+    log.info("도우미 미리 붙잡기 맡김 (%s · 목록 %d개)", why, n)
+    return menuhost.prehold()
+menuprobe.load(os.path.join(LOG_DIR if os.environ.get("QE_LOG_DIR") else DATA_DIR, "4Dir_menutimes.json"))   # 시험은 시험 로그 폴더에 (실제 bin 안 건드림)   # 0.9.172 빌드 7 (12/7 사용자 '시간 안나오는데'): 다시 켜도 잰 시간 보이게
 
 
 def slow_probe(timing, path):
@@ -1748,10 +1774,10 @@ def slow_probe(timing, path):
         def ui():
             for w in QtWidgets.QApplication.topLevelWidgets():
                 if isinstance(w, Main) and w.isVisible():
-                    w.show_notice("⚠ " + T("우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 항목(다른 프로그램): {1}").format(total, names), sticky=True)
+                    w.show_notice("⚠ " + T("우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 항목(다른 프로그램): {1}").format(total, names), sticky=False, ms=5000)   # 0.9.172 빌드 1: 저절로 사라짐
                     break
         MAIN_CALL.call.emit(ui)
-    menuprobe.start(path, done)
+    menuprobe.start(path, done, whole=ms >= 3000)   # 0.9.172 빌드 9: 메뉴 전체 재기는 3초 넘었을 때만 (다음 우클릭 안 느리게)
 
 
 # ---------------------------------------------------------------- 0.9.171 빌드 2 우클릭 메뉴 항목 끄기 (4Dir 안에서만)
@@ -1781,6 +1807,57 @@ def apply_ctx_ext_off():
         menublock.set_off(list(d), d)
     except Exception:
         log.exception("우클릭 메뉴 끈 항목 불러오기 실패")
+    try:   # 0.9.172 빌드 1: 글자로 숨기기 (등록된 명령 등)
+        v = SETTINGS.data.get("ctx_text_off") or []
+        menublock.set_text_off([t for t in v if isinstance(t, str)] if isinstance(v, list) else [])
+    except Exception:
+        log.exception("우클릭 메뉴 글자로 숨기기 불러오기 실패")
+
+
+def ctx_menu_any_off():
+    """끈 항목(확장 막기 또는 글자로 숨기기)이 하나라도 있나 — 메뉴 맨 아래 '끈 항목까지 모두 보기'"""
+    return bool(menublock.off_list() or menublock.text_off())
+
+
+def _ctx_text_icon(k):
+    """0.9.172 빌드 2 (12/7 사용자 '왜 여기는 아이콘이 없냐'): 글자 줄 아이콘 = 메뉴 항목에 붙어 있던 그림.
+    이번 실행에서 본 그림이면 그것(데이터 폴더 ctx_icons\\ 에 PNG 로 남김), 아니면 남겨 둔 PNG, 둘 다 없으면 None"""
+    import hashlib
+    d = os.path.join(DATA_DIR, "ctx_icons")
+    f = os.path.join(d, hashlib.md5(k.encode("utf-8")).hexdigest()[:16] + ".png")
+    px = menublock.seen_icons().get(k)
+    try:
+        if px:
+            w, h, raw = px
+            if not any(raw[3::4]):   # 알파 없는 그림(24비트식) → 불투명으로
+                raw = bytes(x if (j & 3) != 3 else 255 for j, x in enumerate(raw))
+            img = QtGui.QImage(raw, w, h, w * 4, QtGui.QImage.Format_ARGB32_Premultiplied).copy()
+            if not img.isNull():
+                if not os.path.isfile(f):
+                    os.makedirs(d, exist_ok=True)
+                    img.save(f, "PNG")
+                return QtGui.QIcon(QtGui.QPixmap.fromImage(img))
+        if os.path.isfile(f):
+            ic = QtGui.QIcon(f)
+            if not ic.isNull():
+                return ic
+    except Exception:
+        log.exception("항목 고르기 글자 아이콘 실패: %s", k)
+    return None
+
+
+def ctx_text_rows():
+    """설정 창 '그 밖의 항목' 줄: 우클릭 메뉴에 보였던 글자(이번 실행 + 설정에 남긴 것) + 숨긴 글자. [(비교 글자, 보인 글자)]"""
+    saved = SETTINGS.data.get("ctx_text_seen") or {}
+    if not isinstance(saved, dict):
+        saved = {}
+    d = {k: v for k, v in saved.items() if isinstance(k, str) and isinstance(v, str)}
+    d.update(menublock.seen_texts())
+    for k in menublock.text_off():
+        d.setdefault(k, k)
+    if d != saved:
+        SETTINGS["ctx_text_seen"] = dict(list(d.items())[-menublock.SEEN_MAX:])
+    return sorted(d.items(), key=lambda kv: kv[1].lower())
 
 
 def _ctx_ext_warn(parent, name):
@@ -1860,7 +1937,7 @@ def ctx_ext_dialog(parent):
     dlg.resize(860, 520)
     v = QtWidgets.QVBoxLayout(dlg)
     tip = QtWidgets.QLabel(T("우클릭 메뉴에 붙은 다른 프로그램 항목입니다. 끈 항목은 4Dir 에서만 빠져서 메뉴가 빨리 뜹니다. 윈도우 탐색기에는 그대로 나옵니다.")
-                           + "\n" + T("우클릭 메뉴 맨 아래 '{0}' 을(를) 누르면 끈 항목까지 다 나옵니다.").format(T("윈도우 메뉴 전체 보기")))
+                           + "\n" + T("우클릭 메뉴 맨 아래 '{0}' 을(를) 누르면 끈 항목까지 다 나옵니다.").format(T("끈 항목까지 모두 보기")))
     tip.setWordWrap(True)
     v.addWidget(tip)
     tbl = QtWidgets.QTableWidget(len(rows), 5)
@@ -1869,8 +1946,9 @@ def ctx_ext_dialog(parent):
     tbl.verticalHeader().setVisible(False)
     tbl.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
     tbl.setEditTriggers(QtWidgets.QAbstractItemView.NoEditTriggers)
-    tbl.setSortingEnabled(False)
-    st = {"warned": False, "busy": False, "changes": 0, "saved": False}
+    tbl.setSortingEnabled(False)   # 0.9.172 빌드 6: 머리줄 누르면 칸마다 정렬 — 확장 줄·글자 줄 묶음 안에서 따로 (sort_by)
+    st = {"warned": False, "busy": False, "changes": 0, "saved": False, "col": None, "asc": True}
+    by_clsid = {e["clsid"]: e for e in rows}   # 0.9.172 빌드 6: 정렬하면 줄 번호 ≠ rows 순서 → 첫 칸 UserRole(CLSID) 로 찾음
     for r, e in enumerate(rows):
         it = QtWidgets.QTableWidgetItem()
         it.setData(Qt.UserRole, e["clsid"])
@@ -1890,6 +1968,8 @@ def ctx_ext_dialog(parent):
         for c, txt in enumerate(cells, 1):
             ci = QtWidgets.QTableWidgetItem(txt)
             ci.setToolTip(f"{e['dll'] or '-'}\n{e['clsid']}")   # 참고용 (경로·등록 번호)
+            if c == 2 and e["windows"]:   # 0.9.172 빌드 1 (12/7 사용자 '윈도우 기본 항목이 뭔지 모르겠다')
+                ci.setToolTip(T("윈도우에 처음부터 들어 있는 항목입니다 (윈도우 폴더 안 파일)") + f"\n{e['dll'] or '-'}")
             if c == 4 and ms is not None:
                 ci.setData(Qt.UserRole, float(ms))
             if c == 1:
@@ -1897,6 +1977,46 @@ def ctx_ext_dialog(parent):
                 if ico is not None:
                     ci.setIcon(ico)
             tbl.setItem(r, c, ci)
+    # 0.9.172 빌드 1 (12/7 사용자 '체크한 툴은 어떻게 안 보이게'): 확장 목록에 없는 항목(등록된 명령·윈도우 11 명령) = 글자로 숨기기
+    trows = ctx_text_rows()
+    toff = menublock.text_off()
+    hdr = tbl.rowCount()
+    tbl.setRowCount(hdr + 1 + max(1, len(trows)))
+    hi = QtWidgets.QTableWidgetItem(T("메뉴에 보인 그 밖의 항목 (프로그램이 등록한 명령 등) — 끄면 4Dir 메뉴에서 이 글자의 항목을 숨깁니다"))
+    hi.setFlags(Qt.ItemIsEnabled)
+    f = hi.font()
+    f.setBold(True)
+    hi.setFont(f)
+    tbl.setItem(hdr, 0, hi)
+    tbl.setSpan(hdr, 0, 1, 5)
+    trow0 = hdr + 1
+    if not trows:
+        ei = QtWidgets.QTableWidgetItem(T("아직 없습니다. 우클릭을 한 번 하면 그 메뉴에 나온 항목이 여기 생깁니다."))
+        ei.setFlags(Qt.ItemIsEnabled)
+        tbl.setItem(trow0, 0, ei)
+        tbl.setSpan(trow0, 0, 1, 5)
+    n_ico = 0
+    for j, (k, shown) in enumerate(trows):
+        r = trow0 + j
+        it = QtWidgets.QTableWidgetItem()
+        it.setData(Qt.UserRole, "text:" + k)
+        it.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled | Qt.ItemIsSelectable)
+        it.setCheckState(Qt.Unchecked if k in toff else Qt.Checked)
+        tbl.setItem(r, 0, it)
+        for c, txt in enumerate([shown, T("메뉴 글자로 숨김"), "-", "-"], 1):
+            ci = QtWidgets.QTableWidgetItem(txt)
+            ci.setToolTip(T("4Dir 우클릭 메뉴에서 이 글자의 항목만 숨깁니다. 메뉴 뜨는 속도는 그대로입니다."))
+            if c == 1:
+                ico = _ctx_text_icon(k)   # 0.9.172 빌드 2
+                if ico is not None:
+                    ci.setIcon(ico)
+                    n_ico += 1
+                else:   # 그림 없는 항목도 글자 줄 맞춤
+                    _bl = QtGui.QPixmap(16, 16)
+                    _bl.fill(Qt.transparent)
+                    ci.setIcon(QtGui.QIcon(_bl))
+            tbl.setItem(r, c, ci)
+    log.info("항목 고르기 글자 줄 %d개 (아이콘 %d개)", len(trows), n_ico)
     hh = tbl.horizontalHeader()
     hh.setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
     for c in (0, 2, 3, 4):
@@ -1906,7 +2026,13 @@ def ctx_ext_dialog(parent):
     def changed(it):
         if st["busy"] or it.column() != 0 or not (it.flags() & Qt.ItemIsUserCheckable):
             return
-        e = rows[it.row()]
+        if str(it.data(Qt.UserRole)).startswith("text:"):   # 0.9.172 빌드 1 글자로 숨기기 줄
+            st["changes"] += 1
+            log.info("우클릭 메뉴 항목 고르기: 글자 '%s' %s", tbl.item(it.row(), 1).text(), "보임" if it.checkState() == Qt.Checked else "숨김")
+            return
+        e = by_clsid.get(it.data(Qt.UserRole))
+        if e is None:
+            return
         if it.checkState() == Qt.Unchecked and e["windows"] and not st["warned"]:
             st["warned"] = True   # 윈도우 기본 항목은 창 하나에 한 번만 묻기
             if not _ctx_ext_warn(dlg, e["name"]):
@@ -1946,10 +2072,13 @@ def ctx_ext_dialog(parent):
 
     def slow_only(on):
         n = 0
-        for r, e in enumerate(rows):
+        for r in range(len(rows)):
+            e = by_clsid.get(tbl.item(r, 0).data(Qt.UserRole)) or {}
             hide = bool(on) and not (e.get("ms") is not None and e["ms"] >= CTX_EXT_SLOW_MS)
             tbl.setRowHidden(r, hide)
             n += not hide
+        for r in range(len(rows), tbl.rowCount()):   # 0.9.172 빌드 1: 글자 줄은 잰 시간이 없음
+            tbl.setRowHidden(r, bool(on))
         if not on:
             note.setText("")
         elif n:
@@ -1957,20 +2086,74 @@ def ctx_ext_dialog(parent):
         elif menuprobe.LAST:   # 리뷰 10: 잰 적은 있는데 0.1초 넘는 것이 없음
             note.setText(T("0.1초 넘게 걸린 항목이 없습니다 (잰 항목 {0}개)").format(len(menuprobe.LAST)))
         else:
-            note.setText(T("아직 잰 적이 없습니다. 우클릭이 3초 넘게 걸리면 4Dir 가 항목마다 시간을 잽니다"))
+            note.setText(T("아직 잰 적이 없습니다. 우클릭이 0.1초 넘게 걸리면 4Dir 가 항목마다 시간을 잽니다"))
         log.info("우클릭 메뉴 항목 고르기: 느린 것만 보기 %s (보이는 줄 %d · 잰 항목 %d)", "켬" if on else "끔", n, len(menuprobe.LAST))
     b_all.clicked.connect(lambda *_: all_on())
     b_slow.toggled.connect(slow_only)
 
+    def sort_by(col):
+        """0.9.172 빌드 6 (12/7 사용자 '걸린 시간, 이름, 프로그램 파일등으로 누르면 정렬되게'): 같은 칸 다시 누르면 반대로.
+        걸린 시간은 처음 누르면 느린 것부터. 값 없는 줄('-')은 늘 맨 아래. 확장 줄·글자 줄은 섞지 않고 묶음 안에서만"""
+        asc = (not st["asc"]) if st["col"] == col else (col != 4)
+        st["col"], st["asc"] = col, asc
+
+        def key(items):
+            it = items[col]
+            if it is None:
+                return None
+            if col == 0:
+                return (it.flags() & Qt.ItemIsUserCheckable and it.checkState() == Qt.Checked, it.text())
+            if col == 4:
+                v = it.data(Qt.UserRole)
+                return float(v) if v is not None else None
+            t = it.text().strip()
+            return t.casefold() if t and t != "-" else None
+
+        def reorder(a, b):
+            if b - a < 2:
+                return
+            got = [[tbl.takeItem(r, c) for c in range(5)] for r in range(a, b)]
+            has = [g for g in got if key(g) is not None]
+            no = [g for g in got if key(g) is None]
+            has.sort(key=key, reverse=not asc)
+            for r, g in enumerate(has + no, a):
+                for c, it in enumerate(g):
+                    if it is not None:
+                        tbl.setItem(r, c, it)
+        st["busy"] = True
+        try:
+            reorder(0, len(rows))
+            if trows:
+                reorder(trow0, trow0 + len(trows))
+        finally:
+            st["busy"] = False
+        hh.setSortIndicator(col, Qt.AscendingOrder if asc else Qt.DescendingOrder)
+        if b_slow.isChecked():
+            slow_only(True)
+        log.info("우클릭 메뉴 항목 고르기: 정렬 '%s' %s", tbl.horizontalHeaderItem(col).text(), "오름" if asc else "내림")
+    hh.setSectionsClickable(True)
+    hh.setSortIndicatorShown(True)
+    hh.setSortIndicator(-1, Qt.AscendingOrder)
+    hh.sectionClicked.connect(sort_by)
+    dlg.ctx_sort = sort_by
+
     def save():
         new = {}
-        for r, e in enumerate(rows):
+        for r in range(len(rows)):   # 0.9.172 빌드 6: 정렬돼도 맞게 CLSID 로
             it = tbl.item(r, 0)
-            if (it.flags() & Qt.ItemIsUserCheckable) and it.checkState() == Qt.Unchecked:
+            e = by_clsid.get(it.data(Qt.UserRole))
+            if e and (it.flags() & Qt.ItemIsUserCheckable) and it.checkState() == Qt.Unchecked:
                 new[e["clsid"]] = e["name"]
         for c, n in off.items():   # 지금 목록에 없는 (지운 프로그램) 끈 항목은 그대로 둠
             if not any(e["clsid"] == c for e in rows):
                 new[c] = n
+        texts = []
+        for r in range(len(rows), tbl.rowCount()):   # 0.9.172 빌드 1 글자로 숨기기
+            it = tbl.item(r, 0)
+            if it is not None and (it.flags() & Qt.ItemIsUserCheckable) and it.checkState() == Qt.Unchecked:
+                texts.append(str(it.data(Qt.UserRole))[5:])
+        SETTINGS["ctx_text_off"] = sorted(texts)
+        log.info("설정 ctx_text_off 저장 %d개: %s", len(texts), ", ".join(texts) or "없음")
         SETTINGS["ctx_ext_off"] = new
         apply_ctx_ext_off()
         st["saved"] = True
@@ -1978,7 +2161,7 @@ def ctx_ext_dialog(parent):
         dlg.accept()
 
     def finished(_r):
-        if not st["saved"]:   # 리뷰 13
+        if not st["saved"]:   # 리뷰 13 (0.9.172: 글자 줄 포함)
             log.info("우클릭 메뉴 항목 고르기 창: 저장 안 하고 닫음 (바꾼 것 %d번은 버림)", st["changes"])
     bb.accepted.connect(save)
     bb.rejected.connect(dlg.reject)
@@ -2012,6 +2195,13 @@ def slow_stack_notice(s, secs=None):
         k = nt["cand"].lower()
         if k in _SLOW_DLL_SHOWN:
             return False
+        try:   # 0.9.172 빌드 1 (12/7 사용자 '목록에 sysfer.dll 이 없다'): 백신처럼 모든 프로그램에 끼는 DLL 은 끌 수 없음 → 기록만
+            menu_dlls = menublock.menu_dll_names()
+        except Exception:
+            menu_dlls = frozenset()
+        if k not in menu_dlls:
+            log.info("느린 순간: 범인 후보 %s 는 우클릭 메뉴 항목이 아님(끌 수 없음) → 알림 안 함 (%d%%, %s)", nt["cand"], nt.get("pct", 0), s.get("label"))
+            return False
         _SLOW_DLL_SHOWN.add(k)
         total = secs if secs is not None else s["secs"]   # 메뉴가 떠 있던 시간은 뺀 초
         txt = nt.get("text") or nt["cand"]
@@ -2020,7 +2210,7 @@ def slow_stack_notice(s, secs=None):
         def ui():
             for w in QtWidgets.QApplication.topLevelWidgets():
                 if isinstance(w, Main) and w.isVisible():
-                    w.show_notice("⚠ " + T("우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 항목(다른 프로그램): {1}").format(total, txt), sticky=True)
+                    w.show_notice("⚠ " + T("우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 항목(다른 프로그램): {1}").format(total, txt), sticky=False, ms=5000)   # 0.9.172 빌드 1: 저절로 사라짐
                     break
         MAIN_CALL.call.emit(ui)
         return True
@@ -7189,7 +7379,7 @@ class Page(QtWidgets.QWidget):
             extras.append((T("경로 복사 형식"), [(f"{nm}   {txt.splitlines()[0][:60]}", (lambda txt=txt: copy_text(txt)))
                                                 for nm, txt in fileutil.path_formats(paths)]))   # 0.9.116 #18
             if len(paths) == 1 and archives.is_archive_file(paths[0]) and os.path.isfile(paths[0]):   # 빌드 20
-                extras.append((T("🗜 압축 파일 안 보기 (4Dir)"), lambda p=paths[0]: self.navigate(archives.make(p))))
+                extras.append((T("압축 파일 보기"), lambda p=paths[0]: self.navigate(archives.make(p))))
             if len(paths) == 1 and dirs:
                 extras.append((T("터미널에서 열기"), lambda: shellops.open_terminal(dirs[0])))
             if len(paths) == 1 and not (devices.is_dev(paths[0]) or archives.is_arc(paths[0])) and os.path.exists(paths[0]):   # 0.9.128
@@ -7202,7 +7392,7 @@ class Page(QtWidgets.QWidget):
         if paths:
             # 0.9.109 빌드 6 (사용자 11/6): ★ 즐겨찾기 둘은 맨 위로 모으고, 나머지는 많이 쓰는 순
             order = [T("대상 위치 열기"), T("새 탭에서 열기"), T("다른 칸으로 복사"), T("다른 칸으로 이동"), T("경로로 복사"), T("경로 복사 형식"),
-                     T("압축"), T("WebP 변환"), T("터미널에서 열기"), T("윈도우 탐색기에서 열기"), T("🗜 압축 파일 안 보기 (4Dir)"), T("색 라벨"), T("별점"), T("태그"),
+                     T("압축"), T("WebP 변환"), T("터미널에서 열기"), T("윈도우 탐색기에서 열기"), T("압축 파일 보기"), T("색 라벨"), T("별점"), T("태그"),
                      T("가상 그룹에 넣기"), T("4Dir 도구"), T("윈도우 즐겨찾기에 고정"), T("시작 화면에 고정")]
 
             def rank(e):
@@ -7312,7 +7502,7 @@ class Page(QtWidgets.QWidget):
         h0 = menublock.thread_hits()
         n_ex = len(calls) - (1 if newfolder else 0)   # extras 콜백 수 = tail 첫 번호
         # 맨 아래(속성 밑): 늘 '우클릭 메뉴 항목 고르기…'(12/6 사용자) + 끈 항목이 막혔으면 '윈도우 메뉴 전체 보기'
-        tail = (T("우클릭 메뉴 항목 고르기…"),) + ((T("윈도우 메뉴 전체 보기"),) if blk else ())
+        tail = (T("우클릭 메뉴 항목 고르기…"),) + ((T("끈 항목까지 모두 보기"),) if (blk or (not unblock and menublock.text_off())) else ())   # 0.9.172 빌드 1
         try:
             try:
                 r = shellops.ShellMenu.show(self.hwnd(), folder, items, x, y, extras=spec, ready=_ready, tail=tail,
@@ -7391,6 +7581,7 @@ class Page(QtWidgets.QWidget):
     def _ctx_menu_async(self, gp, x, y, extras, spec, calls, newfolder, folder, items, paths, names, before, shift):
         """0.9.171 빌드 1 기다리지 않는 우클릭 (12/6 중국 사용자 0.9.170: D:\\下载 png 우클릭, 평소 0.2~0.3초 · 50분 쉰 뒤 한 번 7.8초 멈춤).
         윈도우 메뉴는 메뉴 전용 스레드(menuhost)가 만들고, 화면은 최대 0.5초만 기다림 → 넘으면 4Dir 메뉴(_quick_menu)를 먼저.
+        0.9.172 빌드 4 (12/7 사용자 '한번에 뜨는걸로'): 기다림 menuhost.WAIT_MS 5초 — 보통 1~2초 늦어도 완성된 윈도우 메뉴 한 번.
         Shift = 기다림 없이 윈도우 메뉴(준비되면 뜸). 폴더 상태(menuwarm)가 느린 곳·메뉴 스레드가 바쁠 때 = 바로 4Dir 메뉴.
         반환 False = 메뉴 스레드를 못 띄움 → 부른 쪽이 예전 방식으로"""
         if not menuhost.start(MAIN_CALL.call.emit):
@@ -7412,15 +7603,16 @@ class Page(QtWidgets.QWidget):
             log.info("우클릭 #%d %s · 메뉴 스레드 %s", job.id, job.info["route"], f"바쁨({b[0]} {b[1]:.1f}초째)" if b else "한가")
             return True
         route = None
-        if b:
+        if b and b[0] not in ("build", "대기", "keep"):   # 0.9.172 빌드 11: 켤 때 도우미 미리 붙잡기(keep)도 기다림 · 0.9.172 빌드 10: 앞 메뉴를 만드는 중이면 바로 4Dir 메뉴 대신 기준 시간까지 기다림 (12/7 로그 #3·#4: 0.1~0.4초면 됐는데 4Dir 메뉴)
             route = f"메뉴 스레드 바쁨({b[0]} {b[1]:.1f}초째) → 4Dir 메뉴 먼저"
         elif self.path != THIS_PC and menuwarm.need_quick(self.path):
             route = f"폴더 상태 {menuwarm.state(self.path)} → 4Dir 메뉴 먼저"
         menuhost.submit(job)
+        wait_ms = QUICK_FIRST_MS if SETTINGS["ctx_quick_menu"] else menuhost.WAIT_MS   # 0.9.172 빌드 6: 기본 0.5초 (끄면 5초까지 기다렸다 한 번에)
         if route is None:
             QtWidgets.QApplication.setOverrideCursor(Qt.WaitCursor)
             try:
-                job.built.wait(menuhost.WAIT_MS / 1000)
+                job.built.wait(wait_ms / 1000)
             finally:
                 QtWidgets.QApplication.restoreOverrideCursor()
             job.info["wait"] = (time.perf_counter() - job.t_submit) * 1000
@@ -7433,7 +7625,7 @@ class Page(QtWidgets.QWidget):
                 log.info("우클릭 #%d 셸메뉴 실패 → 기본 메뉴", job.id)
                 self._fallback_menu(gp, names)
                 return True
-            route = f"{menuhost.WAIT_MS}ms 넘음 → 4Dir 메뉴 먼저"
+            route = f"{wait_ms}ms 넘음 → 4Dir 메뉴 먼저"
         job.info["route"] = route
         log.info("우클릭 #%d %s (기다림 %.0fms): %s", job.id, route, job.info["wait"], self.path)
         full = self._quick_menu(gp, extras, newfolder, paths,
@@ -7472,8 +7664,8 @@ class Page(QtWidgets.QWidget):
         k = len(base) - (1 if job.newfolder else 0)
         labels = [T("우클릭 메뉴 항목 고르기…")]
         cbs = [lambda: self._open_ctx_ext_from_menu()]
-        if not job.unblocked and menublock.off_list():
-            labels.append(T("윈도우 메뉴 전체 보기"))
+        if not job.unblocked and ctx_menu_any_off():   # 0.9.172 빌드 1: 글자로 숨긴 것도 · 이름 '끈 항목까지 모두 보기'
+            labels.append(T("끈 항목까지 모두 보기"))
             cbs.append(lambda j=job: self._menu_rebuild_unblocked(j, "메뉴 맨 아래 전체 보기(끈 항목까지)"))
         job.tail = tuple(labels)
         job.info["calls"] = base[:k] + cbs + base[k:]
@@ -7686,6 +7878,9 @@ class Page(QtWidgets.QWidget):
             if d.get("off"):
                 a.setEnabled(False)
             a.triggered.connect(lambda _=False, cb=cb: chosen.append(cb))
+        head = m.addAction(T("4Dir 메뉴 (윈도우 메뉴가 늦어 먼저 뜸)"))   # 0.9.172 빌드 1 (12/7 사용자 '이게 4Dir 메뉴냐')
+        head.setEnabled(False)
+        m.addSeparator()
         for label, cb in extras:
             add(m, label, cb)
         m.addSeparator()
@@ -7702,7 +7897,8 @@ class Page(QtWidgets.QWidget):
             add(m, mlabel(T("속성"), "properties", "R"), self.show_properties)
         m.addSeparator()
         add(m, T("우클릭 메뉴 항목 고르기…"), self._open_ctx_ext_from_menu)   # 12/6 사용자: 속성 밑
-        full = m.addAction(T("윈도우 메뉴 전체 보기"))
+        full = m.addAction(T("윈도우 메뉴 보기 (다른 프로그램 항목 포함)"))   # 0.9.172 빌드 1: 예전 이름 '윈도우 메뉴 전체 보기'
+        full.setIcon(QtWidgets.QApplication.style().standardIcon(QtWidgets.QStyle.SP_ArrowForward))
         set_menu_tips(m)   # 리뷰: 항목을 다 넣은 뒤 (부르는 순간 있는 항목에만 설명이 붙음, 하위 메뉴까지)
         full.setProperty("qe_tip", tip or T("이 폴더는 윈도우 우클릭 메뉴가 오래 걸려 4Dir 메뉴를 먼저 보여 줍니다. Shift 를 누른 채 우클릭하면 바로 윈도우 메뉴가 뜹니다."))
         full.triggered.connect(lambda: chosen.append("full"))
@@ -12227,7 +12423,7 @@ class SettingsDialog(QtWidgets.QDialog):
         c = self._card(lay, T("우클릭 메뉴"))   # 0.9.171 빌드 1 기다리지 않는 우클릭 — 되돌리기 스위치
         g3 = QtWidgets.QButtonGroup(self)
         self.ctx_wait_radio = {}
-        for val, lbl in ((False, T("기다리지 않음 — 윈도우 메뉴가 늦으면 4Dir 메뉴를 먼저 띄움 (기본)")),
+        for val, lbl in ((False, T("윈도우 메뉴를 기다렸다 한 번에 띄움 (기본) — 5초 넘게 멈추면 4Dir 메뉴")),
                          (True, T("예전처럼 윈도우 메뉴가 다 뜰 때까지 기다림"))):
             r = QtWidgets.QRadioButton(lbl)
             r.setChecked(bool(SETTINGS["ctx_menu_wait"]) == val)
@@ -12235,6 +12431,19 @@ class SettingsDialog(QtWidgets.QDialog):
             g3.addButton(r)
             c.addWidget(r)
             self.ctx_wait_radio[val] = r
+        # 0.9.172 빌드 5 (12/7 사용자 '이전버전처럼 4dir 만 먼저 넣는 옵션을 넣고 옵션을 꺼라 쓰고 싶은 사람만 키게')
+        qf = self._set(c, "ctx_quick_menu", T("윈도우 메뉴가 늦으면(1초 넘음) 4Dir 메뉴를 먼저 띄움"),
+                       T("쉬었다 우클릭할 때 1~3초 걸리는 PC 에서 바로 메뉴를 보고 싶을 때 켜세요. 윈도우 메뉴는 4Dir 메뉴 맨 아래 '윈도우 메뉴 보기' 로 엽니다."))
+        c.removeWidget(qf)
+        c.insertWidget(c.indexOf(self.ctx_wait_radio[False]) + 1, qf)   # 첫 선택지(기본) 바로 밑 — 그 선택지의 하위 옵션
+        qf.setStyleSheet("QCheckBox { margin-left: 18px; }")
+        qf.setEnabled(not SETTINGS["ctx_menu_wait"])
+        self.ctx_wait_radio[False].toggled.connect(qf.setEnabled)
+        kh = self._set(c, "ctx_keep_helpers", T("우클릭 메뉴 도우미 붙잡아 두기 (메모리 약 100MB 더 씀)"),   # 0.9.172 빌드 10
+                  T("사진·그림판·PowerToys·VS Code 같은 우클릭 항목은 도우미 프로그램이 따로 뜨고, 잠깐 안 쓰면 꺼집니다.") + "\n"
+                  + T("켜 두면 4Dir 가 도우미를 붙잡아 두어, 쉬었다 우클릭해도 메뉴가 빨리 뜹니다 (예: 4.5초 → 0.8초)."))
+        kh.setEnabled(not SETTINGS["ctx_menu_wait"])   # 예전 방식은 메뉴 스레드를 안 써서 붙잡기 없음
+        self.ctx_wait_radio[False].toggled.connect(kh.setEnabled)
         row = QtWidgets.QHBoxLayout()   # 0.9.171 빌드 2 우클릭 메뉴 항목 끄기 (4Dir 안에서만)
         self.ctx_ext_btn = QtWidgets.QPushButton(T("우클릭 메뉴 항목 고르기…"))
         self.ctx_ext_btn.setToolTip(T("우클릭 메뉴에 붙은 다른 프로그램 항목을 4Dir 에서만 끕니다 (윈도우 탐색기는 그대로)"))
@@ -17609,6 +17818,12 @@ eports.
         if key == "hide_single_tab":
             for p in self.all_panes():
                 p.update_tabrow()
+        elif key == "ctx_keep_helpers":   # 0.9.172 빌드 10
+            menukeep.ENABLED[0] = bool(SETTINGS["ctx_keep_helpers"])
+            if not SETTINGS["ctx_keep_helpers"] and menuhost.alive():
+                menuhost.run(lambda _h: menukeep.release_all("설정 끔"), "도우미 놓기")
+            elif SETTINGS["ctx_keep_helpers"]:   # 0.9.172 빌드 11: 다시 켜면 저장된 목록으로 바로 미리 붙잡기
+                menu_keep_start("설정 켬")
         elif key == "dim_inactive":   # 0.9.166 빌드 4 이슈 #26
             self.set_theme_mode(SETTINGS["theme_mode"])
         elif key == "list_full_names":   # 0.9.166 빌드 4 토론 #29: 목록 보기 칸 폭 다시 계산
@@ -18398,6 +18613,7 @@ def main():
         w.activateWindow()
     if os.path.exists(os.path.join(DATA_DIR, memo.FILE)):   # 빌드 13: 메모 알림은 메모 창을 안 열어도 울림
         QtCore.QTimer.singleShot(3000, memo_store)
+    QtCore.QTimer.singleShot(3000, lambda: menu_keep_start("켤 때"))   # 0.9.172 빌드 11: 우클릭 도우미 미리 붙잡기 (시작을 늦추지 않게 3초 뒤, 메뉴 스레드에서)
     QtCore.QTimer.singleShot(10000, lambda: WINDOWS and start_update_check(WINDOWS[0]))   # 새 버전 확인 (하루 한 번, 뒤에서)
     QtCore.QTimer.singleShot(15000, lambda: WINDOWS and WINDOWS[0].winidx_check_once())   # 0.9.150 빌드 6: 체크한 드라이브가 윈도우 색인에 없으면 한 번 알림 (내용 검색)
     first_run = not SETTINGS["guide_shown"]

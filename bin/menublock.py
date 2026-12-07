@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""menublock v2 (0.9.171 빌드 2 리뷰: 빈 공장은 CLSID 마다 하나 두고 안 지움 · CLSID 글자 먼저 확인 · 등록 실패면 다음에 다시 ·
+"""menublock v4 (0.9.172 빌드 2, 12/7 사용자 '왜 여기는 아이콘이 없냐': 글자 줄 아이콘 = 메뉴 항목 그림 픽셀)
+menublock v3 (0.9.172 빌드 1, 12/7 사용자: 등록된 명령(정적 동사·윈도우 11 명령)도 글자로 숨기기 · 윈도우 기본 = 윈도우 폴더 안 · 메뉴 확장 DLL 이름 목록)
+menublock v2 (0.9.171 빌드 2 리뷰: 빈 공장은 CLSID 마다 하나 두고 안 지움 · CLSID 글자 먼저 확인 · 등록 실패면 다음에 다시 ·
 목록은 흔한 파일 형식 자리(확장자·ProgID·SystemFileAssociations)와 재 본 CLSID 까지 · 네트워크 경로 DLL 은 파일 정보 안 읽음 · 막힘 횟수 이름별)
 menublock v1 (0.9.171 빌드 2, 12/6 사용자 '메뉴에서 빼면 호출을 안 해야 되는 거 아닌가… 4dir에서만 일단 구현해봐. 속도 체크 해보고.')
 우클릭 메뉴 항목 끄기 (4Dir 안에서만). 시험 _dev\\qe352_ext_block_spike.py 의 '방법 D':
@@ -20,7 +22,7 @@ import os
 import threading
 import winreg
 
-VERSION = "menublock v2"
+VERSION = "menublock v4"
 log = logging.getLogger("QE.block")
 
 KEYS = ["*", "AllFilesystemObjects", "Directory", "Directory\\Background", "Folder", "Drive"]
@@ -157,7 +159,9 @@ def off_list():
 
 def apply_on_this_thread():
     """지금 스레드(STA)에 막기 등록. 반환: 막은 이름 목록 (지금 이 스레드에 걸려 있는 것).
-    v2: 하나라도 등록 실패면 세대를 기록하지 않음 → 다음 apply 때 다시 해 봄"""
+    v2: 하나라도 등록 실패면 세대를 기록하지 않음 → 다음 apply 때 다시 해 봄
+    v3: 글자로 숨기기도 이 스레드에서 켬 (revoke 때 끔)"""
+    _tls.hide_text = True
     st = getattr(_tls, "st", None)
     if st is None:
         st = _tls.st = {"gen": -1, "cookies": []}
@@ -197,7 +201,8 @@ def _revoke(st):
 
 
 def revoke_on_this_thread():
-    """지금 스레드의 막기 해제 (다음 apply 때 다시 등록). 반환: 해제한 수"""
+    """지금 스레드의 막기 해제 (다음 apply 때 다시 등록). 반환: 해제한 수. v3: 글자로 숨기기도 끔"""
+    _tls.hide_text = False
     st = getattr(_tls, "st", None)
     if st is None or not st["cookies"]:
         if st is not None:
@@ -227,6 +232,85 @@ def hits_since(snap):
         if d > 0:
             out[names.get(c, c)] = d
     return out
+
+
+# ---------------------------------------------------------------- v3 글자로 숨기기 (등록된 명령 · 윈도우 11 명령 등 확장 목록에 없는 것)
+_text_off = set()     # 숨길 메뉴 글자 (shellops._menu_plain 모양: 단축 글자·& 빼고 소문자)
+_seen = {}            # 우클릭 메뉴 맨 윗단에 나온 글자 → 보인 글자 그대로 (설정 창 목록용)
+_seen_icon = {}       # v4: 글자 → (폭, 높이, BGRA 바이트) — 메뉴 항목에 붙은 그림 (없으면 안 넣음)
+SEEN_MAX = 300
+
+
+def set_text_off(texts):
+    """설정 ctx_text_off (글자 목록)"""
+    d = {str(t).strip().lower() for t in (texts or ()) if str(t).strip()}
+    with _lock:
+        if d != _text_off:
+            _text_off.clear()
+            _text_off.update(d)
+            log.info("우클릭 메뉴 글자로 숨기기 %d개: %s", len(d), ", ".join(sorted(d)) or "없음")
+
+
+def text_off():
+    with _lock:
+        return set(_text_off)
+
+
+def hiding_texts():
+    """지금 스레드에서 글자로 숨기기를 할지 (apply 뒤 · revoke 전, '전체 보기' 면 안 함)"""
+    return bool(getattr(_tls, "hide_text", False)) and bool(_text_off)
+
+
+def note_seen(items):
+    """items = [(비교 글자, 보인 글자)] 또는 [(비교 글자, 보인 글자, 아이콘)] — 메뉴를 만들 때마다 (아무 스레드)"""
+    with _lock:
+        for it in items:
+            k, shown = it[0], it[1]
+            if k and k not in _seen:
+                if len(_seen) >= SEEN_MAX:
+                    old = next(iter(_seen))
+                    _seen.pop(old)
+                    _seen_icon.pop(old, None)
+                _seen[k] = shown
+            if k and len(it) > 2 and it[2] and k not in _seen_icon:
+                _seen_icon[k] = it[2]
+
+
+def has_icon(k):
+    with _lock:
+        return k in _seen_icon
+
+
+def seen_icons():
+    with _lock:
+        return dict(_seen_icon)
+
+
+def seen_texts():
+    with _lock:
+        return dict(_seen)
+
+
+_dll_cache = {"t": 0.0, "names": frozenset()}
+
+
+def menu_dll_names(max_age=600):
+    """우클릭 메뉴 확장 DLL 파일 이름(소문자) 모음 — 느린 순간 알림이 '끌 수 있는 항목' 일 때만 뜨게 (10분 저장)"""
+    import time as _t
+    if _t.time() - _dll_cache["t"] < max_age and _dll_cache["names"]:
+        return _dll_cache["names"]
+    out = set()
+    R = winreg.HKEY_CLASSES_ROOT
+    for key in class_keys():
+        for hname in _subkeys(R, key + "\\shellex\\ContextMenuHandlers"):
+            v = _reg_default(R, f"{key}\\shellex\\ContextMenuHandlers\\{hname}") or ""
+            c = norm(v if str(v).startswith("{") else hname)
+            if c.startswith("{") and len(c) == 38:
+                p, _t2 = _dll(c)
+                if p:
+                    out.add(os.path.basename(p).lower())
+    _dll_cache.update(t=_t.time(), names=frozenset(out))
+    return _dll_cache["names"]
 
 
 # ---------------------------------------------------------------- 목록 (설정 창)
@@ -287,10 +371,12 @@ def _local(path):
 
 
 def is_windows(path, company):
-    """윈도우 기본 항목인가 (회사가 Microsoft · 회사 정보가 없으면 윈도우 폴더 안) — 끌 때 한 번 묻기"""
+    """윈도우 기본 항목인가 — 끌 때 한 번 묻기.
+    v3 (12/7 사용자 'PowerToys 가 윈도우 기본?'): 윈도우 폴더 안 + 회사가 Microsoft(또는 정보 없음).
+    Program Files 의 Microsoft 프로그램(PowerToys 등)은 다른 프로그램, 윈도우 폴더 안이라도 회사가 다르면(NVIDIA) 다른 프로그램"""
     c = (company or "").strip().lower()
-    if c:
-        return c.startswith("microsoft")   # 윈도우 폴더에 있어도 회사가 다르면 (예: NVIDIA) 다른 프로그램
+    if c and not c.startswith("microsoft"):
+        return False
     return os.path.normcase(path or "").startswith(_WINDIR)
 
 

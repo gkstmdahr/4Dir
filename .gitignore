@@ -5,6 +5,7 @@ bin/log/
 bin/sessions/
 bin/workspaces/
 bin/index/
+bin/ctx_icons/
 bin/restore_backup/
 bin/_restore_pending/
 reports/

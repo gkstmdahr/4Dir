@@ -131,8 +131,12 @@ class Settings:
                      "memo_side": "right",        # 메모 창 위치 left / right
                      "memo_w": 280,
                      "memo_geo": "",
+                     "ctx_keep_helpers": True,    # 0.9.172 빌드 10 (12/7 사용자 '붙잡아 두기를 옵션으로 넣고 기본체크'): 우클릭 메뉴 도우미(dllhost) 붙잡아 두기 — menukeep
+                     "ctx_quick_menu": True,      # 0.9.172 빌드 6 (12/7 사용자 '4dir 만이라도 바로 뜨게 해'): 기본 켬 · 이름 바꿈(빌드 5 의 ctx_quick_first=False 가 저장된 설정을 따르지 않게)     # 0.9.172 빌드 5 (12/7 사용자 '옵션 넣고 꺼라 쓰고 싶은 사람만'): True = 윈도우 메뉴가 0.5초 넘으면 4Dir 메뉴 먼저 (0.9.171 방식)
                      "ctx_menu_wait": False,       # 0.9.171 빌드 1 우클릭: False = 기다리지 않음(윈도우 메뉴가 0.5초 넘으면 4Dir 메뉴 먼저) · True = 예전처럼 다 뜰 때까지 기다림
                      "ctx_ext_off": {},            # 0.9.171 빌드 2 오른쪽 메뉴 항목 끄기 (4Dir 안에서만): {확장 CLSID: 이름}
+                     "ctx_text_off": [],           # 0.9.172 빌드 1 우클릭 메뉴 글자로 숨기기 (등록된 명령 등, 4Dir 안에서만): [비교 글자]
+                     "ctx_text_seen": {},          # 0.9.172 빌드 1 우클릭 메뉴에 보였던 글자 {비교 글자: 보인 글자} (설정 창 목록용)
                      "stack_sample": True,         # 0.9.171 빌드 1 느린 순간 기록(0.5초 넘게 걸린 일의 네이티브 스택 표본) — 설정 파일에서만 끔. 환경 변수 QE_NO_STACK_SAMPLE=1 도 끔
                      "same_folder_current": False,  # 0.9.124 받은 의견: '다른 칸에 같은 폴더'를 새 탭 대신 다른 칸 지금 탭에서 (기본 새 탭)
                      "side_click_expand": True,

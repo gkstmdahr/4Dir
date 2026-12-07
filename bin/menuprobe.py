@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""menuprobe v7 (리뷰: LAST_INFO[CLSID] = 종류·이름·자리 — 목록 자리에 없던 확장도 고르기 창에) · v6 (0.9.171 빌드 2: 확장마다 마지막으로 잰 시간 LAST[CLSID] = ms — 설정 ▸ 오른쪽 메뉴 항목 고르기 '측정 시간' 칸) · v5 (0.9.171 빌드 1 리뷰: 재기 표본 단계 이름 '재기' — 알림 가능 단계) · v4 (0.9.171 빌드 1 느린 순간 기록: 확장 하나·메뉴 전체 재기가 0.5초 넘으면 이 프로세스 안에서 네이티브 스택 표본 → JSON "stack") · v3 (리뷰: 메뉴 전체 재기를 확장별 재기 뒤로 — 확장별 시간이 처음 값이 되게 · 다시 재기 실패면 두 오류 다) · v2 (0.9.170: 윈도우 메뉴 전체 시간(따로 프로세스, 처음·두 번째) + 초기화 안 되는 확장(OneDrive 등)은 명령 처리기로 다시 잼) · v1 (0.9.169, 12/5 중국 사용자 '우클릭하면 오래 멈춤' — 셸 확장 항목채우기 7.9초)
+"""menuprobe v10 (0.9.172 빌드 9, 12/7 사용자 '윈도우 전체 메뉴 눌러야 보임': 메뉴 전체 두 번 재기는 3초 넘은 우클릭(whole=True)일 때만 — 0.1초마다 돌면 다음 우클릭이 4초) · v9 (0.9.172 빌드 8: SLOW_MS 3초 → 0.1초 — 지금 재기 단추 대신) · v8 (0.9.172 빌드 7, 12/7 사용자 '시간 안나오는데': 잰 시간을 파일(STORE)에 남겨 다시 켜도 보이게 · start(force=True) = 항목 고르기 창 '지금 재기') · v7 (리뷰: LAST_INFO[CLSID] = 종류·이름·자리 — 목록 자리에 없던 확장도 고르기 창에) · v6 (0.9.171 빌드 2: 확장마다 마지막으로 잰 시간 LAST[CLSID] = ms — 설정 ▸ 오른쪽 메뉴 항목 고르기 '측정 시간' 칸) · v5 (0.9.171 빌드 1 리뷰: 재기 표본 단계 이름 '재기' — 알림 가능 단계) · v4 (0.9.171 빌드 1 느린 순간 기록: 확장 하나·메뉴 전체 재기가 0.5초 넘으면 이 프로세스 안에서 네이티브 스택 표본 → JSON "stack") · v3 (리뷰: 메뉴 전체 재기를 확장별 재기 뒤로 — 확장별 시간이 처음 값이 되게 · 다시 재기 실패면 두 오류 다) · v2 (0.9.170: 윈도우 메뉴 전체 시간(따로 프로세스, 처음·두 번째) + 초기화 안 되는 확장(OneDrive 등)은 명령 처리기로 다시 잼) · v1 (0.9.169, 12/5 중국 사용자 '우클릭하면 오래 멈춤' — 셸 확장 항목채우기 7.9초)
 우클릭 메뉴가 느렸을 때, 그 항목에 붙는 윈도우 셸 확장(우클릭 처리기·명령 처리기)을 하나씩 따로 불러 시간을 잰다.
 4Dir 본체가 아니라 별도 작업 프로세스에서 실행(확장이 멈추거나 죽어도 본체는 안전, 끝나면 확장 DLL 도 같이 내려감).
 
@@ -14,31 +14,69 @@ import threading
 import time
 
 log = logging.getLogger("QE.probe")
-SLOW_MS = 3000          # 우클릭 항목채우기가 이보다 오래 걸리면 잰다
+SLOW_MS = 100           # 우클릭 항목채우기가 이보다 오래 걸리면 잰다 (v9 0.9.172 빌드 8, 12/7 사용자 '0.1초 넘어가는건 다 체크하면 유저가 알아서 끄것지' — 예전 3000)
 _done_keys = set()      # 한 번 켠 동안 같은 종류(확장자 · 폴더)는 한 번만
 _lock = threading.Lock()
 LAST = {}               # v6: CLSID(대문자 중괄호) → 마지막으로 잰 ms (한 번 켠 동안)
 LAST_INFO = {}          # v7: CLSID → {"kind", "name", "where"}
+STORE = None            # v8: 잰 시간 파일 (본체가 DATA_DIR/4Dir_menutimes.json 로 정함) — 다시 켜도 고르기 창에 시간
+_running = threading.Event()   # v8: 재는 중
+
+
+def load(path):
+    """v8: 지난번 잰 시간 읽기 (본체 시작 때)"""
+    global STORE
+    STORE = path
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        for c, v in (d.get("ms") or {}).items():
+            LAST.setdefault(c, float(v))
+        for c, v in (d.get("info") or {}).items():
+            LAST_INFO.setdefault(c, v)
+        log.info("셸 확장 잰 시간 읽음 %d개 (%s)", len(LAST), path)
+    except FileNotFoundError:
+        log.info("셸 확장 잰 시간 파일 없음 (아직 잰 적 없음): %s", path)
+    except Exception:
+        log.exception("셸 확장 잰 시간 읽기 실패: %s", path)
+
+
+def _save():
+    if not STORE:
+        return
+    try:
+        tmp = STORE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"ms": LAST, "info": LAST_INFO, "when": time.strftime("%Y-%m-%d %H:%M:%S")}, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, STORE)
+        log.info("셸 확장 잰 시간 저장 %d개", len(LAST))
+    except Exception:
+        log.exception("셸 확장 잰 시간 저장 실패: %s", STORE)
+
+
+def running():
+    return _running.is_set()
 
 
 def kind_key(path):
     return "<폴더>" if os.path.isdir(path) else (os.path.splitext(path)[1].lower() or "<확장자 없음>")
 
 
-def start(path, on_done=None):
-    """느렸던 우클릭 대상 path 로 재기 시작. 이미 잰 종류면 아무것도 안 함. 반환: 시작했는지"""
+def start(path, on_done=None, force=False, whole=False):
+    """느렸던 우클릭 대상 path 로 재기 시작. 이미 잰 종류면 아무것도 안 함(force=True 면 다시 잼 — v8 '지금 재기'). 반환: 시작했는지"""
     key = kind_key(path)
     with _lock:
-        if key in _done_keys:
+        if _running.is_set() or (key in _done_keys and not force):
             return False
         _done_keys.add(key)
-    threading.Thread(target=_run_worker, args=(path, key, on_done), daemon=True, name="menu-probe").start()
+        _running.set()
+    threading.Thread(target=_run_worker, args=(path, key, on_done, whole), daemon=True, name="menu-probe").start()
     return True
 
 
-def _run_worker(path, key, on_done):
+def _run_worker(path, key, on_done, whole=False):
     import subprocess
-    cmd = [sys.executable, "-B", "-X", "utf8", os.path.abspath(__file__), "--probe", path]
+    cmd = [sys.executable, "-B", "-X", "utf8", os.path.abspath(__file__), "--probe", path] + (["--whole"] if whole else [])   # v10
     env = dict(os.environ)
     try:   # v4: 재기 프로세스의 원본 표본도 같은 slow_stacks.log 로
         import stacksample
@@ -46,7 +84,7 @@ def _run_worker(path, key, on_done):
             env["QE_STACK_LOG_DIR"] = stacksample._cfg["log_dir"]
     except Exception:
         pass
-    log.info("셸 확장 재기 시작 (%s): %s", key, path)
+    log.info("셸 확장 재기 시작 (%s)%s: %s", key, " + 메뉴 전체" if whole else "", path)
     t0 = time.time()
     res = []
     p = None
@@ -88,6 +126,8 @@ def _run_worker(path, key, on_done):
     res.sort(key=lambda d: -d.get("ms", 0))
     top = ", ".join(f"{d.get('name')} {d.get('ms', 0):.0f}ms" for d in res[:3])
     log.info("셸 확장 재기 끝 (%s) %d개 %.1f초 · 느린 순: %s", key, len(res), time.time() - t0, top or "없음")
+    _save()   # v8
+    _running.clear()
     if on_done:
         try:
             on_done(res)
@@ -290,7 +330,7 @@ def probe(path):
         print(json.dumps({"kind": kind, "name": hname if not title else f"{hname} ({title})", "clsid": clsid,
                           "dll": dll, "where": key, "ms": round(ms, 1), "err": err, "stack": _stack_end(sw)}, ensure_ascii=False), flush=True)
     # v2·v3(확장별 재기 뒤): 윈도우가 실제로 만드는 메뉴 전체 (스토어 앱 항목·윈도우 기본 클라우드 항목까지) — 이 프로세스에선 처음이라 '처음' 값이 중요
-    for nth in ("처음", "두 번째"):
+    for nth in (("처음", "두 번째") if "--whole" in sys.argv else ()):   # v10: 3초 넘은 우클릭만
         err, cnt = "", 0
         sw = ss.watch_here(f"재기 메뉴 전체 {nth}", stage="재기") if ss else None
         t0 = time.perf_counter()

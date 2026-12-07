@@ -25,8 +25,8 @@ OUT = os.path.join(ROOT, "_public")
 LOGF = os.path.join(HERE, "make_public_log.txt")
 sys.path.insert(0, HERE)
 
-BIN_SKIP_DIRS = {"__pycache__", "log", "sessions", "workspaces", "index", "restore_backup", "_restore_pending", "lang_user"}   # lang_user = 사용자 번역(0.9.152)
-BIN_SKIP_FILES = re.compile(r"(4Dir_(state|favorites|settings|labels|memos|tags|ratings|frecent|viewmem).*|.*\.running|.*\.tmp|.*백업.*|gdrive_client.json)$", re.I)
+BIN_SKIP_DIRS = {"__pycache__", "log", "sessions", "workspaces", "index", "restore_backup", "_restore_pending", "lang_user", "ctx_icons"}   # lang_user = 사용자 번역(0.9.152)
+BIN_SKIP_FILES = re.compile(r"(4Dir_(state|favorites|settings|labels|memos|tags|ratings|frecent|viewmem|menutimes|menuhelpers).*|.*\.running|.*\.tmp|.*백업.*|gdrive_client.json)$", re.I)
 # 0.9.115: gdrive_client.json(구글 연결 정보)은 공개 소스에서 뺌 — 깃허브 비밀 검사가 막음. 내려받는 zip 에는 들어감
 BUILD_FILES = ["make_release.py", "make_release.bat", "make_guide.py", "make_shots.py", "make_site.py", "site_text.py", "changelog.py",
                "make_public.py", "make_launcher.py", "usage_text.py", "make_winget.py"]   # 1.0.7: make_winget.py   # 1.0.6: usage_text.py(언어별 사용법, make_release 1.8.0 이 가져옴)
@@ -78,6 +78,7 @@ bin/log/
 bin/sessions/
 bin/workspaces/
 bin/index/
+bin/ctx_icons/
 bin/restore_backup/
 bin/_restore_pending/
 reports/

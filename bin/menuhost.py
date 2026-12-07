@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""menuhost v6 (0.9.171 빌드 2 리뷰: 속성 창·셸 동사 등 메뉴 스레드 일도 막기 등록(run(unblocked=True) 는 해제) · 끝날 때 OleUninitialize 전에 해제 · 막힘 횟수 이름별·이 스레드만 · job.tail(맨 아래 우리 항목))
+"""menuhost v9 (0.9.172 빌드 11: 켤 때 도우미 미리 붙잡기 prehold() — 도우미 하나 = 'keep' 작업 하나, 대기열에 다른 일(우클릭 등)이 있으면 그것 먼저)
+menuhost v8 (0.9.172 빌드 10: 메뉴 만들기 전 도우미 목록 → 메뉴 닫힌 뒤 menukeep 으로 새로 뜬 우클릭 도우미 붙잡기 — 쉬었다 우클릭 4.5초 → 0.8초)
+menuhost v7 (0.9.172 빌드 4, 12/7 사용자 '한번에 뜨는걸로': 기다림 0.5초 → 5초 — 탐색기처럼 모래시계 뒤 완성된 윈도우 메뉴 한 번, 5초 넘게 멈출 때만 4Dir 메뉴 먼저)
+menuhost v6 (0.9.171 빌드 2 리뷰: 속성 창·셸 동사 등 메뉴 스레드 일도 막기 등록(run(unblocked=True) 는 해제) · 끝날 때 OleUninitialize 전에 해제 · 막힘 횟수 이름별·이 스레드만 · job.tail(맨 아래 우리 항목))
 menuhost v5 (0.9.171 빌드 2 오른쪽 메뉴 항목 끄기: 만들기 전에 이 스레드에 menublock 등록 · job.unblocked = 끈 항목까지 (전체 보기) · 만들 때마다 '막은 확장 N개' 로그)
 menuhost v4 (0.9.171 빌드 1 리뷰: 메뉴 항목 기록은 기다리는 쪽을 풀어 준 뒤 · 하위 메뉴 기록 단계 이름 · 알림은 만들기·하위 메뉴 요약만(stacksample notice))
 menuhost v3 (0.9.171 빌드 1 느린 순간 기록: 만들기 0.5초 넘으면 메뉴 항목 한 줄 · 메뉴 스레드 작업마다 0.5초 넘으면 네이티브 스택 표본(stacksample) → job.stacks ·
@@ -33,14 +36,15 @@ import win32con
 import win32gui
 
 import menublock
+import menukeep
 import shellops
 import stacksample
 
-VERSION = "menuhost v6"
+VERSION = "menuhost v9"
 log = logging.getLogger("QE.menuhost")
 _TEST_DELAY_MS = 0          # 시험용: 메뉴 만들기 전에 이만큼 쉼 (느린 셸 확장 흉내)
 _TEST_DELAY_DLL = "kernel32"   # v3: 쉬는 곳 — 'kernel32'(Sleep) 또는 'dwmapi'(DwmFlush 반복 = 윈도우 기본 아닌 DLL 안)
-WAIT_MS = 500               # 부르는 쪽이 윈도우 메뉴를 기다리는 최대 시간 (넘으면 4Dir 메뉴 먼저)
+WAIT_MS = 5000              # 부르는 쪽이 윈도우 메뉴를 기다리는 최대 시간 (넘으면 4Dir 메뉴 먼저). v7: 500→5000 (쉬었다 누를 때 1~2초는 기다려 한 번에)
 WM_APP_WAKE = 0x8000 + 0x41
 WM_APP_END = 0x8000 + 0x42
 WM_APP_QUIT = 0x8000 + 0x43
@@ -142,7 +146,8 @@ def cancel_waiting(why="새 우클릭"):
 
 
 def busy():
-    """None = 한가함. ('build'|'show'|'invoke'|'call'|'cancel'|'대기', 초) = 앞 작업 진행 중. invoke = 메뉴는 닫혔고 고른 명령 실행 중"""
+    """None = 한가함. ('build'|'show'|'invoke'|'call'|'cancel'|'keep'|'대기', 초) = 앞 작업 진행 중. invoke = 메뉴는 닫혔고 고른 명령 실행 중.
+    v9 keep = 켤 때 도우미 미리 붙잡기 하나 (짧음 — 우클릭은 그 뒤 바로)"""
     with _lock:
         cur = _st["cur"]
         if cur is not None:
@@ -209,6 +214,16 @@ def run(fn, what, owner=0, done=None, unblocked=False):
     with _lock:
         _q.append(("call", fn, what, int(owner or 0), done, bool(unblocked)))
     _wake()
+
+
+def prehold():
+    """v9 화면 스레드에서: 저장해 둔 도우미를 메뉴 스레드에서 차례로 미리 붙잡기 (4Dir 켠 뒤 몇 초). 목록 짜기도 메뉴 스레드에서"""
+    with _lock:
+        if any(t[0] == "keep" for t in _q):
+            return False
+        _q.append(("keep", None, "도우미 미리 붙잡기 준비"))
+    _wake()
+    return True
 
 
 def end_menu():
@@ -309,6 +324,10 @@ def _main():
             _q.clear()
         for j in left:
             _finish(j, None, "4Dir 끝남")
+        try:   # v9 리뷰: 붙잡은 도우미는 이 스레드에서, OleUninitialize 전에 놓음
+            menukeep.release_all("4Dir 끝남")
+        except Exception:
+            log.exception("메뉴 스레드 끝 도우미 놓기 실패")
         try:
             try:   # v6: 막기 등록을 먼저 해제 (공장은 menublock 이 계속 들고 있음)
                 n = menublock.revoke_on_this_thread()
@@ -373,7 +392,15 @@ def _drain():
             with _lock:
                 if not _q or _st["quit"]:   # 끝내는 중이면 남은 일은 _main 끝에서 '4Dir 끝남'으로 정리
                     break
-                task = _q.popleft()
+                task = None
+                if _q[0][0] == "keep":   # v9: 미리 붙잡기는 다른 일(우클릭·속성 창 등)이 없을 때만 — 우클릭이 그 뒤에 줄 서지 않게
+                    for i, t_ in enumerate(_q):
+                        if t_[0] != "keep":
+                            task = t_
+                            del _q[i]
+                            break
+                if task is None:
+                    task = _q.popleft()
                 _st["cur"] = (task[0], time.perf_counter())
             _watch_begin(task)
             try:
@@ -385,6 +412,8 @@ def _drain():
                     _finish(task[1], None, task[1].discarded or "취소")
                 elif task[0] == "call":
                     _do_call(*task[1:])
+                elif task[0] == "keep":
+                    _do_keep(task[1])
             except Exception:
                 log.exception("메뉴 스레드 작업 실패 %s", task[0])
                 if task[0] in ("build", "show", "cancel"):
@@ -399,6 +428,21 @@ def _drain():
             _st["cur"] = None
     if _st["quit"] and _st["hwnd"]:
         _quit(_st["hwnd"])
+
+
+def _do_keep(arg):
+    """v9: None = 목록 짜서 도우미마다 'keep' 작업으로 줄 세움 · (GUID, 이름) = 하나 붙잡기 · 'end' = 요약 로그"""
+    if arg is None:
+        todo = menukeep.prehold_plan()
+        with _lock:
+            for g, n in todo:
+                _q.append(("keep", (g, n), "도우미 미리 붙잡기"))
+            _q.append(("keep", "end", "도우미 미리 붙잡기 끝"))
+        log.debug("도우미 미리 붙잡기 %d개 줄 세움", len(todo))
+    elif arg == "end":
+        menukeep.prehold_done()
+    else:
+        menukeep.prehold_one(*arg)
 
 
 def _diag(job):
@@ -443,6 +487,11 @@ def _do_build(job):
         stacksample.set_stage("시험 지연")
         _test_delay(_TEST_DELAY_MS)
     _block_begin(job)
+    try:   # v8
+        keep0 = menukeep.snap()
+    except Exception:
+        log.exception("도우미 목록 실패")
+        keep0 = None
     try:
         m = shellops.ShellMenu(_st["hwnd"], job.folder, job.names, job.extras, job.extended, tuple(job.tail or ()), job.newfolder,
                                after_open=job.after_open)
@@ -453,6 +502,7 @@ def _do_build(job):
         return
     _block_end(job)
     job.menu = m
+    job.keep0 = keep0   # v8: 도우미 붙잡기는 메뉴가 닫힌 뒤(_finish) — 메뉴 띄우기를 늦추지 않게
     job.timing = dict(m.timing)
     cur = _st["cur"]
     el = time.perf_counter() - cur[1] if cur else 0
@@ -575,6 +625,12 @@ def _finish(job, r, discarded=""):
         if job.state == "done":
             return
         job.state = "done"
+    if job.menu is not None and getattr(job, "keep0", None) is not None and win32api.GetCurrentThreadId() == _st["tid"]:
+        try:   # v8: 메뉴가 닫힌 뒤·해제 전 (도우미가 아직 떠 있을 때)
+            menukeep.after_build(job.keep0, f"#{job.id}")
+        except Exception:
+            log.exception("도우미 붙잡기 실패")
+        job.keep0 = None
     if job.menu is not None:
         t = time.perf_counter()
         try:
@@ -616,7 +672,7 @@ def _test_delay(ms):
         ctypes.windll.kernel32.Sleep(int(ms))
 
 
-_LABEL = {"build": "만들기", "show": "띄우기·실행", "cancel": "해제"}
+_LABEL = {"build": "만들기", "show": "띄우기·실행", "cancel": "해제", "keep": "도우미 미리 붙잡기"}
 
 
 def _watch_begin(task):
