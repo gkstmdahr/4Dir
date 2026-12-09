@@ -131,6 +131,14 @@ class Settings:
                      "memo_side": "right",        # 메모 창 위치 left / right
                      "memo_w": 280,
                      "memo_geo": "",
+                     "cap_copy": True,             # 0.9.173 빌드 1 화면 캡처 (12/8 사용자 'ShareX 처럼 우리툴에 통합'): 찍으면 클립보드에도
+                     "cap_edit": True,             # 찍은 뒤 그리기 창(그림 편집) 열기
+                     "cap_cursor": False,          # 마우스 커서 같이 찍기
+                     "cap_sound": False,           # 찍을 때 소리
+                     "cap_prefix": "",             # 파일 이름 앞부분 (빈칸 = 번역된 '캡처')
+                     "cap_keys_off": False,        # 캡처 단축키 잠시 끄기
+                     "cap_to_pane": False,         # 0.9.173 빌드 9: True = 지금 열린 4Dir 폴더에 저장 · False = 윈도우 스크린샷 폴더
+                     "imgedit_last_dir": "",       # 0.9.173 빌드 9: 그리기 창 '다른 이름으로 저장' 이 열릴 폴더 (마지막에 저장한 곳)
                      "ctx_keep_helpers": True,    # 0.9.172 빌드 10 (12/7 사용자 '붙잡아 두기를 옵션으로 넣고 기본체크'): 우클릭 메뉴 도우미(dllhost) 붙잡아 두기 — menukeep
                      "ctx_quick_menu": True,      # 0.9.172 빌드 6 (12/7 사용자 '4dir 만이라도 바로 뜨게 해'): 기본 켬 · 이름 바꿈(빌드 5 의 ctx_quick_first=False 가 저장된 설정을 따르지 않게)     # 0.9.172 빌드 5 (12/7 사용자 '옵션 넣고 꺼라 쓰고 싶은 사람만'): True = 윈도우 메뉴가 0.5초 넘으면 4Dir 메뉴 먼저 (0.9.171 방식)
                      "ctx_menu_wait": False,       # 0.9.171 빌드 1 우클릭: False = 기다리지 않음(윈도우 메뉴가 0.5초 넘으면 4Dir 메뉴 먼저) · True = 예전처럼 다 뜰 때까지 기다림

@@ -25,7 +25,7 @@ from i18n import T
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-IMGEDIT_VER = "1.1.1"   # 1.1.0: 도구·되돌리기 아이콘 직접 그림(글자 뺌), 지금 색 칸 구분, 흑백 다시 누르면 칼라
+IMGEDIT_VER = "1.2.1"   # 1.2.1 (빌드 9): 다른 이름으로 저장 = 마지막에 저장한 폴더에서 열림 · 1.2.0 (4Dir 0.9.173 빌드 5): 포토샵식 자르기 틀(손잡이 8개·밖 어둡게·3등분 선·Enter 자르기) · 1.1.0: 도구·되돌리기 아이콘 직접 그림(글자 뺌), 지금 색 칸 구분, 흑백 다시 누르면 칼라
 log = logging.getLogger("QE.imgedit")
 P = QtCore.QPointF
 R = QtCore.QRectF
@@ -47,6 +47,7 @@ TOOLS = [  # (id, 표시 글자, 설명)
 TOOL_KEYS = {"V": "select", "C": "crop", "P": "pen", "H": "marker", "L": "line", "A": "arrow", "R": "rect",
              "E": "ellipse", "T": "text", "N": "number", "M": "mosaic", "I": "pick"}
 WRITABLE = None
+LAST_DIR = None   # (읽기, 쓰기) — 4Dir 이 설정으로 넣어 줌. 없으면 그림이 있는 폴더
 
 
 def writable_formats():
@@ -444,6 +445,115 @@ class RasterCmd(QtGui.QUndoCommand):
                 self.ed.scene.addItem(it)
 
 
+# ---------------------------------------------------------------- 자르기 틀 (1.2.0, 사용자 12/8 '크롭을 포토샵처럼 자르는 영역 컨트롤러')
+class CropBox(QtWidgets.QGraphicsItem):
+    """포토샵식 자르기 틀: 처음엔 그림 전체 → 모서리·변 손잡이 8개 끌기 / 안쪽 끌기 = 옮기기 / 밖에서 끌기 = 새로 그리기.
+    밖은 어둡게, 안은 3등분 선, 왼쪽 위에 가로×세로. Enter·두 번 누르기 = 자르기, Esc = 처음(그림 전체)으로.
+    손잡이·선 굵기는 확대해도 화면에서 같은 크기 (보기 배율로 나눔)"""
+    HS = 9    # 손잡이 한 변 (화면 픽셀)
+    TOL = 10  # 손잡이·변 잡히는 거리 (화면 픽셀)
+
+    def __init__(self, bounds):
+        super().__init__()
+        self.bounds = R(bounds)
+        self.r = R(bounds)
+        self.setZValue(2e6)
+
+    def _s(self):
+        v = self.scene().views() if self.scene() else []
+        m = v[0].transform().m11() if v else 1.0
+        return 1.0 / m if m else 1.0
+
+    def boundingRect(self):
+        return self.bounds.adjusted(-4000, -4000, 4000, 4000)   # 손잡이·글자가 그림 밖으로 조금 나감 (배율 따라 크기 다름)
+
+    def set_bounds(self, b):
+        self.prepareGeometryChange()
+        self.bounds = R(b)
+        self.r = R(b)
+        self.update()
+
+    def set_rect(self, r):
+        r = r.normalized().intersected(self.bounds)
+        self.r = r
+        self.update()
+
+    def handles(self):
+        r = self.r
+        xs = (r.left(), r.center().x(), r.right())
+        ys = (r.top(), r.center().y(), r.bottom())
+        return {(i, j): P(xs[i], ys[j]) for i in range(3) for j in range(3) if (i, j) != (1, 1)}
+
+    def hit(self, p):
+        """(i, j) = 손잡이·변 (0 왼/위, 1 가운데, 2 오른/아래) · 'move' = 안쪽 · None = 밖"""
+        t = self.TOL * self._s()
+        best = None
+        for k, h in self.handles().items():
+            d = max(abs(p.x() - h.x()), abs(p.y() - h.y()))
+            if d <= t and (best is None or d < best[1]):
+                best = (k, d)
+        if best:
+            return best[0]
+        r = self.r
+        iny = r.top() - t <= p.y() <= r.bottom() + t
+        inx = r.left() - t <= p.x() <= r.right() + t
+        if iny and abs(p.x() - r.left()) <= t:
+            return (0, 1)
+        if iny and abs(p.x() - r.right()) <= t:
+            return (2, 1)
+        if inx and abs(p.y() - r.top()) <= t:
+            return (1, 0)
+        if inx and abs(p.y() - r.bottom()) <= t:
+            return (1, 2)
+        return "move" if r.contains(p) else None
+
+    def paint(self, p, opt, w=None):
+        s = self._s()
+        r = self.r
+        shade = QtGui.QPainterPath()
+        shade.setFillRule(Qt.OddEvenFill)
+        shade.addRect(self.bounds)
+        shade.addRect(r)
+        p.fillPath(shade, QtGui.QColor(0, 0, 0, 140))
+        thin = QtGui.QPen(QtGui.QColor(255, 255, 255, 140), 0)
+        p.setPen(thin)
+        for k in (1, 2):
+            x = r.left() + r.width() * k / 3
+            y = r.top() + r.height() * k / 3
+            p.drawLine(P(x, r.top()), P(x, r.bottom()))
+            p.drawLine(P(r.left(), y), P(r.right(), y))
+        p.setPen(QtGui.QPen(QtGui.QColor(0, 0, 0, 160), 3 * s))
+        p.setBrush(Qt.NoBrush)
+        p.drawRect(r)
+        p.setPen(QtGui.QPen(QtGui.QColor("white"), 1.2 * s))
+        p.drawRect(r)
+        hs = self.HS * s
+        p.setPen(QtGui.QPen(QtGui.QColor(20, 20, 20), 1.0 * s))
+        p.setBrush(QtGui.QColor("white"))
+        for h in self.handles().values():
+            p.drawRect(R(h.x() - hs / 2, h.y() - hs / 2, hs, hs))
+        txt = f"{int(round(r.width()))} × {int(round(r.height()))}"
+        f = QtGui.QFont()
+        f.setPixelSize(max(1, int(12 * s)))
+        f.setBold(True)
+        p.setFont(f)
+        fm = QtGui.QFontMetricsF(f)
+        bw, bh = fm.horizontalAdvance(txt) + 10 * s, fm.height() + 4 * s
+        box = R(r.left() + 6 * s, r.top() + 6 * s, bw, bh)
+        if box.right() > r.right() or box.bottom() > r.bottom():   # 틀이 작으면 위 바깥에
+            box.moveTo(r.left(), r.top() - bh - 4 * s)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QtGui.QColor(0, 0, 0, 180))
+        p.drawRoundedRect(box, 3 * s, 3 * s)
+        p.setPen(QtGui.QColor("white"))
+        p.drawText(box, Qt.AlignCenter, txt)
+
+
+CROP_CURSOR = {(0, 0): Qt.SizeFDiagCursor, (2, 2): Qt.SizeFDiagCursor, (2, 0): Qt.SizeBDiagCursor, (0, 2): Qt.SizeBDiagCursor,
+               (1, 0): Qt.SizeVerCursor, (1, 2): Qt.SizeVerCursor, (0, 1): Qt.SizeHorCursor, (2, 1): Qt.SizeHorCursor,
+               "move": Qt.SizeAllCursor, None: Qt.CrossCursor}
+
+
 # ---------------------------------------------------------------- 보기 (도구 처리)
 class EditView(QtWidgets.QGraphicsView):
     def __init__(self, ed):
@@ -458,7 +568,9 @@ class EditView(QtWidgets.QGraphicsView):
         self.start = None
         self.pan = None
         self.moving = None
-        self.temp = None          # 자르기·모자이크 점선 네모
+        self.temp = None          # 모자이크 점선 네모
+        self.cropbox = None       # 1.2.0 자르기 틀 (자르기 도구일 때만)
+        self.crop_drag = None     # (잡은 곳, 누른 점, 누를 때 틀)
         self.auto_fit = True
         c1, c2 = QtGui.QColor("#ffffff"), QtGui.QColor("#d8d8d8")
         pm = QtGui.QPixmap(16, 16); pm.fill(c1)
@@ -565,7 +677,14 @@ class EditView(QtWidgets.QGraphicsView):
         elif tool == "ellipse":
             it = QtWidgets.QGraphicsEllipseItem(R(p, p))
             it.setPen(_pen(col, w)); it.setFlags(FLAGS)
-        elif tool in ("crop", "mosaic"):
+        elif tool == "crop":
+            self.crop_show()
+            h = self.cropbox.hit(p)
+            self.crop_drag = (h if h is not None else "new", p, R(self.cropbox.r))
+            if h is None:
+                self.cropbox.set_rect(R(p, p))
+            return
+        elif tool == "mosaic":
             it = QtWidgets.QGraphicsRectItem(R(p, p))
             pen = QtGui.QPen(QtGui.QColor(0, 120, 215), 0, Qt.DashLine)
             it.setPen(pen)
@@ -588,6 +707,12 @@ class EditView(QtWidgets.QGraphicsView):
             return
         p = self.mapToScene(e.position().toPoint())
         self.ed.show_pos(p)
+        if self.cropbox is not None and self.ed.tool == "crop":
+            if self.crop_drag is None:
+                self.viewport().setCursor(CROP_CURSOR[self.cropbox.hit(p)])
+            else:
+                self._crop_move(p, bool(e.modifiers() & Qt.ShiftModifier))
+            return
         it = self.drag
         if it is None and self.temp is None:
             return super().mouseMoveEvent(e)
@@ -607,6 +732,98 @@ class EditView(QtWidgets.QGraphicsView):
                 s = max(abs(p.x() - a.x()), abs(p.y() - a.y()))
                 p = P(a.x() + math.copysign(s, p.x() - a.x()), a.y() + math.copysign(s, p.y() - a.y()))
             it.setRect(R(a, p).normalized())
+
+    def _crop_move(self, p, shift):
+        h, a, r0 = self.crop_drag
+        b = self.cropbox.bounds
+        if h == "move":
+            r = r0.translated(p - a)
+            dx = max(b.left() - r.left(), 0) or min(b.right() - r.right(), 0)
+            dy = max(b.top() - r.top(), 0) or min(b.bottom() - r.bottom(), 0)
+            self.cropbox.set_rect(r.translated(dx, dy))
+            return
+        if h == "new":
+            q = p
+            if shift:   # 정사각형
+                sz = max(abs(p.x() - a.x()), abs(p.y() - a.y()))
+                q = P(a.x() + math.copysign(sz, p.x() - a.x()), a.y() + math.copysign(sz, p.y() - a.y()))
+            self.cropbox.set_rect(R(a, q))
+            return
+        i, j = h
+        l, t, rr, bb = r0.left(), r0.top(), r0.right(), r0.bottom()
+        d = p - a
+        if i == 0:
+            l += d.x()
+        elif i == 2:
+            rr += d.x()
+        if j == 0:
+            t += d.y()
+        elif j == 2:
+            bb += d.y()
+        if shift and i != 1 and j != 1 and r0.height() > 0:   # Shift + 모서리 = 비율 유지 (맞은편 모서리 고정)
+            ratio = r0.width() / r0.height()
+            w, hh = abs(rr - l), abs(bb - t)
+            if w / max(hh, 1e-6) > ratio:
+                w = hh * ratio
+            else:
+                hh = w / ratio
+            if i == 0:
+                l = rr - math.copysign(w, rr - l)
+            else:
+                rr = l + math.copysign(w, rr - l)
+            if j == 0:
+                t = bb - math.copysign(hh, bb - t)
+            else:
+                bb = t + math.copysign(hh, bb - t)
+        self.cropbox.set_rect(R(P(l, t), P(rr, bb)))
+
+    def crop_show(self):
+        if self.cropbox is None:
+            self.cropbox = CropBox(self.ed.base.rect())
+            self.ed.scene.addItem(self.cropbox)
+            self.ed.lb_msg.setText(T("자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지"))
+            log.info("자르기 틀 켬 %dx%d", self.ed.base.width(), self.ed.base.height())
+
+    def crop_hide(self):
+        if self.cropbox is not None:
+            self.ed.scene.removeItem(self.cropbox)
+            self.cropbox = None
+            self.crop_drag = None
+            self.ed.lb_msg.setText("")
+
+    def crop_reset(self):
+        if self.cropbox is not None:
+            self.cropbox.set_rect(R(self.ed.base.rect()))
+
+    def crop_apply(self):
+        if self.cropbox is None:
+            return
+        r = self.cropbox.r.toAlignedRect().intersected(self.ed.base.rect())
+        if r.width() < 2 or r.height() < 2 or r == self.ed.base.rect():
+            log.info("자르기 안 함 (틀 %s, 그림 %dx%d)", r, self.ed.base.width(), self.ed.base.height())
+            return
+        log.info("자르기 %d,%d %dx%d (그림 %dx%d)", r.x(), r.y(), r.width(), r.height(), self.ed.base.width(), self.ed.base.height())
+        self.cropbox.setVisible(False)
+        self.ed.do_raster(T("자르기"), lambda img, r=r: img.copy(r), flatten=True)
+        self.cropbox.setVisible(True)
+
+    def mouseDoubleClickEvent(self, e):
+        if self.ed.tool == "crop" and self.cropbox is not None and e.button() == Qt.LeftButton:
+            if self.cropbox.hit(self.mapToScene(e.position().toPoint())) is not None:   # 안쪽·테두리 (작은 틀은 안쪽이 다 손잡이 거리)
+                self.crop_drag = None
+                self.crop_apply()
+            return
+        super().mouseDoubleClickEvent(e)
+
+    def keyPressEvent(self, e):
+        if self.ed.tool == "crop" and self.cropbox is not None:
+            if e.key() in (Qt.Key_Return, Qt.Key_Enter):
+                self.crop_apply()
+                return
+            if e.key() == Qt.Key_Escape:
+                self.crop_reset()
+                return
+        super().keyPressEvent(e)
 
     @staticmethod
     def _snap(a, p):
@@ -631,15 +848,18 @@ class EditView(QtWidgets.QGraphicsView):
             if mv:
                 self.ed.undo.push(MoveCmd(mv))
             return
+        if self.crop_drag is not None:
+            h, _a, r0 = self.crop_drag
+            self.crop_drag = None
+            if self.cropbox.r.width() < 2 or self.cropbox.r.height() < 2:   # 그냥 누름·너무 작음 → 전 틀로
+                self.cropbox.set_rect(r0)
+            return
         if self.temp is not None:
             r = self.temp.rect().toAlignedRect().intersected(self.ed.base.rect())
             self.ed.scene.removeItem(self.temp)
             self.temp = None
             if r.width() >= 4 and r.height() >= 4:
-                if tool == "crop":
-                    self.ed.do_raster(T("자르기"), lambda img, r=r: img.copy(r), flatten=True)
-                else:
-                    self.ed.do_raster(T("모자이크"), lambda img, r=r: pixelate(img, r), flatten=False)
+                self.ed.do_raster(T("모자이크"), lambda img, r=r: pixelate(img, r), flatten=False)
             return
         it, self.drag = self.drag, None
         if it is None:
@@ -781,12 +1001,15 @@ class ImageEditor(QtWidgets.QMainWindow):
         self.base = img
         self.pix.setPixmap(QtGui.QPixmap.fromImage(img))
         self.scene.setSceneRect(R(img.rect()))
+        if getattr(self, "view", None) is not None and self.view.cropbox is not None:
+            self.view.cropbox.set_bounds(img.rect())
         self._size_label()
         if self.view.auto_fit:
             self.view.fit()
 
     def marks(self):
-        return [it for it in self.scene.items() if it is not self.pix and it.parentItem() is None and it is not self.view.temp]
+        return [it for it in self.scene.items() if it is not self.pix and it.parentItem() is None and it is not self.view.temp
+                and it is not self.view.cropbox]
 
     def flatten(self):
         """바탕 + 표시 물체 → 한 장 (선택 표시·글자 커서 없이)"""
@@ -807,6 +1030,10 @@ class ImageEditor(QtWidgets.QMainWindow):
         p.setRenderHint(QtGui.QPainter.TextAntialiasing, True)
         p.drawImage(0, 0, self.base)
         self.pix.setVisible(False)
+        cb = self.view.cropbox
+        cb_vis = cb is not None and cb.isVisible()
+        if cb_vis:
+            cb.setVisible(False)   # 1.2.0 자르기 틀이 저장 그림에 찍히지 않게
         texts = [it for it, _f in editing if it.isVisible()]
         for it in texts:   # 글자는 따로 그림 — 장면 그리기는 편집을 꺼도 입력 커서를 찍음(실측)
             it.setVisible(False)
@@ -821,6 +1048,8 @@ class ImageEditor(QtWidgets.QMainWindow):
             it.document().documentLayout().draw(p, ctx)
             p.restore()
         self.pix.setVisible(True)
+        if cb_vis:
+            cb.setVisible(True)
         p.end()
         for it, f in editing:
             it.setTextInteractionFlags(f)
@@ -963,6 +1192,10 @@ class ImageEditor(QtWidgets.QMainWindow):
         sel = tid == "select"
         self.view.setDragMode(QtWidgets.QGraphicsView.RubberBandDrag if sel else QtWidgets.QGraphicsView.NoDrag)
         self.view.viewport().setCursor(Qt.ArrowCursor if sel else Qt.CrossCursor)
+        if tid == "crop":
+            self.view.crop_show()
+        else:
+            self.view.crop_hide()
         if not sel:
             self.scene.clearSelection()
         for it in self.scene.items():   # 글자 편집 끝내기
@@ -1112,6 +1345,18 @@ class ImageEditor(QtWidgets.QMainWindow):
     def default_as_name(self):
         d, nm = os.path.split(self.path)
         stem = os.path.splitext(nm)[0]
+        last = ""
+        try:
+            last = LAST_DIR[0]() if LAST_DIR else ""
+        except Exception:
+            log.exception("마지막 저장 폴더 읽기 실패")
+        if last and os.path.isdir(last) and os.path.normcase(last) != os.path.normcase(d):   # 다른 폴더 → 이름 그대로
+            cand = os.path.join(last, stem + ".png")
+            i = 1
+            while os.path.exists(cand):
+                cand = os.path.join(last, f"{stem} ({i}).png")
+                i += 1
+            return cand
         cand = os.path.join(d, stem + "_" + T("편집") + ".png")
         i = 1
         while os.path.exists(cand):
@@ -1129,6 +1374,9 @@ class ImageEditor(QtWidgets.QMainWindow):
             out = self._write(dst)
             self.path = dst
             self._title()
+            if LAST_DIR and out:
+                LAST_DIR[1](os.path.dirname(dst))
+                log.info("다른 이름으로 저장 → 다음엔 이 폴더에서 엶: %s", os.path.dirname(dst))
             return out
         except OSError as ex:
             log.exception("저장 실패 %s", dst)

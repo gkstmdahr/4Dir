@@ -80,6 +80,12 @@ ACTIONS = [
     ("ws_slot2", T("지정 2 창 구성 불러오기"), "", "window"),   # v0.9.89   # 탐색기와 같은 키 (v0.9.58)
     # v0.9.68: 다른 프로그램을 쓰다가도 이 키 하나로 4Dir 를 앞으로 불러 전체 검색칸에 바로 입력 (윈도우 전역 단축키 RegisterHotKey)
     ("global_hotkey", T("4Dir 불러서 전체 검색 (다른 프로그램 쓰는 중에도)"), "Ctrl+Alt+F", "global"),
+    # 0.9.173 빌드 1 화면 캡처 (12/8 사용자: ShareX 와 비슷하되 똑같지 않게 — ShareX 는 Ctrl+PrtSc 영역 · Shift+PrtSc 녹화)
+    ("cap_region", T("화면 캡처: 영역 (창·전체 화면도)"), "Print", "global"),
+    ("cap_scroll", T("화면 캡처: 스크롤 (길게 이어 붙이기)"), "Shift+Print", "global"),   # 12/8 사용자: PrtSc·Shift+PrtSc 로 · Alt+Shift+PrtSc 는 윈도우 고대비 켜기 키 (리뷰 12/8)
+    ("cap_last", T("화면 캡처: 마지막 영역 다시"), "", "global"),
+    ("cap_color", T("화면 색 찍기 (색 코드 복사)"), "", "global"),
+    ("cap_pin", T("화면에 띄워 두기 (고른 영역)"), "", "global"),
 ] + [(f"pane{i + 1}", T('{0}번 칸으로').format(i + 1), f"Ctrl+{i + 1}", "window") for i in range(6)]
 
 LABEL = {a: lbl for a, lbl, _, _ in ACTIONS}
@@ -98,7 +104,7 @@ for _c, _ids in (
         ("find", "focus_filter global_search global_hotkey select_pattern show_selected palette"),
         ("view", "toggle_hidden toggle_chips quick_preview flat_view fit_columns color_rules"),
         ("panel", "toggle_preview toggle_nav toggle_chrome toggle_memo"),
-        ("tools", "toggle_calc compare find_dupes view_file file_attrs img_batch space_map sync_dirs ftp_connect user_buttons"),
+        ("tools", "cap_region cap_scroll cap_last cap_color cap_pin toggle_calc compare find_dupes view_file file_attrs img_batch space_map sync_dirs ftp_connect user_buttons"),
         ("fav", "add_fav ws_latest ws_slot1 ws_slot2"),
         ("settings", "settings")):
     for _a in _ids.split():

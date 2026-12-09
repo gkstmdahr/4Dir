@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.172"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 11          #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.173"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 9           #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -731,6 +731,7 @@ import winsearch  # noqa: E402  0.9.145 윈도우 검색 색인으로 문서 내
 import locksmith  # noqa: E402  0.9.116 파일을 잡고 있는 프로그램
 import textdiff  # noqa: E402  0.9.116 두 글자 파일 비교
 import imgedit  # noqa: E402  0.9.118 그림 편집 창
+imgedit.LAST_DIR = (lambda: SETTINGS["imgedit_last_dir"], lambda d: SETTINGS.__setitem__("imgedit_last_dir", d))   # 0.9.173 빌드 9 다른 이름으로 저장 = 마지막 저장 폴더
 import fileutil  # noqa: E402  0.9.116 링크·경로 형식·구조만 복사·나누기/합치기
 import session  # noqa: E402
 import ui_parts  # noqa: E402
@@ -817,7 +818,8 @@ TOOL_ICON_KEYS = [("계산기", "calc"), ("폴더 맞추기", "sync"), ("디스�
 ACTION_ICONS = {"toggle_calc": "calc", "sync_dirs": "sync", "space_map": "treemap", "ftp_connect": "ftp", "find_dupes": "dupes",
                 "flat_view": "flat", "compare": "compare", "same_folder": "compare", "select_pattern": "pattern", "batch_rename": "rename",
                 "explorer_check": "check", "palette": "palette", "user_buttons": "userbtn", "img_batch": "imgbatch", "file_attrs": "attrs",
-                "sha256": "sha", "view_file": "hexview"}
+                "sha256": "sha", "view_file": "hexview",
+                "cap_region": "capture", "cap_scroll": "capture", "cap_last": "capture", "cap_color": "capture", "cap_pin": "capture"}   # 0.9.173 빌드 3
 
 
 def action_icon(a):
@@ -5173,7 +5175,8 @@ class Page(QtWidgets.QWidget):
         self.watch_timer = QtCore.QTimer(self)
         self.watch_timer.setSingleShot(True)
         self.watch_timer.setInterval(WATCH_DELAY_MS)
-        self.watch_timer.timeout.connect(lambda: self.reload(reason="watch"))
+        self.watch_timer.timeout.connect(self._watch_fire)
+        self._watch_t = 0.0   # 0.9.173 빌드 6: 마지막 '바뀜 → 다시 읽기' 시각 (조용하다 처음 바뀐 건 바로, 연달아면 0.5초 묶음)
 
         self.tree = DetailView()
         self.tree.setHeader(HoverHeader(self.tree))
@@ -5983,8 +5986,8 @@ class Page(QtWidgets.QWidget):
             if not self.path or self.path == THIS_PC or is_search(self.path):
                 return
             if os.path.normcase(os.path.normpath(self.path)) in dirs:
-                log.info("자체 작업(%s) 반영 → 다시 읽기 %s", why, self.path)
-                self.watch_timer.start()
+                log.info("자체 작업(%s) 반영 → 바로 다시 읽기 %s", why, self.path)
+                self.watch_timer.start(0)   # 0.9.173 빌드 6 (12/8 사용자 '복붙·삭제 때 탐색기보다 늦게 뜸'): 0.5초를 처음부터 다시 기다리던 것(약 0.9초 늦음) → 바로
         except RuntimeError:   # 칸이 닫힘
             pass
 
@@ -5994,7 +5997,13 @@ class Page(QtWidgets.QWidget):
             log.debug("외부 변경 반영 꺼짐 — 다시 읽지 않음 %s", p)
             return
         if not self.watch_timer.isActive():
-            self.watch_timer.start()
+            gap = (time.monotonic() - self._watch_t) * 1000
+            # 0.9.173 빌드 6: 조용하다 처음 바뀐 것 = 0.05초 뒤 (탐색기처럼 바로), 연달아 바뀌는 중 = 지난 읽기부터 0.5초 간격 (큰 복사 때 너무 자주 안 읽게)
+            self.watch_timer.start(50 if gap >= WATCH_DELAY_MS else max(50, int(WATCH_DELAY_MS - gap)))
+
+    def _watch_fire(self):
+        self._watch_t = time.monotonic()
+        self.reload(reason="watch")
 
     # ---------------------------------------------------------- 선택
     def _focus_failed(self, path):
@@ -12784,6 +12793,31 @@ class SettingsDialog(QtWidgets.QDialog):
         lay.addWidget(rf)
         self._set(lay, "auto_refresh", "  " + T("탐색기 등 다른 프로그램에서 바뀐 것도 보이기"))   # 0.9.137 빌드 2 받은 의견 · 0.9.139 이슈 11
         self._set(lay, "auto_resort", "  " + T("바뀌면 다시 정렬 (윈도우 기본, 끄면 새 파일은 맨 아래, F5 로 정렬)"))   # 0.9.139 이슈 11
+        self._sub(lay, T("화면 캡처"))   # 0.9.173 빌드 1 (12/8 사용자 'ShareX 처럼 우리툴에 통합')
+        km = keymap.current(SETTINGS["keys"])
+        hk = QtWidgets.QLabel(T("찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.") + "\n"
+                              + T("단축키: 영역 {0} · 스크롤 {1} (단축키·마우스에서 바꿈)").format(
+                                  ", ".join(km.get("cap_region") or []).replace("Print", "PrtSc") or "-",
+                                  ", ".join(km.get("cap_scroll") or []).replace("Print", "PrtSc") or "-"))
+        hk.setWordWrap(True)
+        lay.addWidget(hk)
+        self._set(lay, "cap_to_pane", T("대신 지금 열린 4Dir 폴더에 저장"))   # 0.9.173 빌드 9 (기본 끔)
+        self._set(lay, "cap_copy", T("찍으면 클립보드에도 복사"))
+        self._set(lay, "cap_edit", T("찍은 뒤 그리기 창 열기 (펜·화살표·글자·모자이크)"))
+        self._set(lay, "cap_cursor", T("마우스 커서 같이 찍기"))
+        self._set(lay, "cap_sound", T("찍을 때 소리"))
+        self._set(lay, "cap_keys_off", T("캡처 단축키 잠시 끄기"))
+        row = QtWidgets.QHBoxLayout()
+        row.addWidget(QtWidgets.QLabel(T("파일 이름 앞부분")))
+        pe = QtWidgets.QLineEdit(SETTINGS["cap_prefix"] or "")
+        pe.setPlaceholderText(T("캡처"))
+        pe.setFixedWidth(160)
+        pe.textChanged.connect(lambda t: (SETTINGS.__setitem__("cap_prefix", t), log.info("설정 cap_prefix=%r", t)))
+        row.addWidget(pe)
+        row.addWidget(QtWidgets.QLabel(time.strftime("_%Y%m%d_%H%M%S.png")))   # 예시 (날짜_시간)
+        row.addStretch(1)
+        lay.addLayout(row)
+        self.cap_prefix_edit = pe
         return False
 
     def _p_nav(self, lay):
@@ -14549,6 +14583,11 @@ class Main(QtWidgets.QMainWindow):
             "toggle_preview": lambda: self.toggle_preview(),
             "toggle_nav": lambda: self.pane().toggle_sidebar(),
             "toggle_calc": lambda: self.toggle_calc(),   # 0.9.111 계산기
+            "cap_region": lambda: capture_action("cap_region", 300),   # 0.9.173 빌드 1 화면 캡처 (기능 검색에서)
+            "cap_scroll": lambda: capture_action("cap_scroll", 300),
+            "cap_last": lambda: capture_action("cap_last", 300),
+            "cap_color": lambda: capture_action("cap_color", 300),
+            "cap_pin": lambda: capture_action("cap_pin", 300),
             "toggle_memo": lambda: self.toggle_memo(),   # v0.9.108 메모 창 (빌드 10: 뒤에 숨었으면 앞으로)   # v0.9.101 공용이면 공용 창, 칸마다면 지금 칸
             "compare": lambda: self.compare_panes(),
             "same_folder": lambda: self.same_folder_other(),   # 0.9.112
@@ -14994,6 +15033,17 @@ class Main(QtWidgets.QMainWindow):
         self.btn_calc.setToolTip(T("계산기") + "  (Alt+C)")
         self.btn_calc.clicked.connect(lambda: self.toggle_calc())
         self.act_calc = tb.addWidget(self.btn_calc)
+        # 0.9.173 빌드 3 (사용자 12/8 '화면 캡처 아이콘 추가'): 누르면 영역 캡처, 옆 ▾ = 캡처 메뉴 전부
+        self.btn_cap = QtWidgets.QToolButton()
+        self.btn_cap.setIcon(toolicons.icon("capture", 20))
+        self.btn_cap.setAutoRaise(True)
+        self.btn_cap.setPopupMode(QtWidgets.QToolButton.MenuButtonPopup)
+        cap_m = QtWidgets.QMenu(self.btn_cap)
+        cap_m.aboutToShow.connect(lambda: self._fill_cap_menu(cap_m))
+        self.btn_cap.setMenu(cap_m)
+        self.btn_cap.clicked.connect(lambda: capture_action("cap_region", 150))
+        self._cap_tip()
+        self.act_cap = tb.addWidget(self.btn_cap)
         # 빌드 27 (사용자 11/6): 형식 단추 줄(데이터 종류 칩) 켜기/끄기 — 모든 창·칸에 적용
         self.btn_chips = QtWidgets.QToolButton()
         self.btn_chips.setIcon(chips_icon())
@@ -15141,13 +15191,13 @@ class Main(QtWidgets.QMainWindow):
     # ---------------------------------------------------------- 상단 도구줄 항목 보이기/숨기기 (0.9.128)
     def top_items(self):
         """(키, 이름) — 숨길 수 있는 상단 항목. 보기·도구 메뉴와 설정 톱니는 숨기지 못함(설정으로 돌아갈 길)"""
-        return [("preview", T("미리보기 창 버튼")), ("memo", T("메모 창 버튼")), ("calc", T("계산기 버튼")),
+        return [("preview", T("미리보기 창 버튼")), ("memo", T("메모 창 버튼")), ("calc", T("계산기 버튼")), ("capture", T("화면 캡처 버튼")),
                 ("chips", T("형식 단추 줄 버튼")), ("ubar", T("My메뉴 단추")), ("layout", T("레이아웃 버튼")),
                 ("on_top", T("📌 항상 위")), ("search", T("전체 검색칸")), ("idx", T("검색 색인 상태")),
                 ("check", T("Explorer Check (탐색기 점검)")), ("sysmon", T("CPU·GPU 사용량"))]
 
     def _top_act(self, key):
-        return {"preview": self.act_preview, "memo": self.act_memo, "calc": self.act_calc, "chips": self.act_chips,
+        return {"preview": self.act_preview, "memo": self.act_memo, "calc": self.act_calc, "capture": self.act_cap, "chips": self.act_chips,
                 "ubar": self.act_ubar, "layout": self.act_layout, "on_top": self.act_top, "search": self.act_gsearch,
                 "idx": self.act_idx, "check": self.act_check, "sysmon": self.mon_act}.get(key)
 
@@ -16101,9 +16151,28 @@ class Main(QtWidgets.QMainWindow):
         return True
 
     # ---------------------------------------------------------- 단축키
+    def _fill_cap_menu(self, cm):
+        """화면 캡처 메뉴 (도구 ▸ 화면 캡처 · 상단 캡처 단추 ▾ 공용, 0.9.173 빌드 3)"""
+        cm.clear()
+        for act in ("cap_region", "cap_scroll", "cap_last", "cap_color", "cap_pin"):   # 이름은 단축키 표와 같게
+            cm.addAction(mlabel(keymap.LABEL[act], act).replace("Print", "PrtSc"), lambda a=act: capture_action(a, 300))
+        cm.addAction(T("클립보드 그림 띄워 두기"), lambda: capture_action("pin_clip"))
+        cm.addAction(T("띄운 그림 모두 닫기"), lambda: capture_action("pin_close"))
+        cm.addSeparator()
+        ko = cm.addAction(T("캡처 단축키 잠시 끄기"), lambda: self.toggle_setting("cap_keys_off"))
+        ko.setCheckable(True)
+        ko.setChecked(bool(SETTINGS["cap_keys_off"]))
+        cm.addAction(T("화면 캡처 설정…"), lambda: self.open_settings("action"))
+
+    def _cap_tip(self):
+        k = key_text("cap_region").replace("Print", "PrtSc")
+        self.btn_cap.setToolTip(T("화면 캡처") + (f"  ({k})" if k else ""))
+
     def apply_keys(self):
         """설정의 단축키를 적용 (창 전체 = QShortcut, 파일 목록 = VIEW_KEYS 표)"""
         km = keymap.current(SETTINGS["keys"])
+        if hasattr(self, "btn_cap"):
+            self._cap_tip()   # 0.9.173 빌드 3 캡처 단추 풍선말 단축키
         for s in self.shortcuts:
             s.setEnabled(False)
             s.deleteLater()
@@ -16120,6 +16189,8 @@ class Main(QtWidgets.QMainWindow):
                     continue
                 if keymap.SCOPE[a] == "view":
                     VIEW_KEYS[k] = a
+                elif keymap.SCOPE[a] == "global":   # 0.9.173 빌드 1: 어디서나 키는 RegisterHotKey 로만 (창 단축키와 두 번 안 불리게)
+                    continue
                 elif a in self.win_actions:
                     s = QtGui.QShortcut(QtGui.QKeySequence(k), self, self.win_actions[a])
                     self.shortcuts.append(s)
@@ -17337,6 +17408,8 @@ class Main(QtWidgets.QMainWindow):
         mm.setCheckable(True)
         mm.setChecked(bool(SETTINGS["memo_on"]))
         m.addAction(mlabel(T("계산기"), "toggle_calc"), self.toggle_calc)   # 0.9.111
+        cm = m.addMenu(toolicons.icon("capture", 16), T("화면 캡처"))   # 0.9.173 빌드 1 (빌드 3: 아이콘, 상단 단추와 같은 메뉴)
+        self._fill_cap_menu(cm)
         m.addSeparator()
         sm = m.addMenu(T("창 저장/불러오기"))   # v0.9.103 메뉴줄에서 여기로
         sm.aboutToShow.connect(lambda: self._fill_session_menu(sm))
@@ -17818,6 +17891,8 @@ eports.
         if key == "hide_single_tab":
             for p in self.all_panes():
                 p.update_tabrow()
+        elif key == "cap_keys_off":   # 0.9.173 빌드 1
+            cap_hotkeys_register()
         elif key == "ctx_keep_helpers":   # 0.9.172 빌드 10
             menukeep.ENABLED[0] = bool(SETTINGS["ctx_keep_helpers"])
             if not SETTINGS["ctx_keep_helpers"] and menuhost.alive():
@@ -18182,7 +18257,7 @@ eports.
             FAV.listeners.remove(self.favbar.rebuild)
         if self in WINDOWS:
             WINDOWS.remove(self)
-        if HOTKEY["hwnd"] == int(self.winId()):   # 어디서나 단축키를 받던 창 → 남은 창으로 옮김 (마지막 창이면 해제)
+        if int(self.winId()) in (HOTKEY["hwnd"], CAP_REG["hwnd"]):   # 어디서나 단축키를 받던 창 → 남은 창으로 옮김 (마지막 창이면 해제)
             hotkey_register()
         if last:   # 마지막 창 → 프로그램 전체 정리 (색인·SVN 감시)
             for tw in QtWidgets.QApplication.topLevelWidgets():   # 이름 일괄 변경·사용법 창도 같이 (남은 프로세스 없게)
@@ -18228,6 +18303,11 @@ eports.
                 on_session_end_cancelled()
             elif m == WM_HOTKEY and ctypes.wintypes.MSG.from_address(int(message)).wParam == HOTKEY["id"]:
                 QtCore.QTimer.singleShot(0, on_hotkey)
+                return True, 0
+            elif m == WM_HOTKEY and ctypes.wintypes.MSG.from_address(int(message)).wParam in CAP_IDS.values():   # 0.9.173 빌드 1 화면 캡처
+                wp = ctypes.wintypes.MSG.from_address(int(message)).wParam
+                act = next(a for a, i in CAP_IDS.items() if i == wp)
+                QtCore.QTimer.singleShot(0, lambda a=act: capture_action(a))
                 return True, 0
             elif m == 0x0219:    # WM_DEVICECHANGE — USB·외장 드라이브 꽂기/빼기 (v0.9.95, 사용자 의견 '내 PC에 외장 드라이브 안 보임')
                 msg = ctypes.wintypes.MSG.from_address(int(message))
@@ -18288,14 +18368,17 @@ def _hotkey_vk(seq):
         vk = 0x70 + (k - Qt.Key_F1.value)
     elif k == Qt.Key_Space.value:
         vk = 0x20
+    elif k == Qt.Key_Print.value:   # 0.9.173 빌드 1 화면 캡처 (PrintScreen)
+        vk = 0x2C
     else:
         return None
-    return (m, vk) if m else None   # 조합키 없는 전역 단축키는 다른 프로그램 입력을 가로채므로 안 받음
+    return (m, vk) if m or vk == 0x2C else None   # 조합키 없는 전역 단축키는 다른 프로그램 입력을 가로채므로 안 받음 (PrtSc 만 예외 — 12/8 캡처 기본키)
 
 
 def hotkey_register():
     """보이는 첫 창에 전역 단축키 등록 (창이 닫히거나 키를 바꾸면 다시). 실패(다른 프로그램이 이미 씀)는 기록만"""
     u = ctypes.windll.user32
+    cap_hotkeys_register()   # 0.9.173 빌드 1 화면 캡처 키 (같은 창에)
     if HOTKEY["hwnd"]:
         u.UnregisterHotKey(ctypes.c_void_p(HOTKEY["hwnd"]), HOTKEY["id"])
         HOTKEY["hwnd"] = 0
@@ -18316,6 +18399,143 @@ def hotkey_register():
     log.info("어디서나 단축키 %s 등록 %s%s", keys[0], "성공" if ok else "실패",
              "" if ok else f" (다른 프로그램이 이미 쓰는 중, 오류 {ctypes.GetLastError()})")
     return ok
+
+
+CAP_IDS = {"cap_region": 0x4D32, "cap_scroll": 0x4D33, "cap_last": 0x4D34, "cap_color": 0x4D35, "cap_pin": 0x4D36}
+CAP_REG = {"hwnd": 0, "ok": {}}
+
+
+def cap_hotkeys_register():
+    """0.9.173 빌드 1 화면 캡처 단축키 (어디서나) — 설정 '캡처 단축키 잠시 끄기' 면 안 함. 실패(다른 프로그램이 씀)는 기록"""
+    u = ctypes.windll.user32
+    if CAP_REG["hwnd"]:
+        for i in CAP_IDS.values():
+            u.UnregisterHotKey(ctypes.c_void_p(CAP_REG["hwnd"]), i)
+        CAP_REG.update(hwnd=0, ok={})
+    w = next((x for x in WINDOWS if x.isVisible()), None)
+    if w is None or SETTINGS["cap_keys_off"]:
+        log.info("캡처 단축키 없음 (창 %s · 잠시 끄기 %s)", bool(w), SETTINGS["cap_keys_off"])
+        return {}
+    km = keymap.current(SETTINGS["keys"])
+    hwnd = int(w.winId())
+    ok = {}
+    for act, i in CAP_IDS.items():
+        keys = km.get(act) or []
+        if not keys:
+            continue
+        mv = _hotkey_vk(keys[0])
+        if mv is None:
+            log.warning("캡처 단축키 %s=%s 는 쓸 수 없는 조합", act, keys[0])
+            continue
+        r = bool(u.RegisterHotKey(ctypes.c_void_p(hwnd), i, mv[0] | 0x4000, mv[1]))
+        ok[act] = (keys[0], r, 0 if r else ctypes.GetLastError())
+    CAP_REG.update(hwnd=hwnd, ok=ok)
+    log.info("캡처 단축키 등록 %s", {a: (k, "성공" if r else f"실패 {e} (다른 프로그램이 쓰는 중)") for a, (k, r, e) in ok.items()})
+    return ok
+
+
+def shots_folder():
+    """윈도우 스크린샷 폴더 (사진\\스크린샷 — 윈도우 PrtSc 자동 저장과 같은 곳). 윈도우10 처럼 없으면 만듦 (0.9.173 빌드 9)"""
+    path = ""
+    try:
+        import uuid
+        g = uuid.UUID("{b7bede81-df94-4682-a7d8-57a52620b86f}")   # FOLDERID_Screenshots
+        guid = (ctypes.c_byte * 16).from_buffer_copy(g.bytes_le)
+        out = ctypes.c_wchar_p()
+        if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(guid), 0x8000, None, ctypes.byref(out)) == 0:   # KF_FLAG_CREATE
+            path = out.value or ""
+            ctypes.windll.ole32.CoTaskMemFree(out)
+    except Exception:
+        log.exception("스크린샷 폴더 찾기 실패")
+    if not path:
+        pics = QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.PicturesLocation) or os.path.expanduser("~")
+        path = os.path.join(pics, "Screenshots")
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError:
+        log.exception("스크린샷 폴더 만들기 실패 %s", path)
+    return path
+
+
+def capture_folder():
+    """찍은 그림 저장 폴더 = 윈도우 스크린샷 폴더 · 설정 cap_to_pane 이면 마지막에 쓴 창의 지금 칸 폴더 (진짜 폴더가 아니면 스크린샷 폴더)"""
+    w = next((x for x in WINDOWS if x.isActiveWindow()), None) or (WINDOWS[-1] if WINDOWS else None)
+    if not SETTINGS["cap_to_pane"]:   # 0.9.173 빌드 9 사용자: 작업 폴더에 막 저장하면 '이게 왜 여깄지' → 기본은 스크린샷 폴더
+        return shots_folder(), w
+    v = w.pane().view() if w is not None and w.pane() is not None else None
+    path = getattr(v, "path", "") or ""
+    if path and os.path.isdir(path):
+        return path, w
+    path, pics = path, shots_folder()
+    log.info("캡처 저장: 지금 칸 %r 이 폴더가 아님 → %s", path, pics)
+    return pics, w
+
+
+def capture_deliver(img, kind):
+    """찍은 그림 → 열린 폴더에 PNG 저장 · 클립보드 · 그리기 창 (설정대로)"""
+    t0 = time.perf_counter()
+    folder, w = capture_folder()
+    pre = (SETTINGS["cap_prefix"] or "").strip() or T("캡처")
+    pre = "".join("_" if ch in '\\/:*?"<>|' else ch for ch in pre)
+    base = f"{pre}_{time.strftime('%Y%m%d_%H%M%S')}"
+    path = os.path.join(folder, base + ".png")
+    n = 2
+    while os.path.exists(path):
+        path = os.path.join(folder, f"{base}_{n}.png")
+        n += 1
+    ok = img.save(path, "PNG")
+    if not ok:   # 읽기 전용 폴더 등 → 사진 폴더에 다시
+        pics = QtCore.QStandardPaths.writableLocation(QtCore.QStandardPaths.PicturesLocation) or os.path.expanduser("~")
+        log.warning("캡처 저장 실패 %s → 사진 폴더 %s 에 다시", path, pics)
+        folder = pics
+        path = os.path.join(pics, os.path.basename(path))
+        ok = img.save(path, "PNG")
+    if SETTINGS["cap_copy"]:
+        QtWidgets.QApplication.clipboard().setImage(img)
+    if SETTINGS["cap_sound"]:
+        try:
+            import winsound
+            winsound.MessageBeep(0x40)
+        except Exception:
+            pass
+    log.info("캡처 %s → %s %s %dx%d · 클립보드 %s · 그리기 창 %s (%.0fms)", kind, path, "저장" if ok else "저장 실패", img.width(), img.height(),
+             SETTINGS["cap_copy"], SETTINGS["cap_edit"], (time.perf_counter() - t0) * 1000)
+    if not ok:
+        if w is not None:
+            w.show_notice(T("캡처를 저장하지 못했습니다: {0}").format(path))
+        return None
+    for ww in WINDOWS:
+        for p in ww.panes:
+            for v in p.views():
+                if v.path and os.path.normcase(v.path) == os.path.normcase(folder):
+                    v.pending_select = os.path.basename(path)
+                    v.reload("capture")
+    if SETTINGS["cap_edit"]:
+        open_img_edit(path, w)
+    elif w is not None:
+        w.show_notice(T("캡처 저장: {0}").format(os.path.basename(path)), ms=3000)
+    return path
+
+
+def capture_action(act, delay=0):
+    """단축키·메뉴 → 캡처 (메뉴에서 부르면 메뉴가 사라진 뒤 찍게 delay)"""
+    if delay:
+        QtCore.QTimer.singleShot(delay, lambda: capture_action(act))
+        return
+    import capture   # 쓸 때 처음 불러옴 (안 쓰면 메모리 0)
+    capture.CFG["cursor"] = bool(SETTINGS["cap_cursor"])
+    capture.CFG["debug_dir"] = os.path.join(LOG_DIR, "capture_debug")   # 스크롤 이어 붙이기 실패 그림 (빌드 2)
+    w = next((x for x in WINDOWS if x.isActiveWindow()), None) or (WINDOWS[-1] if WINDOWS else None)
+    note = (lambda t: w.show_notice(t, ms=4000)) if w is not None else (lambda t: None)
+    log.info("캡처 단축키/메뉴 %s", act)
+    if act == "cap_last":
+        capture.capture_last(capture_deliver, note)
+    elif act == "pin_clip":
+        capture.pin_clipboard(capture_deliver, note)
+    elif act == "pin_close":
+        capture.close_pins()
+    else:
+        capture.start({"cap_region": "region", "cap_scroll": "scroll", "cap_color": "color", "cap_pin": "pin"}[act], capture_deliver, note)
 
 
 def restart_app():

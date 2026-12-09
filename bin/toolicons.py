@@ -11,7 +11,8 @@ import logging
 from PySide6 import QtCore, QtGui
 from PySide6.QtCore import Qt
 
-TOOLICONS_VER = "1.1.0"   # 1.1.0 (0.9.116 빌드 2): 기본 파일 작업·탭·보기 아이콘 (My메뉴 단추)
+TOOLICONS_VER = "1.1.1"   # 1.1.1 (0.9.173 빌드 3): capture
+# 1.1.0 (0.9.116 빌드 2): 기본 파일 작업·탭·보기 아이콘 (My메뉴 단추)
 log = logging.getLogger("QE.icons")
 P = QtCore.QPointF
 R = QtCore.QRectF
@@ -697,6 +698,19 @@ def _draw_more(p, name):
         p.setPen(Qt.NoPen)
         p.setBrush(_c("#22c55e"))
         p.drawEllipse(R(15, 9, 2, 2))
+    elif name == "capture":   # 0.9.173 빌드 3 화면 캡처: 파란 모서리 틀 + 점선 고른 영역 + 십자
+        p.setPen(pen("#2563eb", 1.8))
+        for (x, y, dx, dy) in ((2, 2, 1, 1), (18, 2, -1, 1), (2, 18, 1, -1), (18, 18, -1, -1)):
+            p.drawLine(P(x, y + 4.5 * dy), P(x, y))
+            p.drawLine(P(x, y), P(x + 4.5 * dx, y))
+        dash = QtGui.QPen(_c("#1d4ed8"), 1.0, Qt.DashLine)
+        dash.setDashPattern([2, 1.5])
+        p.setPen(dash)
+        p.setBrush(_c("#bfdbfe"))
+        p.drawRect(R(5.5, 6, 9, 8))
+        p.setPen(pen("#dc2626", 1.2))
+        p.drawLine(P(10, 8), P(10, 12))
+        p.drawLine(P(8, 10), P(12, 10))
     else:
         return False
     return True
