@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.173"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 9           #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.174"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 1           #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -9229,7 +9229,44 @@ def open_file(path):
         return
     if default_is_store_app(path) and open_via_handoff(path):   # 0.9.128 빌드 5 사진 앱 아래 목록에 폴더 전부
         return
-    os.startfile(path)
+    _open_bg(path)
+
+
+_OPEN_LAST = {}   # 0.9.174 빌드 1: 경로(소문자) → 마지막으로 연 시각
+
+
+def _open_bg(path):
+    """0.9.174 빌드 1 (중국 사용자 12/9 보고 '9초 멈춤'): os.startfile(=ShellExecute)을 화면 스레드에서 부르면
+    엑셀처럼 늦게 뜨는 프로그램이 다 뜰 때까지 4Dir 화면이 굳음(로그: 열기 3번 겹쳐 9초). 탐색기처럼 뒤 스레드에서 엶.
+    늦게 뜨는 동안 같은 파일을 또 누르면 여러 번 열리므로 2초 안 같은 파일은 한 번만. 실패는 알림 줄로"""
+    key = os.path.normcase(os.path.abspath(path))
+    now = time.time()
+    last = _OPEN_LAST.get(key, 0)
+    if now - last < 2.0:
+        log.info("파일 열기 건너뜀 — 같은 파일을 %.2f초 전에 열기 시작함 %s", now - last, path)
+        return
+    _OPEN_LAST[key] = now
+    sig = _undo_signal()   # 화면 스레드에서 미리 만들어 둠 (뒤 스레드는 emit 만)
+
+    def run():
+        t0 = time.time()
+        co = False
+        try:
+            co = ctypes.windll.ole32.CoInitializeEx(None, 0x2 | 0x4) in (0, 1)   # STA | DISABLE_OLE1DDE (ShellExecute 권장)
+        except Exception:
+            log.exception("열기 스레드 CoInitializeEx 실패")
+        try:
+            os.startfile(path)
+            log.info("파일 열기 끝 %.2f초 (뒤 스레드) %s", time.time() - t0, path)
+        except OSError as ex:
+            log.warning("열기 실패 %.2f초 %s : %s", time.time() - t0, path, ex)
+            _OPEN_LAST.pop(key, None)
+            sig.done.emit(f"⚠ {ex}  ✕")
+        finally:
+            if co:
+                ctypes.windll.ole32.CoUninitialize()
+
+    threading.Thread(target=run, name="open_file", daemon=True).start()
 
 
 def open_via_handoff(path):
