@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.175"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 10           #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.176"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 2            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -4779,7 +4779,7 @@ class DetailView(ViewMixin, QtWidgets.QTreeView):
     # v0.9.89 사용자: 열이 스크롤바까지 차면 오른쪽 빈 곳이 없음 → 오른쪽에도 같은 띠 (빈 곳 더블클릭 = 상위 폴더)
     # 0.9.175 빌드 5 (12/10 사용자 '좌우 여백 좁아서 빈 곳 클릭 어렵다 · 아래 빈 곳은 스크롤바가 두꺼워지며 가려 우클릭 안 됨'):
     # 양옆 14→24 · 아래 띠 16 (목록과 가로 스크롤바 사이 — 목록이 꽉 차도 아래 빈 곳 우클릭)
-    GUTTER_L, GUTTER_T, GUTTER_R, GUTTER_B = 20, 6, 20, 16
+    GUTTER_L, GUTTER_T, GUTTER_R, GUTTER_B = 16, 10, 16, 6   # 0.9.176 빌드 1 (12/10 사용자 비교 캡처 뒤 '좌우 16 위 10 아래 6')
     _wacc = 0
 
     def wheelEvent(self, ev):
@@ -12171,6 +12171,8 @@ class SettingsDialog(QtWidgets.QDialog):
         self.find.setPlaceholderText("🔍 " + T("설정 찾기"))
         self.find.setClearButtonEnabled(True)
         self.find.setFixedWidth(170)
+        self.find.setFont(f)   # 0.9.176 빌드 2 (12/10 사용자 '설정 찾기 칸이 작다 넓혀줘'): 카테고리와 같은 글자 크기 + 높이 32
+        self.find.setFixedHeight(32)
         self.find_res = QtWidgets.QListWidget()
         self.find_res.setObjectName("settingsFindRes")
         self.find_res.setFixedWidth(170)
