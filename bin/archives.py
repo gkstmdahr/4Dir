@@ -20,7 +20,7 @@ import subprocess
 
 import ftpfs   # 1.1.0 FTP 를 폴더처럼 (열기·꺼내기·끌기는 압축 안과 같은 길)
 
-ARCHIVES_VER = "1.2.0"   # 1.2.0 (0.9.144 빌드 4): 대괄호 이름 풀기 실패 고침·취소·진행 크기 / 1.1.0 (0.9.109 빌드 3): FTP 경로(::FTP:)도 같은 길 — ftpfs 로 넘김
+ARCHIVES_VER = "1.2.2"   # 1.2.2 (0.9.177 빌드 2): 날짜 없는 zip 항목 = 빈칸 / 1.2.1 (0.9.177 빌드 1, 12/10 사용자 zip): 안쪽 이름 "./res/a" 의 "." 칸을 폴더로 보여 실제 풀린 구조와 달랐음 → _clean 으로 뺌 / 1.2.0 (0.9.144 빌드 4): 대괄호 이름 풀기 실패 고침·취소·진행 크기 / 1.1.0 (0.9.109 빌드 3): FTP 경로(::FTP:)도 같은 길 — ftpfs 로 넘김
 log = logging.getLogger("QE.arc")
 PREFIX = "::ARC:"
 EXTS = (".zip", ".7z", ".rar", ".tar", ".tgz", ".tar.gz", ".tbz2", ".tar.bz2", ".txz", ".tar.xz", ".cab", ".iso")
@@ -112,6 +112,11 @@ def _zip_name(zi):
         return zi.filename
 
 
+def _clean(n):
+    """zip 안쪽 이름 → 경로: 역슬래시 → /, 빈 칸·'.' 칸 뺌 ('./res/a' = 'res/a', 실제로 풀면 이렇게 풀림)"""
+    return "/".join(x for x in n.replace("\\", "/").split("/") if x not in ("", "."))
+
+
 def _index(arc):
     """{안쪽 경로: (폴더?, 크기, 날짜)} — 압축 파일이 그대로면 기억해 둔 것"""
     st = os.stat(arc)
@@ -125,12 +130,12 @@ def _index(arc):
     if arc.lower().endswith(".zip"):
         with zipfile.ZipFile(arc) as z:
             for zi in z.infolist():
-                n = _zip_name(zi).replace("\\", "/").strip("/")
+                n = _clean(_zip_name(zi))
                 if not n:
                     continue
                 isd = zi.is_dir()
-                try:
-                    mt = time.mktime(zi.date_time + (0, 0, -1))
+                try:   # 1.2.2: 날짜 없는 zip(1980-00-00, 날짜를 안 적는 압축 도구) → 0 = 빈칸 (예전엔 mktime 이 1979-11-30 으로 바꿈)
+                    mt = 0 if zi.date_time[1] == 0 or zi.date_time[2] == 0 else time.mktime(zi.date_time + (0, 0, -1))
                 except (OverflowError, ValueError):
                     mt = 0
                 idx[n] = (isd, -1 if isd else zi.file_size, mt, zi.filename)
@@ -301,7 +306,7 @@ def extract_temp(paths, cancel=None, progress=None):
         try:
             if arc.lower().endswith(".zip"):
                 with zipfile.ZipFile(arc) as z:
-                    byname = {_zip_name(zi).replace("\\", "/").strip("/"): zi for zi in z.infolist()}
+                    byname = {_clean(_zip_name(zi)): zi for zi in z.infolist()}
                     done = 0
                     for n in want:
                         isd = idx[n][0]
