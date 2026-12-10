@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Maɓallin ɗaukar allo",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Yanke: ja kusurwa ko gefe, sannan danna Enter (ko danna sau biyu) · Esc = koma yadda yake · Shift = riƙe daidaito",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "Ana adana hotunan a matsayin PNG a babban fayil na Hotunan allo na Windows (Hotuna › Hotunan allo).",
- "대신 지금 열린 4Dir 폴더에 저장": "Adana a babban fayil da ke buɗe a 4Dir maimakon haka"
+ "대신 지금 열린 4Dir 폴더에 저장": "Adana a babban fayil da ke buɗe a 4Dir maimakon haka",
+ "위 목록에서 꺼 둔 프로그램 항목": "Abun shirin da aka kashe a sama",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "Wannan abu ya fito daga shirin da aka kashe a jerin da ke sama, don haka ba zai bayyana a menu ba ko da an yi alama a nan.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "Don ya bayyana a menu, kunna wannan shirin a jerin da ke sama.",
+ "연결 프로그램…": "Buɗe da…",
+ "해당 경로 열기": "Buɗe wurin fayil",
+ "설정 찾기": "Nemo saiti",
+ "찾은 설정 없음": "Babu saitin da ya dace"
 }

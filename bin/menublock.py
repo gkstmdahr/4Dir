@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""menublock v4 (0.9.172 빌드 2, 12/7 사용자 '왜 여기는 아이콘이 없냐': 글자 줄 아이콘 = 메뉴 항목 그림 픽셀)
+"""menublock v5 (0.9.175 빌드 1, 12/9 사용자 '옵션 켜있는데 왜 리스트에 안 뜨지? 전체 보기 누르면 나온다'): 글자 줄 중 '전체 보기' 때만 보인 것 = 위 목록에서 꺼진 프로그램 항목 (from_off)
+menublock v4 (0.9.172 빌드 2, 12/7 사용자 '왜 여기는 아이콘이 없냐': 글자 줄 아이콘 = 메뉴 항목 그림 픽셀)
 menublock v3 (0.9.172 빌드 1, 12/7 사용자: 등록된 명령(정적 동사·윈도우 11 명령)도 글자로 숨기기 · 윈도우 기본 = 윈도우 폴더 안 · 메뉴 확장 DLL 이름 목록)
 menublock v2 (0.9.171 빌드 2 리뷰: 빈 공장은 CLSID 마다 하나 두고 안 지움 · CLSID 글자 먼저 확인 · 등록 실패면 다음에 다시 ·
 목록은 흔한 파일 형식 자리(확장자·ProgID·SystemFileAssociations)와 재 본 CLSID 까지 · 네트워크 경로 DLL 은 파일 정보 안 읽음 · 막힘 횟수 이름별)
@@ -22,7 +23,7 @@ import os
 import threading
 import winreg
 
-VERSION = "menublock v4"
+VERSION = "menublock v5"
 log = logging.getLogger("QE.block")
 
 KEYS = ["*", "AllFilesystemObjects", "Directory", "Directory\\Background", "Folder", "Drive"]
@@ -149,6 +150,8 @@ def set_off(clsids, names=None):
             _off.clear()
             _off.update(d)
             _gen[0] += 1
+            for k in [k for k, v in _from_off.items() if v is False]:   # v5: 끈 목록이 바뀌면 '보통 메뉴에 보임' 기록은 다시 봄
+                _from_off.pop(k)
             log.info("우클릭 메뉴 끈 항목 %d개: %s (%s)", len(d), ", ".join(d.values()) or "없음", VERSION)
 
 
@@ -261,9 +264,29 @@ def hiding_texts():
     return bool(getattr(_tls, "hide_text", False)) and bool(_text_off)
 
 
+_last_normal = set()  # v5: 마지막 보통 메뉴(막기 건 것) 맨 윗단 글자
+_from_off = {}        # v5: 글자 → True(전체 보기 때만 보임 = 꺼진 프로그램 항목) / False(보통 메뉴에도 보임). 이번 실행에서 본 것만
+
+
 def note_seen(items):
-    """items = [(비교 글자, 보인 글자)] 또는 [(비교 글자, 보인 글자, 아이콘)] — 메뉴를 만들 때마다 (아무 스레드)"""
+    """items = [(비교 글자, 보인 글자)] 또는 [(비교 글자, 보인 글자, 아이콘)] — 메뉴를 만들 때마다 (아무 스레드)
+    v5: 보통 메뉴면 그 글자들 = 꺼진 프로그램 항목 아님. 전체 보기 메뉴면 바로 앞 보통 메뉴(같은 선택)에 없던 글자 = 꺼진 프로그램 항목"""
+    items = list(items)
+    normal = bool(getattr(_tls, "hide_text", False))
+    keys = {it[0] for it in items if it[0]}
     with _lock:
+        if normal:
+            _last_normal.clear()
+            _last_normal.update(keys)
+            for k in keys:
+                _from_off[k] = False
+        else:
+            cand = {k for k in keys - _last_normal if _from_off.get(k) is not False}   # 보통 메뉴에 한 번이라도 보였으면 아님 (윈도우 11 항목이 처음 메뉴에만 늦게 붙는 것 대비)
+            new = sorted(k for k in cand if _from_off.get(k) is not True)
+            for k in cand:
+                _from_off[k] = True
+            if new:
+                log.info("전체 보기 때만 보인 글자 (꺼진 프로그램 항목) %d개: %s", len(new), ", ".join(new))
         for it in items:
             k, shown = it[0], it[1]
             if k and k not in _seen:
@@ -289,6 +312,15 @@ def seen_icons():
 def seen_texts():
     with _lock:
         return dict(_seen)
+
+
+def from_off_merge(saved):
+    """v5: 설정에 남긴 목록(saved) + 이번 실행에서 본 것 → 꺼진 프로그램 항목 글자 모음 (보통 메뉴에 보인 건 뺌)"""
+    with _lock:
+        d = dict(_from_off)
+    out = {k for k in (saved or ()) if isinstance(k, str) and d.get(k) is not False}
+    out.update(k for k, v in d.items() if v)
+    return out
 
 
 _dll_cache = {"t": 0.0, "names": frozenset()}

@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Ekran görüntüsü düğmesi",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Kırp: köşeleri veya kenarları sürükleyip Enter'a basın (veya çift tıklayın) · Esc = sıfırla · Shift = oranı koru",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "Yakalamalar PNG olarak Windows Ekran Görüntüleri klasörüne kaydedilir (Resimler › Ekran Görüntüleri).",
- "대신 지금 열린 4Dir 폴더에 저장": "Bunun yerine 4Dir'de açık klasöre kaydet"
+ "대신 지금 열린 4Dir 폴더에 저장": "Bunun yerine 4Dir'de açık klasöre kaydet",
+ "위 목록에서 꺼 둔 프로그램 항목": "Yukarıda kapatılan bir programın öğesi",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "Bu öğe yukarıdaki listede kapatılan bir programdan gelir; bu yüzden buradaki işaretten bağımsız olarak menüde görünmez.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "Menüde göstermek için o programı yukarıdaki listede açın.",
+ "연결 프로그램…": "Birlikte aç…",
+ "해당 경로 열기": "Dosya konumunu aç",
+ "설정 찾기": "Ayar bul",
+ "찾은 설정 없음": "Eşleşen ayar yok"
 }

@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Knap til skærmbillede",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Beskær: træk i hjørner eller kanter, og tryk Enter (eller dobbeltklik) · Esc = nulstil · Shift = bevar forhold",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "Optagelser gemmes som PNG i Windows-mappen Skærmbilleder (Billeder › Skærmbilleder).",
- "대신 지금 열린 4Dir 폴더에 저장": "Gem i stedet i den mappe, der er åben i 4Dir"
+ "대신 지금 열린 4Dir 폴더에 저장": "Gem i stedet i den mappe, der er åben i 4Dir",
+ "위 목록에서 꺼 둔 프로그램 항목": "Element fra et program slået fra ovenfor",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "Dette element kommer fra et program, der er slået fra i listen ovenfor, så det vises ikke i menuen uanset dette flueben.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "Slå programmet til i listen ovenfor for at vise det i menuen.",
+ "연결 프로그램…": "Åbn med…",
+ "해당 경로 열기": "Åbn filplacering",
+ "설정 찾기": "Find en indstilling",
+ "찾은 설정 없음": "Ingen matchende indstillinger"
 }

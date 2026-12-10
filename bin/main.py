@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.174"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 1           #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.175"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 10           #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -69,14 +69,23 @@ _FILE_LOG = [None]
 
 def set_file_log(on):
     """로그 파일(4Dir.log) 쓰기 켜고 끄기 — 0.9.118 기록 안 남기기면 끔 (사용자 메일 11/7 Ben: 로그도 쓰면 안 됨)"""
-    h = _FILE_LOG[0]
-    if on and h is None:
+    # 0.9.175 빌드 8 (12/10 화면 23초 멈춤: 3.4GB 를 하드디스크 F: 로 복사하는 동안 윈도우가 F: 쓰기를 모두 세워
+    # 화면 스레드가 4Dir.log 한 줄 쓰다 묶임 — NtWriteFile 표본 15/15): 파일 쓰기는 뒤 스레드(QueueListener)로, 화면은 줄만 넘김
+    cur = _FILE_LOG[0]
+    if on and cur is None:
+        import queue as _queue
         h = _SafeRotatingHandler(os.path.join(LOG_DIR, "4Dir.log"), maxBytes=2_000_000, backupCount=3, encoding="utf-8")
         h.setFormatter(logging.Formatter("%(asctime)s.%(msecs)03d %(levelname)s [%(name)s] %(message)s", "%H:%M:%S"))
-        log.addHandler(h)
-        _FILE_LOG[0] = h
-    elif not on and h is not None:
-        log.removeHandler(h)
+        q = _queue.SimpleQueue()
+        lis = logging.handlers.QueueListener(q, h)
+        lis.start()
+        qh = logging.handlers.QueueHandler(q)
+        log.addHandler(qh)
+        _FILE_LOG[0] = (qh, lis, h)
+    elif not on and cur is not None:
+        qh, lis, h = cur
+        log.removeHandler(qh)
+        lis.stop()   # 남은 줄 다 쓰고 멈춤
         h.close()
         _FILE_LOG[0] = None
         if not log.handlers:
@@ -104,6 +113,19 @@ if not log.handlers:
 
 def _excepthook(t, v, tb):
     log.error("처리 안 된 예외:\n%s", "".join(traceback.format_exception(t, v, tb)))
+
+
+def _log_flush_at_exit():
+    """빌드 8: 끝날 때 기록 대기줄을 다 쓰고 닫음"""
+    if _FILE_LOG[0] is not None:
+        try:
+            _FILE_LOG[0][1].stop()
+        except Exception:
+            pass
+
+
+import atexit as _atexit  # noqa: E402
+_atexit.register(_log_flush_at_exit)
 
 
 sys.excepthook = _excepthook
@@ -1111,6 +1133,7 @@ OPTS = {"show_hidden": False, "show_ext": True, "checkboxes": False,
 NPANES = 6   # 처음 만들어 두는 칸 수 (위 줄 0,1,4 / 아래 줄 2,3,5). 직접 지정(가로x세로)이면 필요할 때 더 만듦
 MAX_COLS, MAX_ROWS = 5, 4   # 직접 지정 최대 가로 5 x 세로 4 = 20칸
 # 칸별 보기 방식
+BOLD_SLACK = 8   # 0.9.175 빌드 9 토론 #34: 굵은 이름은 고른 상태로 그릴 때 몇 px 더 필요 (q34 캡처 실측)
 LIST_MAX_W = 360   # 0.9.149 토론 #13: 목록 보기 한 칸 최대 폭 (더 긴 이름은 … — 탐색기도 아주 긴 이름은 줄임)
 VIEW_MODES = [("details", T("자세히"), 16), ("list", T("목록"), 16), ("small", T("작은 아이콘"), 16),
               ("medium", T("보통 아이콘"), 48), ("large", T("큰 아이콘"), 96), ("xlarge", T("아주 큰 아이콘"), 256)]
@@ -1862,6 +1885,18 @@ def ctx_text_rows():
     return sorted(d.items(), key=lambda kv: kv[1].lower())
 
 
+def ctx_text_from_off():
+    """0.9.175 빌드 1 (12/9 사용자 '옵션 켜있는데 왜 리스트에 안 뜨지?'): '끈 항목까지 모두 보기' 때만 보인 글자
+    = 위 목록에서 꺼 둔 프로그램이 붙이는 항목 (설정 ctx_text_from_off 에 남김)"""
+    saved = SETTINGS.data.get("ctx_text_from_off") or []
+    if not isinstance(saved, list):
+        saved = []
+    out = menublock.from_off_merge(saved)
+    if sorted(out) != sorted(k for k in saved if isinstance(k, str)):
+        SETTINGS["ctx_text_from_off"] = sorted(out)[-menublock.SEEN_MAX:]
+    return out
+
+
 def _ctx_ext_warn(parent, name):
     """윈도우 기본 항목을 끌 때 한 번 묻기 (시험은 이 함수를 바꿔 끼움). 반환 True = 끔"""
     return QtWidgets.QMessageBox.warning(
@@ -1998,6 +2033,10 @@ def ctx_ext_dialog(parent):
         tbl.setItem(trow0, 0, ei)
         tbl.setSpan(trow0, 0, 1, 5)
     n_ico = 0
+    # 0.9.175 빌드 1: '끈 항목까지 모두 보기' 때만 보인 글자 = 위에서 꺼 둔 프로그램 항목 → 회색 + 안내 (위에서 끈 게 하나도 없으면 표시 안 함)
+    foff = ctx_text_from_off() if off else set()
+    grey = tbl.palette().color(QtGui.QPalette.Disabled, QtGui.QPalette.Text)
+    n_foff = 0
     for j, (k, shown) in enumerate(trows):
         r = trow0 + j
         it = QtWidgets.QTableWidgetItem()
@@ -2005,9 +2044,16 @@ def ctx_ext_dialog(parent):
         it.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled | Qt.ItemIsSelectable)
         it.setCheckState(Qt.Unchecked if k in toff else Qt.Checked)
         tbl.setItem(r, 0, it)
-        for c, txt in enumerate([shown, T("메뉴 글자로 숨김"), "-", "-"], 1):
+        is_foff = k in foff
+        n_foff += is_foff
+        for c, txt in enumerate([shown, T("위 목록에서 꺼 둔 프로그램 항목") if is_foff else T("메뉴 글자로 숨김"), "-", "-"], 1):
             ci = QtWidgets.QTableWidgetItem(txt)
-            ci.setToolTip(T("4Dir 우클릭 메뉴에서 이 글자의 항목만 숨깁니다. 메뉴 뜨는 속도는 그대로입니다."))
+            if is_foff:
+                ci.setForeground(grey)
+                ci.setToolTip(T("위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.") + "\n"
+                              + T("메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요."))
+            else:
+                ci.setToolTip(T("4Dir 우클릭 메뉴에서 이 글자의 항목만 숨깁니다. 메뉴 뜨는 속도는 그대로입니다."))
             if c == 1:
                 ico = _ctx_text_icon(k)   # 0.9.172 빌드 2
                 if ico is not None:
@@ -2018,7 +2064,7 @@ def ctx_ext_dialog(parent):
                     _bl.fill(Qt.transparent)
                     ci.setIcon(QtGui.QIcon(_bl))
             tbl.setItem(r, c, ci)
-    log.info("항목 고르기 글자 줄 %d개 (아이콘 %d개)", len(trows), n_ico)
+    log.info("항목 고르기 글자 줄 %d개 (아이콘 %d개 · 꺼 둔 프로그램 항목 %d개)", len(trows), n_ico, n_foff)
     hh = tbl.horizontalHeader()
     hh.setSectionResizeMode(1, QtWidgets.QHeaderView.Stretch)
     for c in (0, 2, 3, 4):
@@ -3191,6 +3237,11 @@ class DirModel(QtCore.QAbstractTableModel):
             f = QtGui.QFont()
             f.setBold(True)
             return f
+        elif (role == QR.Font and COLOR_RULES.any_bold and not e[7] and self.path != THIS_PC
+              and COLOR_RULES.bold(e[0], e[1], e[3])):   # 0.9.175 빌드 6 파일 색 규칙 '굵게'
+            f = QtGui.QFont()
+            f.setBold(True)
+            return f
         elif role == QR.Background and self._hl_ok is not None and self._hl_ok(e):   # 0.9.162 빌드 9 강조 필터
             return QtGui.QColor(HL_BG[bool(SETTINGS["dark"])])
         elif role == QR.Background and LABELS.data:
@@ -3788,7 +3839,14 @@ class CheckDelegate(QtWidgets.QStyledItemDelegate):
             if c is None or c[0] != key:
                 sz = super().sizeHint(opt, idx)
                 c = self._lw = (key, sz.width() - fm.horizontalAdvance(m.data(idx, QR.Display) or ""), sz.height())
-            tw = c[1] + fm.horizontalAdvance(m.data(idx, QR.Display) or "")
+            e = m.rows[idx.row()]
+            if COLOR_RULES.any_bold and not e[7] and m.path != THIS_PC and COLOR_RULES.bold(e[0], e[1], e[3]):
+                bf = QtGui.QFont(opt.font)   # 0.9.175 빌드 9 토론 #34: 색 규칙 '굵게' 이름은 굵은 글자 폭으로 (보통 폭으로 재면 … 로 잘림)
+                bf.setBold(True)
+                fm = QtGui.QFontMetrics(bf)
+                tw = c[1] + fm.horizontalAdvance(m.data(idx, QR.Display) or "") + BOLD_SLACK
+            else:
+                tw = c[1] + fm.horizontalAdvance(m.data(idx, QR.Display) or "")
             return QtCore.QSize(tw if SETTINGS["list_full_names"] else min(tw, LIST_MAX_W), c[2])
         sz = super().sizeHint(opt, idx)
         if isinstance(opt.widget, QtWidgets.QTreeView):
@@ -3797,6 +3855,10 @@ class CheckDelegate(QtWidgets.QStyledItemDelegate):
               and opt.widget.flow() == QtWidgets.QListView.TopToBottom and opt.widget.isWrapping()):   # 0.9.149 토론 #13 목록 보기
             if not SETTINGS["list_full_names"]:   # 0.9.166 빌드 4 토론 #29: 켜면 긴 이름도 줄이지 않음
                 sz.setWidth(min(sz.width(), LIST_MAX_W))
+        elif (isinstance(opt.widget, QtWidgets.QListView) and opt.widget.viewMode() == QtWidgets.QListView.ListMode
+              and opt.widget.flow() == QtWidgets.QListView.LeftToRight and opt.widget.gridSize().isValid()):
+            # 0.9.175 빌드 9 토론 #34: 작은 아이콘 = 칸(격자) 200 인데 항목은 글자 폭(예 80) → 고르면 그 폭에서 … 로 잘림. 칸 폭에 맞춤
+            sz.setWidth(opt.widget.gridSize().width() - 4)
         elif isinstance(opt.widget, QtWidgets.QListView) and opt.widget.viewMode() == QtWidgets.QListView.IconMode:
             # v0.9.96: 아이콘 보기는 모든 칸 같은 크기(uniformItemSizes) → 칸 크기를 격자에 맞춤. 전엔 Qt 가 고른 한 항목의 크기를 다 같이 써서
             # 그 항목이 낮으면(예: K:\ 의 .psd 43px) 모든 이름이 잘림 (11/5 사용자 제보 '외장하드 최상위 보통 아이콘', 재현 rect 90x43)
@@ -4715,7 +4777,9 @@ class HoverHeader(QtWidgets.QHeaderView):
 class DetailView(ViewMixin, QtWidgets.QTreeView):
     # 탐색기처럼 목록 왼쪽·머리줄 아래에 빈 띠 → 파일이 꽉 차도 빈 곳을 눌러 폴더 메뉴(커밋 등)·선택 해제 가능 (10/6 사용자 요청)
     # v0.9.89 사용자: 열이 스크롤바까지 차면 오른쪽 빈 곳이 없음 → 오른쪽에도 같은 띠 (빈 곳 더블클릭 = 상위 폴더)
-    GUTTER_L, GUTTER_T, GUTTER_R = 14, 6, 14
+    # 0.9.175 빌드 5 (12/10 사용자 '좌우 여백 좁아서 빈 곳 클릭 어렵다 · 아래 빈 곳은 스크롤바가 두꺼워지며 가려 우클릭 안 됨'):
+    # 양옆 14→24 · 아래 띠 16 (목록과 가로 스크롤바 사이 — 목록이 꽉 차도 아래 빈 곳 우클릭)
+    GUTTER_L, GUTTER_T, GUTTER_R, GUTTER_B = 20, 6, 20, 16
     _wacc = 0
 
     def wheelEvent(self, ev):
@@ -4746,7 +4810,7 @@ class DetailView(ViewMixin, QtWidgets.QTreeView):
             h = self.header()
             hh = h.height() if not h.isHidden() else 0
             m = self.viewportMargins()
-            want = (self.GUTTER_L, hh + self.GUTTER_T, self.GUTTER_R, 0)
+            want = (self.GUTTER_L, hh + self.GUTTER_T, self.GUTTER_R, self.GUTTER_B)
             if (m.left(), m.top(), m.right(), m.bottom()) != want:
                 self.setViewportMargins(*want)
             vg = self.viewport().geometry()
@@ -5313,6 +5377,7 @@ class Page(QtWidgets.QWidget):
                 v.setSpacing(4)
                 v.setGridSize(QtCore.QSize(max(px + 40, 90), px + 44))
             v.setWordWrap(mode not in ("list", "small"))
+            v.setSelectionRectVisible(True)   # 0.9.175 빌드 9 토론 #31: 목록·작은 아이콘(ListMode)은 Qt 기본이 사각형 안 그림 → 끌어 고를 때 사각형 안 보였음
             v.setIconSize(QtCore.QSize(px, px))
             # v0.9.67: setMovement(Static)·setViewMode 가 Qt 안에서 '끌기'를 꺼 버림 → 아이콘·목록 보기에서 파일을 끌면
             # 끌기 대신 사각형 선택이 됨(10/24 사용자 제보 '하나 끌었는데 여러 개 선택', 재현: dragEnabled=False 실측). 다시 켬
@@ -5758,10 +5823,11 @@ class Page(QtWidgets.QWidget):
             v.scrollTo(idx, QtWidgets.QAbstractItemView.PositionAtCenter)
         elif self.new_from is not None and time.time() - self.new_from[1] < 30 and \
                 os.path.normcase(self.new_from[3]) == os.path.normcase(path) and \
-                [n for n in names if n not in self.new_from[0]]:
+                [n for n in names if n not in self.new_from[0] and not n.startswith(GROUP_MARK)]:
+            # 0.9.175 빌드 3 (12/10 중국 사용자 '새 폴더 만들면 이름 바꾸기 상태가 안 됨'): 날짜 묶음 제목 줄(今天 등)도 새로 생긴 것으로 세어 2개 → 이름 편집 안 됐음
             # ★붙여넣은 그 폴더에서만 (10/13: 같은 이름 덮어쓰기라 새 것이 없으면 기다림이 남아, 30초 안에 다른 폴더로 들어가면 전부 선택됐음)
             # 붙여넣기·끌어 놓기·다른 칸으로 보내기 → 새로 생긴 것을 선택 (탐색기와 같게)
-            new = [n for n in names if n not in self.new_from[0]]
+            new = [n for n in names if n not in self.new_from[0] and not n.startswith(GROUP_MARK)]
             edit = len(self.new_from) > 2 and self.new_from[2] == "edit" and len(new) == 1
             self.new_from = None
             if edit:   # 새로 만들기로 생긴 것 → 이름 편집
@@ -7284,7 +7350,9 @@ class Page(QtWidgets.QWidget):
 
     def context_menu(self, view, ev):
         _t0 = time.perf_counter()   # 0.9.123 우클릭 지연 진단 (4Dir 항목 준비 시간)
-        idx = view.indexAt(view.viewport().mapFromGlobal(ev.globalPos()))
+        vpt = view.viewport().mapFromGlobal(ev.globalPos())
+        # 0.9.175 빌드 5: 목록 칸 밖(양옆·아래 빈 띠) = 빈 곳 — indexAt 은 칸 밖 아래 자리도 가려진 줄 번호를 돌려줌(실측 10번째 줄)
+        idx = view.indexAt(vpt) if view.viewport().rect().contains(vpt) else QtCore.QModelIndex()
         if idx.isValid() and not self.sel.isSelected(self.model_.index(idx.row(), 0)):
             self.sel.select(self.model_.index(idx.row(), 0), QtCore.QItemSelectionModel.ClearAndSelect | QtCore.QItemSelectionModel.Rows)
             view.setCurrentIndex(self.model_.index(idx.row(), 0))
@@ -10404,6 +10472,12 @@ class Pane(QtWidgets.QFrame):
             m.addAction(T("새 창으로 열기"), lambda: main.open_window(tp))
             a = m.addAction(T("윈도우 탐색기에서 열기"), lambda: open_in_explorer(tp))   # 0.9.128 이름 맞춤
             a.setEnabled(not is_search(tp))   # 검색 결과는 탐색기로 못 엶
+
+            def add_fav(tp=tp):   # 0.9.175 빌드 2 (12/10 사용자 '탭에는 즐겨찾기 추가가 없네?')
+                ok = FAV.add(tp)
+                log.info("탭 우클릭 즐겨찾기 추가 %s → %s", tp, "추가" if ok else "이미 있음")
+            a = m.addAction(mlabel(T("이 폴더를 ★4Dir 즐겨찾기에 추가"), "add_fav"), add_fav)
+            a.setEnabled(tp != THIS_PC and not is_search(tp))
         if main is not None:
             m.addSeparator()
             rec = m.addMenu(T("최근 닫은 탭 (Ctrl+Shift+T)"))
@@ -12091,6 +12165,30 @@ class SettingsDialog(QtWidgets.QDialog):
         self.cats.setFont(f)
         self.stack = QtWidgets.QStackedWidget()
         left = QtWidgets.QVBoxLayout()   # v0.9.106 사용자 11/5: 카테고리 아래 빈 곳에 후원
+        # 0.9.175 빌드 10 (토론 #32 + 사용자 12/10 '설정창에 검색 칸 추가'): 글자 치면 모든 페이지 항목에서 찾아 카테고리 자리에 결과
+        self.find = QtWidgets.QLineEdit()
+        self.find.setObjectName("settingsFind")
+        self.find.setPlaceholderText("🔍 " + T("설정 찾기"))
+        self.find.setClearButtonEnabled(True)
+        self.find.setFixedWidth(170)
+        self.find_res = QtWidgets.QListWidget()
+        self.find_res.setObjectName("settingsFindRes")
+        self.find_res.setFixedWidth(170)
+        self.find_res.setWordWrap(True)
+        self.find_res.setVerticalScrollMode(QtWidgets.QAbstractItemView.ScrollPerPixel)
+        self.find_res.setSpacing(3)
+        self.find_res.setAlternatingRowColors(True)
+        self.find_res.hide()
+        self.find_res.itemClicked.connect(self._find_go)
+        self.find_res.itemActivated.connect(self._find_go)
+        self._find_t = QtCore.QTimer(self)
+        self._find_t.setSingleShot(True)
+        self._find_t.setInterval(200)
+        self._find_t.timeout.connect(self._find_run)
+        self.find.textChanged.connect(lambda *_: self._find_t.start())
+        self.find.returnPressed.connect(self._find_first)
+        left.addWidget(self.find)
+        left.addWidget(self.find_res, 1)
         left.addWidget(self.cats)   # 높이는 항목 수만큼 (아래 _fit_cats) → 바로 밑에 후원
         if SITE_URL or DONATE_URL:
             don = QtWidgets.QPushButton(T("♥ 후원하기"))
@@ -12116,7 +12214,8 @@ class SettingsDialog(QtWidgets.QDialog):
             self.home_link = home
             left.addSpacing(6)
             left.addWidget(home)
-        left.addStretch(1)
+        self._left_stretch = QtWidgets.QWidget()   # 찾기 결과 안 보일 때만 빈 곳 차지
+        left.addWidget(self._left_stretch, 1)
         outer.addLayout(left)
         right = QtWidgets.QVBoxLayout()
         right.addWidget(self.stack, 1)
@@ -12171,6 +12270,110 @@ class SettingsDialog(QtWidgets.QDialog):
         self.cats.setCurrentRow(0)
         self._make_copyable()
         log.info("설정 창 열기")
+
+    # ---- 0.9.175 빌드 10 설정 찾기 ----
+    @staticmethod
+    def _find_text(wd):
+        if isinstance(wd, QtWidgets.QLabel):
+            t = wd.text()
+            if "<" in t and ">" in t:   # 서식 글자(링크 등)
+                t = QtGui.QTextDocumentFragment.fromHtml(t).toPlainText()
+        elif isinstance(wd, QtWidgets.QAbstractButton):
+            t = wd.text().replace("&&", "\0").replace("&", "").replace("\0", "&")
+        elif isinstance(wd, QtWidgets.QGroupBox):
+            t = wd.title()
+        else:
+            return ""
+        return " ".join(t.split())
+
+    def _find_run(self):
+        q = " ".join(self.find.text().split()).casefold()
+        if not q:
+            self.find_res.hide()
+            self.cats.show()
+            self._left_stretch.show()
+            return
+        lz = getattr(self, "_lazy", {})
+        for key in list(lz):   # 늦게 만드는 페이지(단축키)도 찾으려면 만들어 둠 (처음 한 번)
+            self._ensure_page(self.PAGES.index(key))
+        t0 = time.perf_counter()
+        self.find_res.clear()
+        n = 0
+        for row in range(self.stack.count()):
+            page = self.stack.widget(row)
+            title = self.cats.item(row).text()
+            seen = set()
+            hits = []
+            for wd in page.findChildren(QtWidgets.QWidget):
+                if isinstance(wd, QtWidgets.QTableWidget):   # 단축키 표 등: 첫 칸(기능 이름)
+                    for r in range(wd.rowCount()):
+                        ti = wd.item(r, 0)
+                        if ti is not None:
+                            hits.append((" ".join(ti.text().split()), (wd, r)))
+                    continue
+                hits.append((self._find_text(wd), wd))
+            for t, wd in hits:
+                if not t or q not in t.casefold() or t in seen:
+                    continue
+                seen.add(t)
+                it = QtWidgets.QListWidgetItem((t if len(t) <= 70 else t[:68] + "…") + "\n› " + title)
+                it.setToolTip(t)
+                it.setData(Qt.UserRole, (row, wd))
+                self.find_res.addItem(it)
+                n += 1
+                if n >= 200:
+                    break
+            if n >= 200:
+                break
+        if not n:
+            it = QtWidgets.QListWidgetItem(T("찾은 설정 없음"))
+            it.setFlags(Qt.NoItemFlags)
+            self.find_res.addItem(it)
+        self.cats.hide()
+        self._left_stretch.hide()
+        self.find_res.show()
+        log.info("설정 찾기 %r → %d개 %.0fms", q, n, (time.perf_counter() - t0) * 1000)
+
+    def _find_first(self):
+        it = self.find_res.item(0)
+        if it is not None and it.data(Qt.UserRole):
+            self._find_go(it)
+
+    def _find_go(self, it):
+        d = it.data(Qt.UserRole) if it is not None else None
+        if not d:
+            return
+        row, wd = d
+        self.cats.setCurrentRow(row)
+        c = wd[0] if isinstance(wd, tuple) else wd   # 페이지 안 탭(키보드·마우스 등)이 다른 탭이면 그 탭으로
+        while shiboken6.isValid(c) and c.parentWidget() is not None and c is not self.stack:
+            par = c.parentWidget()
+            if isinstance(par, QtWidgets.QStackedWidget) and par is not self.stack:
+                tw = par.parentWidget()
+                if isinstance(tw, QtWidgets.QTabWidget):
+                    tw.setCurrentWidget(c)   # 탭 줄 표시까지 같이
+                else:
+                    par.setCurrentWidget(c)
+            c = par
+        if isinstance(wd, tuple):   # 표의 한 줄
+            tbl, r = wd
+            if shiboken6.isValid(tbl):
+                tbl.setCurrentCell(r, 1 if tbl.columnCount() > 1 else 0)   # 이름 칸은 고를 수 없음 → 키 칸
+                tbl.scrollToItem(tbl.item(r, 0), QtWidgets.QAbstractItemView.PositionAtCenter)
+                log.info("설정 찾기 → %s 페이지 표 %d번째 줄 %r", self.PAGES[row], r, tbl.item(r, 0).text()[:60])
+            return
+        try:
+            p = wd.parentWidget()
+            while p is not None and not isinstance(p, QtWidgets.QScrollArea):
+                p = p.parentWidget()
+            if p is not None:
+                p.ensureWidgetVisible(wd, 40, 60)
+            old = wd.styleSheet()
+            wd.setStyleSheet(old + ";background:#fff1a8;color:#000000;")
+            QtCore.QTimer.singleShot(1800, lambda w=wd, o=old: w.setStyleSheet(o) if shiboken6.isValid(w) else None)
+        except RuntimeError:
+            return
+        log.info("설정 찾기 → %s 페이지 %r", self.PAGES[row], self._find_text(wd)[:60])
 
     def _make_copyable(self):
         """설정 창 글자 복사 (0.9.120 빌드 3 사용자 11/10 '글자가 복사가 안 돼서 매번 쳐야 됨'):
@@ -13265,12 +13468,91 @@ class PreviewPane(QtWidgets.QFrame):
         if self.bare():
             QtCore.QTimer.singleShot(0, self._apply_bare)
 
+    def shown_path(self):
+        """0.9.175 빌드 10 토론 #33: 지금 미리보기 중인 파일·폴더 하나 (없거나 사라졌으면 None)"""
+        p = getattr(self, "_shown", None)
+        return p if p and os.path.exists(p) else None
+
+    _DBL_SKIP = (QtWidgets.QAbstractButton, QtWidgets.QAbstractSlider, QtWidgets.QLineEdit, QtWidgets.QComboBox,
+                 QtWidgets.QAbstractSpinBox, QtWidgets.QScrollBar, QtWidgets.QTabBar)
+
+    def _hook_dbl(self):
+        """0.9.175 빌드 10 토론 #33: 미리보기 안 그림·이름 등은 더블클릭을 스스로 받아 버림(Canvas 실측) → 가로채서 열기.
+        단추·막대·입력칸·글자 편집 칸(단어 고르기)·목록(장면 띠)은 원래대로"""
+        hooked = self.__dict__.setdefault("_dbl_hooked", set())
+        for wd in [self] + self.findChildren(QtWidgets.QWidget):
+            k = id(wd)
+            if k in hooked or isinstance(wd, self._DBL_SKIP):
+                continue
+            par = wd.parentWidget()
+            if isinstance(par, (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit, QtWidgets.QAbstractItemView)) or isinstance(wd, (QtWidgets.QPlainTextEdit, QtWidgets.QTextEdit, QtWidgets.QAbstractItemView)):
+                continue
+            wd.installEventFilter(self)
+            hooked.add(k)
+
+    def mouseDoubleClickEvent(self, ev):
+        """0.9.175 빌드 10 토론 #33: 미리보기 내용 더블클릭 = 그 파일 열기 (폴더는 그 폴더로 이동)"""
+        p = self.shown_path()
+        if ev.button() != Qt.LeftButton or not p:
+            return super().mouseDoubleClickEvent(ev)
+        self._open_shown()
+
+    def _open_shown(self):
+        p = self.shown_path()
+        if not p:
+            return
+        main = self.main if self.main in WINDOWS else next(iter(WINDOWS), None)
+        if os.path.isdir(p):
+            log.info("미리보기 → 폴더 열기 %s", p)
+            if main is not None and main.pane() is not None:
+                main.pane().go(p)
+        else:
+            log.info("미리보기 → 파일 열기 %s", p)
+            open_file(p)
+
+    def _open_with_shown(self):
+        """연결 프로그램 고르기 (윈도우 '연결 프로그램' 창) — 뒤 스레드에서 (창이 뜰 때까지 화면 안 굳게)"""
+        p = self.shown_path()
+        if not p:
+            return
+        log.info("미리보기 → 연결 프로그램 고르기 %s", p)
+        try:   # 4Dir(앞에 있는 창)가 띄우는 OpenWith.exe 창이 앞으로 나올 수 있게 (안 넘기면 창이 안 보이고 남음 — 뒤 프로세스로 시험 실측)
+            ctypes.windll.user32.AllowSetForegroundWindow(-1)
+        except Exception:
+            pass
+
+        def run():
+            try:
+                from win32com.shell import shell as _sh, shellcon as _sc
+                _sh.ShellExecuteEx(fMask=_sc.SEE_MASK_INVOKEIDLIST | _sc.SEE_MASK_FLAG_NO_UI, lpVerb="openas", lpFile=p, nShow=1)
+            except Exception as ex:
+                log.warning("연결 프로그램 창 실패 %s: %s", p, ex)
+        threading.Thread(target=run, name="openas", daemon=True).start()
+
+    def _reveal_shown(self):
+        """해당 경로 열기: 지금 칸을 그 파일이 있는 폴더로 옮기고 그 파일을 고름"""
+        p = self.shown_path()
+        main = self.main if self.main in WINDOWS else next(iter(WINDOWS), None)
+        if not p or main is None or main.pane() is None:
+            return
+        d = os.path.dirname(p.rstrip("\\")) or p
+        log.info("미리보기 → 해당 경로 열기 %s", p)
+        main.pane().view().navigate(d, select=os.path.basename(p.rstrip("\\")))
+
     def contextMenuEvent(self, ev):
-        """0.9.147: 붙인 칸·따로 창 같은 메뉴 — 따로 창으로 떼기 / 4Dir 창에 붙이기, 항상 위(따로 창일 때), 닫기"""
+        """0.9.147: 붙인 칸·따로 창 같은 메뉴 — 따로 창으로 떼기 / 4Dir 창에 붙이기, 항상 위(따로 창일 때), 닫기
+        0.9.175 빌드 10 토론 #33: 맨 위에 열기 · 연결 프로그램 · 해당 경로 열기 (미리보기 중인 것이 하나일 때)"""
         m = QtWidgets.QMenu(self)
         main = self.main if self.main in WINDOWS else next(iter(WINDOWS), None)
         if main is None:
             return
+        sp = self.shown_path()
+        if sp:
+            m.addAction(T("열기"), self._open_shown)
+            if os.path.isfile(sp):
+                m.addAction(T("연결 프로그램…"), self._open_with_shown)
+            m.addAction(T("해당 경로 열기"), self._reveal_shown)
+            m.addSeparator()
         if SETTINGS["preview_dock"]:
             m.addAction(T("따로 창으로 떼기"), lambda: main.set_preview_dock(False))
         else:
@@ -13815,6 +14097,10 @@ class PreviewPane(QtWidgets.QFrame):
         return False
 
     def eventFilter(self, obj, ev):
+        if (ev.type() == QtCore.QEvent.MouseButtonDblClick and obj is not self and ev.button() == Qt.LeftButton
+                and id(obj) in self.__dict__.get("_dbl_hooked", ()) and self.shown_path()):
+            self._open_shown()   # 0.9.175 빌드 10 토론 #33
+            return True
         if ev.type() == QtCore.QEvent.Show and self.bare() and obj in getattr(self, "_bare_ws", ()):
             QtCore.QTimer.singleShot(0, obj.hide)   # 0.9.154 '내용만 보기': 형식마다 다시 보이게 하는 곳이 많아 보일 때 바로 숨김
         if ev.type() == QtCore.QEvent.KeyPress and self.movie is not None and obj in (getattr(self, "gif_strip", None), getattr(self, "gif_slider", None)):
@@ -14285,11 +14571,14 @@ class PreviewPane(QtWidgets.QFrame):
         self._extra_key = ekey   # _drop_extra 가 지우므로 그 뒤에
         self.btn_inspect.setVisible(False)
         self.btn_seq.setVisible(False)
+        if len(rows) != 1:
+            self._shown = None   # 0.9.175 빌드 10: 여러 개·없음 = 열기 항목 없음 (썸네일 줄로 먼저 빠지는 경우 포함)
         if len(rows) > 1 and self._film_show(rows, v):   # 0.9.128 그림 여러 개 → 썸네일 줄
             return
         self._film_hide()
         if len(rows) != 1:
             self.cur = None
+            self._shown = None
             self._set_pic(None)
             if rows:
                 es = [v.model_.rows[r] for r in rows]
@@ -14310,6 +14599,8 @@ class PreviewPane(QtWidgets.QFrame):
 
     def _show_one(self, e, path, v):
         """파일·폴더 하나 화면 (형식별 미리보기·정보 표) — 칸에서 고른 것 / 폴더 미리보기에서 누른 것(0.9.132 빌드 5) 공용"""
+        self._shown = path   # 0.9.175 빌드 10 토론 #33 더블클릭·우클릭 열기
+        QtCore.QTimer.singleShot(0, self._hook_dbl)   # 형식별 화면(아래에서 새로 생김)까지 더블클릭 가로채기
         self.name.setText(e[7] or e[0])
         rows = [(T("종류"), shellops.type_for(e[0], e[1]))]
         if e[1] and os.path.isdir(path) and not (devices.is_dev(path) or archives.is_arc(path)):
@@ -16967,11 +17258,17 @@ class Main(QtWidgets.QMainWindow):
     def edit_color_rules(self, parent=None):
         """파일 색 규칙 편집 (0.9.127 빌드 5) → 저장하고 열린 목록 모두 다시 그림. parent = 설정 창에서 열면 그 위에 (0.9.155 빌드 2)"""
         log.info("파일 색 규칙 창 열기 (%s)", "설정 창" if isinstance(parent, QtWidgets.QWidget) else "도구 메뉴")
-        d = colorrules.RulesDialog(parent if isinstance(parent, QtWidgets.QWidget) else self, SETTINGS["color_rules"])
+        d = colorrules.RulesDialog(parent if isinstance(parent, QtWidgets.QWidget) else self, SETTINGS["color_rules"],
+                                   on_apply=self._apply_color_rules)   # 0.9.175 빌드 6 적용 단추
         if d.exec() != QtWidgets.QDialog.Accepted:
             return
-        SETTINGS["color_rules"] = d.result_rules()
+        self._apply_color_rules(d.result_rules())
+
+    def _apply_color_rules(self, rules):
+        """색 규칙 저장 + 열린 목록 모두 다시 그림 (저장·적용 단추 공용)"""
+        SETTINGS["color_rules"] = rules
         COLOR_RULES.load(SETTINGS["color_rules"])
+        log.info("파일 색 규칙 저장 %d개", len(rules))
         for md in list(MODELS):
             n = md.rowCount()
             if n:

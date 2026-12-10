@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Nút chụp màn hình",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Cắt: kéo góc hoặc cạnh rồi nhấn Enter (hoặc nhấp đúp) · Esc = đặt lại · Shift = giữ tỉ lệ",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "Ảnh chụp được lưu dạng PNG vào thư mục Ảnh chụp màn hình của Windows (Ảnh › Ảnh chụp màn hình).",
- "대신 지금 열린 4Dir 폴더에 저장": "Lưu vào thư mục đang mở trong 4Dir thay vào đó"
+ "대신 지금 열린 4Dir 폴더에 저장": "Lưu vào thư mục đang mở trong 4Dir thay vào đó",
+ "위 목록에서 꺼 둔 프로그램 항목": "Mục của chương trình đã tắt ở trên",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "Mục này do một chương trình đã tắt ở danh sách trên thêm vào, nên không hiện trong menu dù có đánh dấu ở đây.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "Để hiện trong menu, hãy bật chương trình đó ở danh sách trên.",
+ "연결 프로그램…": "Mở bằng…",
+ "해당 경로 열기": "Mở vị trí tệp",
+ "설정 찾기": "Tìm cài đặt",
+ "찾은 설정 없음": "Không có cài đặt phù hợp"
 }

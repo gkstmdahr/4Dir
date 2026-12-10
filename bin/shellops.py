@@ -282,6 +282,42 @@ def _enqueue(desc, run):
     return job["id"]
 
 
+def _watch_op_window(stop):
+    """0.9.175 빌드 7 (사용자 12/10 '파일 바꾸기 또는 건너뛰기 창을 못 봤다 — 최상단으로 안 올라옴'):
+    윈도우 진행 창(OperationStatusWindow)은 주인 창이 없어 4Dir '항상 위'·앞에 있는 탐색기 뒤에 깔림.
+    작업 도는 동안만 0.3초마다 이 프로세스의 진행 창을 보고, 제목에 % 가 없는 확인·오류 상태(처음 제목 '진행률' 제외)면
+    맨 위로 올리고(활성화 없이) 작업 표시줄 깜빡임, 진행 중으로 돌아오면 맨 위 풂."""
+    import win32process
+    pid = os.getpid()
+    first, up = {}, set()
+    while not stop.wait(0.3):
+        try:
+            hs = []
+            win32gui.EnumWindows(lambda h, _: hs.append(h) if win32gui.GetClassName(h) == "OperationStatusWindow"
+                                 and win32process.GetWindowThreadProcessId(h)[1] == pid else None, None)
+            for h in hs:
+                t = win32gui.GetWindowText(h)
+                first.setdefault(h, t)
+                ask = win32gui.IsWindowVisible(h) and t != first[h] and "%" not in t
+                if ask and h not in up:
+                    win32gui.SetWindowPos(h, win32con.HWND_TOPMOST, 0, 0, 0, 0,
+                                          win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | win32con.SWP_NOACTIVATE | win32con.SWP_SHOWWINDOW)
+                    try:
+                        win32gui.FlashWindowEx(h, win32con.FLASHW_ALL | win32con.FLASHW_TIMERNOFG, 0, 0)
+                    except Exception:
+                        pass
+                    up.add(h)
+                    log.info("파일작업 확인 창 맨 위로: %r", t)
+                elif not ask and h in up and win32gui.IsWindow(h):
+                    win32gui.SetWindowPos(h, win32con.HWND_NOTOPMOST, 0, 0, 0, 0,
+                                          win32con.SWP_NOMOVE | win32con.SWP_NOSIZE | win32con.SWP_NOACTIVATE)
+                    up.discard(h)
+                    log.info("파일작업 확인 끝 → 맨 위 풂: %r", t)
+        except Exception:
+            log.exception("진행 창 살피기 실패")
+            return
+
+
 def file_op(hwnd, func, srcs, dst=None, flags=0, done=None):
     """SHFileOperation 을 별도 스레드에서 실행 (UI 멈춤 방지). done(result, aborted) 콜백은 작업 스레드에서 호출됨.
     빌드 20: 복사·이동은 대기열(하나씩), 지우기·이름 바꾸기는 바로"""
@@ -291,10 +327,14 @@ def file_op(hwnd, func, srcs, dst=None, flags=0, done=None):
         name = FO_NAMES.get(func, str(func))
         log.info("파일작업 시작 %s n=%d dst=%s flags=0x%x first=%s", name, len(srcs), dst, flags, srcs[:1])
         res, aborted = -1, False
+        stop = threading.Event()
+        threading.Thread(target=_watch_op_window, args=(stop,), daemon=True, name="op-window").start()
         try:
             res, aborted = shell.SHFileOperation((hwnd, func, "\0".join(srcs), dst, flags))
         except Exception:
             log.exception("SHFileOperation 예외")
+        finally:
+            stop.set()
         log.info("파일작업 끝 %s result=%s aborted=%s", name, res, aborted)
         if done:
             try:
@@ -926,6 +966,15 @@ def _stage(name, pause=False):
             pass
 
 
+def _is_sep(st):
+    """GetMenuState 값이 구분선인지. 하위 메뉴(MF_POPUP) 줄은 위 바이트가 항목 수라 아래 바이트만 봄 (0.9.175 빌드 1)"""
+    if st == 0xFFFFFFFF:
+        return False
+    if st & win32con.MF_POPUP:
+        st &= 0xFF
+    return bool(st & win32con.MF_SEPARATOR)
+
+
 class ShellMenu:
     """윈도우 클래식 우클릭 메뉴(TortoiseSVN·압축·새로 만들기·보내기·연결 프로그램 포함).
     메뉴가 떠 있는 동안 current 에 자신을 두고, 메인창 nativeEvent 가 하위메뉴 메시지를 forward() 로 넘긴다."""
@@ -1100,7 +1149,7 @@ class ShellMenu:
             seen = []
             for i in range(win32gui.GetMenuItemCount(h) - 1, -1, -1):
                 st = u.GetMenuState(h, i, win32con.MF_BYPOSITION)
-                if st != 0xFFFFFFFF and st & win32con.MF_SEPARATOR:
+                if _is_sep(st):   # 0.9.175 빌드 1: 하위 메뉴 줄은 위 바이트가 항목 수라 MF_SEPARATOR 로 잘못 읽혔음 (TortoiseSVN 등 기록 빠짐)
                     continue
                 raw = _menu_text(h, i)
                 k = _menu_plain(raw)
@@ -1118,14 +1167,14 @@ class ShellMenu:
                 i = 0
                 while i < win32gui.GetMenuItemCount(h):
                     st = u.GetMenuState(h, i, win32con.MF_BYPOSITION)
-                    sep = st != 0xFFFFFFFF and bool(st & win32con.MF_SEPARATOR)
+                    sep = _is_sep(st)
                     if sep and prev_sep:
                         win32gui.DeleteMenu(h, i, win32con.MF_BYPOSITION)
                         continue
                     prev_sep = sep
                     i += 1
                 n = win32gui.GetMenuItemCount(h)
-                if n and (u.GetMenuState(h, n - 1, win32con.MF_BYPOSITION) & win32con.MF_SEPARATOR):
+                if n and _is_sep(u.GetMenuState(h, n - 1, win32con.MF_BYPOSITION)):
                     win32gui.DeleteMenu(h, n - 1, win32con.MF_BYPOSITION)
                 log.info("셸메뉴 글자로 숨김 %d개: %s", len(hidden), ", ".join(hidden))
         except Exception:

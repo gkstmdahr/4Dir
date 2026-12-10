@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Tlačítko snímku obrazovky",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Oříznout: přetáhněte rohy nebo okraje, pak Enter (nebo dvojklik) · Esc = obnovit · Shift = zachovat poměr",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "Snímky se ukládají jako PNG do složky Windows Snímky obrazovky (Obrázky › Snímky obrazovky).",
- "대신 지금 열린 4Dir 폴더에 저장": "Místo toho ukládat do složky otevřené ve 4Dir"
+ "대신 지금 열린 4Dir 폴더에 저장": "Místo toho ukládat do složky otevřené ve 4Dir",
+ "위 목록에서 꺼 둔 프로그램 항목": "Položka programu vypnutého výše",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "Tuto položku přidává program vypnutý v seznamu výše, proto se v nabídce nezobrazí bez ohledu na toto zaškrtnutí.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "Chcete-li ji zobrazit v nabídce, zapněte tento program v seznamu výše.",
+ "연결 프로그램…": "Otevřít v programu…",
+ "해당 경로 열기": "Otevřít umístění souboru",
+ "설정 찾기": "Najít nastavení",
+ "찾은 설정 없음": "Žádné odpovídající nastavení"
 }

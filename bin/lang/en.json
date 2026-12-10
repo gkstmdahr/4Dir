@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Screen capture button",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Crop: drag the corners or edges, then press Enter (or double-click) · Esc = reset · Shift = keep ratio",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "Captures are saved as PNG in the Windows Screenshots folder (Pictures › Screenshots).",
- "대신 지금 열린 4Dir 폴더에 저장": "Save to the folder open in 4Dir instead"
+ "대신 지금 열린 4Dir 폴더에 저장": "Save to the folder open in 4Dir instead",
+ "위 목록에서 꺼 둔 프로그램 항목": "Item of a program turned off above",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "This item comes from a program turned off in the list above, so it won't appear in the menu regardless of this checkbox.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "To show it in the menu, turn that program on in the list above.",
+ "연결 프로그램…": "Open with…",
+ "해당 경로 열기": "Open file location",
+ "설정 찾기": "Find a setting",
+ "찾은 설정 없음": "No matching settings"
 }

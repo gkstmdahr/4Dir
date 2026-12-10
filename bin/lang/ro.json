@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Butonul de captură de ecran",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Decupare: trage colțurile sau marginile, apoi Enter (sau dublu clic) · Esc = resetare · Shift = păstrează proporția",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "Capturile se salvează ca PNG în folderul Capturi de ecran din Windows (Imagini › Capturi de ecran).",
- "대신 지금 열린 4Dir 폴더에 저장": "Salvează în schimb în folderul deschis în 4Dir"
+ "대신 지금 열린 4Dir 폴더에 저장": "Salvează în schimb în folderul deschis în 4Dir",
+ "위 목록에서 꺼 둔 프로그램 항목": "Element al unui program dezactivat mai sus",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "Acest element provine de la un program dezactivat în lista de mai sus, deci nu apare în meniu indiferent de această bifă.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "Pentru a-l afișa în meniu, activați acel program în lista de mai sus.",
+ "연결 프로그램…": "Deschidere cu…",
+ "해당 경로 열기": "Deschide locația fișierului",
+ "설정 찾기": "Caută o setare",
+ "찾은 설정 없음": "Nicio setare potrivită"
 }

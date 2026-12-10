@@ -2681,5 +2681,12 @@
  "화면 캡처 버튼": "Botão de captura de tela",
  "자르기: 모서리·변을 끌어 맞추고 Enter (또는 두 번 누르기) · Esc = 처음대로 · Shift = 비율 유지": "Cortar: arraste os cantos ou as bordas e pressione Enter (ou clique duplo) · Esc = redefinir · Shift = manter proporção",
  "찍은 그림은 윈도우 스크린샷 폴더(사진 › 스크린샷)에 PNG 로 저장합니다.": "As capturas são salvas em PNG na pasta Capturas de Tela do Windows (Imagens › Capturas de Tela).",
- "대신 지금 열린 4Dir 폴더에 저장": "Salvar na pasta aberta no 4Dir"
+ "대신 지금 열린 4Dir 폴더에 저장": "Salvar na pasta aberta no 4Dir",
+ "위 목록에서 꺼 둔 프로그램 항목": "Item de um programa desativado acima",
+ "위 목록에서 꺼 둔 프로그램이 붙이는 항목이라, 여기 체크와 상관없이 메뉴에 안 나옵니다.": "Este item vem de um programa desativado na lista acima, então não aparece no menu independentemente desta caixa.",
+ "메뉴에 나오게 하려면 위 목록에서 그 프로그램을 켜세요.": "Para mostrá-lo no menu, ative esse programa na lista acima.",
+ "연결 프로그램…": "Abrir com…",
+ "해당 경로 열기": "Abrir local do arquivo",
+ "설정 찾기": "Procurar uma configuração",
+ "찾은 설정 없음": "Nenhuma configuração encontrada"
 }
