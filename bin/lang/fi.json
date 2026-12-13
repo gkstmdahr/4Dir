@@ -2688,5 +2688,9 @@
  "연결 프로그램…": "Avaa sovelluksessa…",
  "해당 경로 열기": "Avaa tiedoston sijainti",
  "설정 찾기": "Etsi asetus",
- "찾은 설정 없음": "Ei vastaavia asetuksia"
+ "찾은 설정 없음": "Ei vastaavia asetuksia",
+ "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Seuraavat tallennetaan yhtenä zip-tiedostona.\n\n  · Suorituksen loki\n  · Asetukset ja nykyiset ruudut/välilehdet (sisältää avoimien kansioiden polut)\n  · 4Dir-, Windows- ja Python-versiot, näytön skaalaus\n  · Tietokoneen ympäristö (OneDriven käyttö, levyn tyyppi, virustorjunnan nimi, aika kirjautumisesta)\n\nHakemistoa, suosikkeja ja tiedostojen sisältöä ei sisällytetä.\n\nTallennuspaikka: {0}",
+ "★ 꼭 첨부해 주세요: {0}": "★ Liitä ehdottomasti: {0}",
+ "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Ilman tätä zip-tiedostoa emme löydä syytä. Vedä Resurssienhallinnassa valittu tiedosto tähän sähköpostiikkunaan.",
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Luodaan ongelmaraporttia… (tarkistetaan tietokoneen ympäristö, enintään 15 s)"
 }

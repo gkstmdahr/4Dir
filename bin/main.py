@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.177"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 2            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.178"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 3            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -482,6 +482,14 @@ class _UndoSig(QtCore.QObject):
     done = QtCore.Signal(str)
 
 
+class _ReportSig(QtCore.QObject):
+    """0.9.178 빌드 3: 문제 보고 zip 을 뒤 스레드에서 다 만듦 → (경로, 오류, 메일용 짧은 줄 json)"""
+    done = QtCore.Signal(str, str, str)
+
+
+REPORT_ENV_SEC = 12   # 문제 보고의 PC 환경 모으기 최대 기다림 (원드라이브가 응답 없어도 zip 은 만들게)
+
+
 _UNDO_SIG = []
 
 
@@ -822,6 +830,7 @@ toolicons.register("link", fileutil.link_icon)
 toolicons.register("split", fileutil.split_icon)
 import pinfix  # noqa: E402  0.9.112 고정 바로가기 새 버전 폴더로
 import gdrive  # noqa: E402  0.9.114 구글 드라이브 백업
+import envdiag  # noqa: E402  0.9.178 빌드 3 문제 보고용 PC 환경 정보 (원드라이브·디스크 종류·백신·로그인 뒤 시간)
 import funcdesc  # noqa: E402  0.9.113 빌드 2 기능 설명 (메뉴 풍선 도움말·기능 검색)
 import fileicons  # noqa: E402  0.9.112 exe 등 파일마다 다른 아이콘
 
@@ -1449,6 +1458,8 @@ HOME_WAIT = 2.0   # 끊긴 네트워크 폴더가 고정돼 있으면 셸이 멈
 CONTENT_HITS = {}   # 0.9.145 전체 검색의 '내용에서 찾음' 결과: (검색 글자, normcase 경로) → 찾은 문장 조각 (없으면 "")
 CONTENT_SNIP_N = 40     # 조각을 미리 읽어 둘 결과 수 (뒤 스레드, 시간 제한 CONTENT_SNIP_SEC)
 CONTENT_SNIP_SEC = 1.5
+WINIDX_BG_SEC = 15   # 0.9.178 빌드 2: 윈도우 색인을 뒤에서 읽는 일의 시간 제한(초) — 넘으면 포기 (윈도우 검색 서비스가 답을 안 할 때)
+WINIDX_PANELS = []   # 0.9.178 빌드 2: 열려 있는 검색 범위 판들 — '문서 내용 결과' 설정이 바뀌면 윈도우 색인 줄들을 맞춤 (toggle_setting)
 
 
 def winidx_add_with_junk(paths, skip_junk=True, metas=()):
@@ -1461,6 +1472,83 @@ def winidx_add_with_junk(paths, skip_junk=True, metas=()):
         except Exception:
             log.warning("뺄 폴더 찾기 실패 — 빼기 없이 넣음", exc_info=True)
     return winsearch.add_scopes(paths, excludes=ex)
+
+
+def content_query_start(q):
+    """0.9.178 빌드 2 (12/12 사용자 '분리해' — 빠른 검색 색인을 꺼도 문서 내용 결과는 나오게): 전체 검색의 문서 내용 질의(윈도우 색인)를
+    뒤 스레드로 시작 → (상자, 스레드). '문서 내용 결과' 설정이 꺼졌거나 찾을 낱말이 없으면 None. 색인 켬·꺼짐 두 길이 같이 씀"""
+    if not SETTINGS["content_search"] or not winsearch.terms_of(q):
+        return None
+    wbox = {}
+    wth = threading.Thread(target=lambda: wbox.update(r=winsearch.query(q)), name="winsearch-q", daemon=True)
+    wth.start()
+    return wbox, wth
+
+
+def content_query_merge(q, entries, started, cancel, n_name, tag=""):
+    """content_query_start 의 결과를 이름 결과(entries) 뒤에 더함 — 이름 결과와 겹치는 것은 빼고, 본문 조각은 CONTENT_HITS 에.
+    → 안내 글자에 붙일 말. tag = 로그 구분('(색인 꺼짐)').
+    취소됐으면(새 글자를 침·탭 닫음) 기다리지 않고 바로 None — 내용 줄·조각도 안 넣음. 기다릴 때도 0.05초씩 나눠 취소를 봄"""
+    wbox, wth = started
+    t_end = time.perf_counter() + 3.5
+    while True:
+        if cancel():
+            log.info("전체 검색%s %r: 취소됨 — 내용 결과는 안 기다림", tag, q)
+            return None
+        if not wth.is_alive() or time.perf_counter() >= t_end:
+            break
+        wth.join(0.05)
+    crows, cms, cerr = wbox.get("r", ([], 0.0, "timeout"))
+    for k in [k for k in list(CONTENT_HITS) if k[0] == q]:   # 같은 글자로 다시 찾음 → 옛 조각은 지우고 새로
+        CONTENT_HITS.pop(k, None)
+    names = {os.path.normcase(e[5]) for e in entries if e[5]}
+    add = [r for r in crows if os.path.normcase(r[0]) not in names]
+    terms = winsearch.terms_of(q)
+    t_snip = time.perf_counter()
+    n_snip = 0
+    for i, (pth, nm, sz, mt) in enumerate(add):
+        snip = ""
+        if i < CONTENT_SNIP_N and time.perf_counter() - t_snip < CONTENT_SNIP_SEC and not cancel():
+            snip = doctext.snippet(doctext.extract(pth, max_chars=300000) or "", terms, 50)
+            n_snip += 1
+        CONTENT_HITS[(q, os.path.normcase(pth))] = snip
+        entries.append([nm, False, sz, mt, 0, pth, None, None])
+    log.info("전체 검색%s %r: 이름 %d개 · 내용 %d개 (윈도우 색인 %.0fms%s, 겹쳐 뺀 것 %d, 조각 %d개 %.0fms)",
+             tag, q, n_name, len(add), cms, f" 오류 {cerr[:80]}" if cerr else "", len(crows) - len(add),
+             n_snip, (time.perf_counter() - t_snip) * 1000)
+    return T("내용 {0:,}개 (윈도우 색인)").format(len(add)) if not cerr else T("내용 검색 안 됨 (윈도우 검색 서비스)")
+
+
+def content_hits_prune():
+    """0.9.178 빌드 2: 새 검색을 시작할 때(화면 스레드) — 지금 열려 있는 검색 탭의 글자가 아닌 옛 조각은 지움 (검색할수록 쌓이지 않게)"""
+    if not CONTENT_HITS:
+        return
+    live = set()
+    try:
+        for w in list(WINDOWS):
+            for p in getattr(w, "panes", []):
+                if shiboken6.isValid(p):
+                    live.update(parse_search(v.path)[0] for v in p.views() if is_search(v.path))
+    except Exception:
+        log.debug("내용 조각 정리 실패", exc_info=True)
+        return
+    old = [k for k in list(CONTENT_HITS) if k[0] not in live]
+    for k in old:
+        CONTENT_HITS.pop(k, None)
+    if old:
+        log.info("내용 조각 정리: 옛 검색 %d개 지움 · 남은 %d개 (열린 검색 %d개)", len(old), len(CONTENT_HITS), len(live))
+
+
+def winidx_progress_bg():
+    """0.9.178 빌드 2: 뒤 스레드에서 윈도우 색인 진행률 읽기 → (읽음, 남음). winindex_add.progress 가 그 스레드에서 연 COM 을 닫아 줌"""
+    import winindex_add
+    try:
+        return winindex_add.progress()
+    finally:
+        try:
+            ctypes.windll.ole32.CoUninitialize()
+        except Exception:
+            pass
 
 
 def content_snip(q, e):
@@ -2429,6 +2517,7 @@ class ScanJob(QtCore.QRunnable):
                     total = scanned = 0
                     t0 = time.perf_counter()
                     roots = [r["path"] for r in (SETTINGS["search_roots"] or []) if r.get("on")]
+                    wq = content_query_start(q)   # 0.9.178 빌드 2: 색인을 꺼도 문서 내용(윈도우 색인)은 이름 훑기와 동시에 찾음
 
                     def got(b):   # 중간 결과를 바로 보여 주고, 끝에 전부를 목록으로 (전체 검색 탭은 끝날 때 목록을 통째로 바꿈)
                         rr = rows(b)
@@ -2441,37 +2530,21 @@ class ScanJob(QtCore.QRunnable):
                         total += n
                         scanned += sc
                     log.info("전체 검색(색인 꺼짐) %r: %d개 · 훑은 %d개 · %.1f초 · 범위 %s", q, total, scanned, time.perf_counter() - t0, roots)
-                    self.sig.info.emit(self.gen, T('{0:,}개 찾음 (색인 꺼짐 — 직접 훑은 항목 {1:,}개)').format(total, scanned)
-                                       + (T(" — 취소됨") if self.cancel() else ""))
+                    msg = T('{0:,}개 찾음 (색인 꺼짐 — 직접 훑은 항목 {1:,}개)').format(total, scanned)
+                    extra = content_query_merge(q, entries, wq, self.cancel, total, "(색인 꺼짐)") if wq is not None else None
+                    if extra:
+                        msg += " · " + extra
+                    self.sig.info.emit(self.gen, msg + (T(" — 취소됨") if self.cancel() else ""))
                 elif SEARCH is not None:
                     # 0.9.145 (사용자 11/22 '내용까지 검색'): 이름 색인 검색과 동시에 윈도우 색인으로 문서 내용 질의
-                    wbox, wth = {}, None
-                    if SETTINGS["content_search"] and winsearch.terms_of(q):
-                        wth = threading.Thread(target=lambda: wbox.update(r=winsearch.query(q)), name="winsearch-q", daemon=True)
-                        wth.start()
+                    wq = content_query_start(q)   # 0.9.178 빌드 2: 색인 꺼짐 길과 같은 도우미
                     res, total, ms, more = SEARCH.search(q, cancel=self.cancel, stop=True)   # 0.9.150 빌드 2: 5,000개 찾으면 멈춤 · 새 글자 치면 끊음
                     entries = rows(res)
                     note = "" if SEARCH.state == "ready" else T(" (색인 만드는 중 — 결과가 덜 나올 수 있음)")
                     msg = T('{0:,}개').format(total) + ("+" if more else "") + f" · {ms:.0f}ms" + note
-                    if wth is not None:
-                        wth.join(3.5)
-                        crows, cms, cerr = wbox.get("r", ([], 0.0, "timeout"))
-                        names = {os.path.normcase(e[5]) for e in entries}
-                        add = [r for r in crows if os.path.normcase(r[0]) not in names]
-                        terms = winsearch.terms_of(q)
-                        t_snip = time.perf_counter()
-                        n_snip = 0
-                        for i, (pth, nm, sz, mt) in enumerate(add):
-                            snip = ""
-                            if i < CONTENT_SNIP_N and time.perf_counter() - t_snip < CONTENT_SNIP_SEC and not self.cancel():
-                                snip = doctext.snippet(doctext.extract(pth, max_chars=300000) or "", terms, 50)
-                                n_snip += 1
-                            CONTENT_HITS[(q, os.path.normcase(pth))] = snip
-                            entries.append([nm, False, sz, mt, 0, pth, None, None])
-                        log.info("전체 검색 %r: 이름 %d개 · 내용 %d개 (윈도우 색인 %.0fms%s, 겹쳐 뺀 것 %d, 조각 %d개 %.0fms)",
-                                 q, len(res), len(add), cms, f" 오류 {cerr[:80]}" if cerr else "", len(crows) - len(add),
-                                 n_snip, (time.perf_counter() - t_snip) * 1000)
-                        msg += " · " + (T("내용 {0:,}개 (윈도우 색인)").format(len(add)) if not cerr else T("내용 검색 안 됨 (윈도우 검색 서비스)"))
+                    extra = content_query_merge(q, entries, wq, self.cancel, len(res)) if wq is not None else None
+                    if extra:
+                        msg += " · " + extra
                     self.sig.info.emit(self.gen, msg)
             else:
                 # DirEntry.stat() 은 윈도우에서 FindFirstFile 결과를 재사용 → 파일을 열지 않음
@@ -5711,6 +5784,7 @@ class Page(QtWidgets.QWidget):
         srch = is_search(self.path)
         self.tree.setColumnHidden(4, not srch)   # '위치' 열은 검색 결과에서만
         if srch:
+            content_hits_prune()   # 0.9.178 빌드 2: 옛 검색의 내용 조각 정리 (열린 검색 탭 것은 둠)
             self.search_info = T("읽는 중…") if is_home(self.path) else T("찾는 중…")
             if parse_search(self.path)[1]:      # 폴더 아래 찾기: 중간 결과를 바로 채우므로 먼저 비움
                 self.keep_sel = None
@@ -5798,7 +5872,8 @@ class Page(QtWidgets.QWidget):
                 log.info("전체 검색 0개 '%s' → 범위 안내", parse_search(path)[0])
                 miss = []
                 try:
-                    miss = winsearch.missing(main.search_roots_enabled()) if main is not None else []
+                    if main is not None and SETTINGS["content_search"]:   # 0.9.178 빌드 2: '문서 내용 결과' 가 꺼져 있으면 윈도우 색인을 안 읽음
+                        miss = winsearch.missing(main.search_roots_enabled())
                 except Exception:
                     log.debug("윈도우 색인 빠진 곳 확인 실패", exc_info=True)
                 if main is not None and miss:   # 0.9.150 빌드 4: 내용 검색이 안 되는 드라이브가 있으면 그걸 먼저 알림 (사용자 11/25 G: 메모장 내용 못 찾음)
@@ -12151,6 +12226,7 @@ class SettingsDialog(QtWidgets.QDialog):
 
     def __init__(self, main):
         super().__init__(main)
+        t_open = time.perf_counter()
         self.main = main
         self.setWindowTitle(T("설정 (Settings)"))
         self.resize(820, 640)   # 0.9.125 사용자 '너무 넓다' (예전 1000x700 이 실제론 1016x973 — 일반 페이지 높이·단축키 버튼 한 줄 때문)
@@ -12248,8 +12324,11 @@ class SettingsDialog(QtWidgets.QDialog):
             hf.setBold(True)
             h.setFont(hf)
             lay.addWidget(h)
-            if key == "keys":   # 0.9.126 설정 창이 열릴 때 1.4초 중 1초가 이 페이지(입력칸 수백 개) → 처음 볼 때 만듦
-                self._lazy = {key: (lay, build)}
+            if key in ("keys", "search"):
+                # 0.9.126 설정 창이 열릴 때 1.4초 중 1초가 단축키 쪽(입력칸 수백 개) → 처음 볼 때 만듦
+                # 0.9.178 빌드 2 (12/12 실측: 설정 창 첫 열기 4.7초 = 검색 쪽의 윈도우 색인 확인): 검색 쪽도 처음 볼 때 만듦.
+                #   둘 다 창을 넣는 쪽(_embed 가 참을 돌려줌)이라 전과 같이 스크롤 영역 없이 꽉 채움 — 스크롤 영역에 넣으면 기본 너비에서 오른쪽 단추가 잘림
+                self._lazy = dict(getattr(self, "_lazy", {}), **{key: (lay, build)})
                 self.stack.addWidget(w)
             elif not build(lay):   # 안에 창을 넣는 페이지는 아래 여백 없이 꽉 채움
                 lay.addStretch(1)
@@ -12271,7 +12350,7 @@ class SettingsDialog(QtWidgets.QDialog):
         self.cats.currentRowChanged.connect(lambda r: self.note.setVisible(self.PAGES[r] not in ("keys", "search")))
         self.cats.setCurrentRow(0)
         self._make_copyable()
-        log.info("설정 창 열기")
+        log.info("설정 창 열기 %.0fms (늦게 만드는 쪽 %s)", (time.perf_counter() - t_open) * 1000, sorted(getattr(self, "_lazy", {})))
 
     # ---- 0.9.175 빌드 10 설정 찾기 ----
     @staticmethod
@@ -12306,7 +12385,14 @@ class SettingsDialog(QtWidgets.QDialog):
             title = self.cats.item(row).text()
             seen = set()
             hits = []
-            for wd in page.findChildren(QtWidgets.QWidget):
+            kids = page.findChildren(QtWidgets.QWidget)
+            off = set()   # 0.9.178 빌드 2: 꺼져 있어 숨긴 묶음(검색 쪽 윈도우 색인 줄들) 안은 찾지 않음 — 눌러도 안 보이는 곳으로 감
+            for wd in kids:
+                if wd.property("findSkip"):
+                    off.update(wd.findChildren(QtWidgets.QWidget))
+            for wd in kids:
+                if wd in off:
+                    continue
                 if isinstance(wd, QtWidgets.QTableWidget):   # 단축키 표 등: 첫 칸(기능 이름)
                     for r in range(wd.rowCount()):
                         ti = wd.item(r, 0)
@@ -12377,15 +12463,16 @@ class SettingsDialog(QtWidgets.QDialog):
             return
         log.info("설정 찾기 → %s 페이지 %r", self.PAGES[row], self._find_text(wd)[:60])
 
-    def _make_copyable(self):
+    def _make_copyable(self, root=None):
         """설정 창 글자 복사 (0.9.120 빌드 3 사용자 11/10 '글자가 복사가 안 돼서 매번 쳐야 됨'):
-        글자 칸은 마우스로 끌어 고르고 Ctrl+C, 체크·단추는 우클릭 '글자 복사'"""
+        글자 칸은 마우스로 끌어 고르고 Ctrl+C, 체크·단추는 우클릭 '글자 복사'. root = 늦게 만든 쪽만 (0.9.178 빌드 2 검색)"""
         n = 0
-        for lb in self.findChildren(QtWidgets.QLabel):
+        root = root or self
+        for lb in root.findChildren(QtWidgets.QLabel):
             if lb.text() and not lb.pixmap():
                 lb.setTextInteractionFlags(lb.textInteractionFlags() | Qt.TextSelectableByMouse)
                 n += 1
-        for b in self.findChildren(QtWidgets.QAbstractButton):
+        for b in root.findChildren(QtWidgets.QAbstractButton):
             if b.contextMenuPolicy() == Qt.DefaultContextMenu and b.text().strip():
                 b.setContextMenuPolicy(Qt.CustomContextMenu)
                 b.customContextMenuRequested.connect(lambda pos, b=b: self._copy_menu(b, pos))
@@ -12473,6 +12560,10 @@ class SettingsDialog(QtWidgets.QDialog):
                     lay.addStretch(1)
             finally:
                 QtWidgets.QApplication.restoreOverrideCursor()
+            if key == "search":   # 0.9.178 빌드 2: 전에는 창을 만들 때 같이 되던 글자 복사
+                self._make_copyable(self.stack.widget(row))
+                if not self.isMaximized():   # 전에는 창을 만들 때 이 쪽 너비만큼 창이 넓게 열렸음 → 처음 만들 때 맞춤
+                    self.resize(self.size().expandedTo(self.minimumSizeHint()))
             log.info("설정 창 %s 페이지 처음 만듦 %.0fms", key, (time.perf_counter() - t0) * 1000)
 
     def _card(self, lay, title):
@@ -13108,8 +13199,11 @@ class SettingsDialog(QtWidgets.QDialog):
         return self._embed(lay, self.main.colors_panel)
 
     def _p_search(self, lay):
-        self._set(lay, "content_search", T("전체 검색에 문서 내용 결과도 보이기 (윈도우 색인)"))   # 0.9.145 · 0.9.156 빌드 2 파일 목록에서 옮김
-        return self._embed(lay, self.main.search_panel)
+        # 0.9.178 빌드 1 (12/12 사용자 '빠른 검색 색인 사용 을 맨 위로 — 제일 중요한 메뉴'): 그 체크 바로 밑에 '문서 내용 결과' 체크
+        def search_panel():
+            return self.main.search_panel(after_idx=lambda l: self._set(
+                l, "content_search", T("전체 검색에 문서 내용 결과도 보이기 (윈도우 색인)")))   # 0.9.145 · 0.9.156 빌드 2 파일 목록에서 옮김
+        return self._embed(lay, search_panel)
 
     def _p_backup(self, lay):
         self._gdrive_box(lay)   # 0.9.114 구글 드라이브 (선택)
@@ -15057,13 +15151,42 @@ class Main(QtWidgets.QMainWindow):
     def winidx_check_once(self):
         """0.9.150 빌드 6 (사용자 11/25 '다른 사람들이 툴을 열었을 때 파일(내용) 검색이 안 되는 게 문제'): 처음 켤 때 한 번,
         검색 범위로 체크한 곳이 윈도우 색인에 없으면 알림 + '내용 검색에도 넣기…'. 같은 빠진 곳으로는 다시 안 물음"""
-        try:
-            miss = winsearch.missing(self.search_roots_enabled())
-        except Exception:
-            log.debug("윈도우 색인 확인 실패", exc_info=True)
+        # 0.9.178 빌드 2: '문서 내용 결과' 가 꺼져 있으면 안 함 · 켜져 있으면 뒤 스레드에서 읽고 결과만 화면 스레드에서 (0.1초 타이머, 끝나면 없앰)
+        if not SETTINGS["content_search"]:
+            log.info("윈도우 색인 빠진 곳 확인 건너뜀 — '문서 내용 결과' 가 꺼져 있음")
             return
+        if getattr(self, "_winidx_chk", None) is not None:   # 확인 중
+            return
+        roots = self.search_roots_enabled()
+        job = {"t0": time.perf_counter()}
+        self._winidx_chk = job
+
+        def run():
+            try:
+                job["r"] = winsearch.missing(roots)
+            except Exception:
+                log.debug("윈도우 색인 확인 실패", exc_info=True)
+                job["r"] = None
+        threading.Thread(target=run, daemon=True, name="winidx-once").start()
+        tm = QtCore.QTimer(self)
+        tm.setInterval(100)
+
+        def poll():
+            if "r" not in job:
+                if time.perf_counter() - job["t0"] < WINIDX_BG_SEC:
+                    return
+                log.warning("윈도우 색인 빠진 곳 확인: %d초 넘어 포기", WINIDX_BG_SEC)
+            tm.stop()
+            tm.deleteLater()
+            self._winidx_chk = None
+            if job.get("r") is not None:
+                self._winidx_notice(job["r"], (time.perf_counter() - job["t0"]) * 1000)
+        tm.timeout.connect(poll)
+        tm.start()
+
+    def _winidx_notice(self, miss, ms):
         key = sorted(m.lower() for m in miss)
-        log.info("윈도우 색인 빠진 곳 %s (전에 알린 것 %s)", miss, SETTINGS["winidx_asked"])
+        log.info("윈도우 색인 빠진 곳 %s (전에 알린 것 %s) — 뒤에서 %.0fms", miss, SETTINGS["winidx_asked"], ms)
         if not miss or key == SETTINGS["winidx_asked"]:
             return
         SETTINGS["winidx_asked"] = key
@@ -15073,20 +15196,27 @@ class Main(QtWidgets.QMainWindow):
     def open_search_roots(self):
         return self.open_settings("search")   # v0.9.105 설정 창 안에서
 
-    def search_panel(self):
-        """설정 창 '검색' 안에 넣는 검색 범위 설정 (v0.9.105) → (창, 끝났을 때)"""
+    def search_panel(self, after_idx=None):
+        """설정 창 '검색' 안에 넣는 검색 범위 설정 (v0.9.105) → (창, 끝났을 때).
+        0.9.178 빌드 1: '빠른 검색 색인 사용' 을 맨 위로, after_idx(lay) = 그 밑에 넣을 것(설정 창의 '문서 내용 결과' 체크).
+        빌드 2 (12/12 실측 — 설정 창 첫 열기 4.7초: 윈도우 색인 규칙 641개 읽기 + SVN·git 폴더 285곳을 디스크에서 확인):
+        윈도우 색인 확인은 화면 스레드에서 안 함 — 처음 채우기는 뒤 스레드, '문서 내용 결과' 가 꺼져 있으면 아예 안 하고 그 줄들을 숨김.
+        창.winidx_sync(까닭) = 설정이 바뀌었을 때 다시 맞춤 · 창.winidx = 상태(시험용)"""
         dlg = QtWidgets.QDialog(self)
         dlg.setWindowTitle(T("검색 범위 설정 (Search Scope)"))
         dlg.resize(520, 420)
         lay = QtWidgets.QVBoxLayout(dlg)
-        lay.addWidget(QtWidgets.QLabel(T("체크한 드라이브·폴더의 파일 이름을 색인합니다 (내용은 안 읽음). 관리자 권한 없이 실시간 반영.\n"
-                                       "구글드라이브·네트워크 드라이브는 느리거나 연결이 끊기면 오래 걸릴 수 있어 기본 꺼짐.")))
         # 0.9.158 (사용자 11/28 '라이트 버전' — 실측 736만 개 색인 = 메모리 약 805MB): 색인 끄기 = 가볍게
         idx_chk = QtWidgets.QCheckBox(T("빠른 검색 색인 사용 (끄면 메모리를 덜 씀 — 대신 전체 검색은 아래 범위를 그때그때 직접 훑어 느림)"))
         idx_chk.setChecked(bool(SETTINGS["search_index"]))
         idx_first = idx_chk.isChecked()   # 빌드 2: 이 창에서 바꾼 경우만 적용 (설정 ▸ 일반 '가볍게 쓰기'로 바꾼 값을 되돌리지 않게)
         idx_chk.setToolTip(T("색인 크기는 항목 100만 개에 메모리 약 110MB 입니다. 범위를 사용자 폴더처럼 좁혀도 줄어듭니다."))
         lay.addWidget(idx_chk)
+        if after_idx:
+            after_idx(lay)
+        box = {}
+        lay.addWidget(QtWidgets.QLabel(T("체크한 드라이브·폴더의 파일 이름을 색인합니다 (내용은 안 읽음). 관리자 권한 없이 실시간 반영.\n"
+                                       "구글드라이브·네트워크 드라이브는 느리거나 연결이 끊기면 오래 걸릴 수 있어 기본 꺼짐.")))
         lst = QtWidgets.QListWidget()
         labels = {d: lbl for d, lbl, _on in drive_list()}
         for r in self.search_roots():
@@ -15126,30 +15256,27 @@ class Main(QtWidgets.QMainWindow):
         info.setStyleSheet("color:#888;")
         lay.addWidget(info)
         # 0.9.150 빌드 4: 파일 내용 검색 = 윈도우 색인. 체크한 곳이 윈도우 색인에 없으면 내용이 안 찾아짐 → 알려 주고 넣기 (사용자 11/25)
+        # 0.9.178 빌드 2: 윈도우 색인 줄들(빠진 곳·진행률·쓸모없는 폴더 빼기·뺀 폴더 수)은 한 묶음 — 통째로 숨기고 보임
+        wwrap = QtWidgets.QWidget()
+        wlay = QtWidgets.QVBoxLayout(wwrap)
+        wlay.setContentsMargins(0, 0, 0, 0)
+        lay.addWidget(wwrap)
         wrow = QtWidgets.QHBoxLayout()
         wlbl = QtWidgets.QLabel()
         wlbl.setWordWrap(True)
         wbtn = QtWidgets.QPushButton(T("내용 검색에도 넣기"))
         wbtn.setToolTip(T("윈도우 색인(Windows Search)에 넣어 파일 내용으로도 찾게 합니다. 관리자 허락 창이 한 번 뜹니다. 처음 색인은 몇 시간 걸릴 수 있습니다."))
+        wbtn.setVisible(False)   # 빌드 2: 확인이 끝나 빠진 곳이 있을 때만 보임
         wrow.addWidget(wlbl, 1)
         wrow.addWidget(wbtn)
-        lay.addLayout(wrow)
+        wlay.addLayout(wrow)
         # 0.9.150 빌드 10 (사용자 11/26 '몇 퍼센트 남았는지'): 윈도우 색인 진행률 — 설정 창이 보일 때만 3초마다 (6ms, 관리자 권한 불필요)
         plbl = QtWidgets.QLabel()
         plbl.setStyleSheet("color:#888;")
-        lay.addWidget(plbl)
+        wlay.addWidget(plbl)
         ptm = QtCore.QTimer(dlg)
 
-        def refresh_p():
-            if not plbl.isVisible() and ptm.isActive() and plbl.text():
-                return
-            try:
-                import winindex_add
-                done_n, left = winindex_add.progress()
-            except Exception as ex:
-                plbl.setText(T("윈도우 색인 진행을 읽지 못했습니다: {0}").format(ex))
-                ptm.stop()
-                return
+        def apply_p(done_n, left):
             if left <= 0:
                 plbl.setText(T("윈도우 색인: 다 읽음 ({0:,}개)").format(done_n))
             else:
@@ -15158,12 +15285,20 @@ class Main(QtWidgets.QMainWindow):
             if not box.get("p_logged"):
                 box["p_logged"] = True
                 log.info("윈도우 색인 진행 읽음 %d · 남음 %d", done_n, left)
+
+        def fail_p(ex):
+            plbl.setText(T("윈도우 색인 진행을 읽지 못했습니다: {0}").format(ex))
+            ptm.stop()
+
+        def refresh_p():
+            if not plbl.isVisible() and ptm.isActive() and plbl.text():
+                return
+            start_p()   # 0.9.178 빌드 2: 뒤 스레드에서 읽고 글자만 넣음
         ptm.timeout.connect(refresh_p)
-        ptm.start(3000)
         wjunk =QtWidgets.QCheckBox(T("넣을 때 내용 검색에 쓸모없는 폴더는 빼기 (유니티 Library · .svn · .git · venv · node_modules 등 — 처음 색인이 빨라짐)"))
         wjunk.setChecked(bool(SETTINGS["winidx_skip_junk"]))
         wjunk.toggled.connect(lambda on: SETTINGS.__setitem__("winidx_skip_junk", bool(on)))
-        lay.addWidget(wjunk)
+        wlay.addWidget(wjunk)
         # 0.9.150 빌드 8 (사용자 11/26 '제외하는 폴더 정보가 없음'): 내용 검색에서 빠지는 폴더 수 + 목록 창
         xrow = QtWidgets.QHBoxLayout()
         xlbl = QtWidgets.QLabel()
@@ -15171,18 +15306,34 @@ class Main(QtWidgets.QMainWindow):
         xbtn = QtWidgets.QPushButton(T("뺀 폴더 보기…"))
         xrow.addWidget(xlbl, 1)
         xrow.addWidget(xbtn)
-        lay.addLayout(xrow)
+        wlay.addLayout(xrow)
 
-        def refresh_x():
+        def calc_x():   # 위젯을 안 건드림 → 뒤 스레드에서도 부름
             user, dflt = winsearch.excluded()
-            ours = winsearch.ours_excluded()
+            return user, dflt, winsearch.ours_excluded()
+
+        def apply_x(user, dflt, ours):
             n4 = sum(1 for p in user if p.lower() in ours)
             xlbl.setText(T("내용 검색에서 빠지는 폴더: 4Dir 가 뺀 것 {0}개 · 그 밖에 뺀 것 {1}개 · 윈도우 기본 {2}개").format(n4, len(user) - n4, len(dflt)))
             log.info("윈도우 색인 뺀 폴더: 4Dir %d · 그 밖 %d · 기본 %d", n4, len(user) - n4, len(dflt))
             return user, dflt, ours
 
         def show_x():
-            user, dflt, ours = refresh_x()
+            # 0.9.178 빌드 2: 화면 스레드에서 안 읽음 — 뒤 확인이 가져온 최근 목록으로 바로 엶, 아직 없으면 뒤에서 확인한 뒤 엶
+            if box.get("x") is None:
+                if not box.get("x_wait"):
+                    box["x_wait"] = True
+                    xbtn.setEnabled(False)
+
+                    def opened(_left):
+                        box.pop("x_wait", None)
+                        xbtn.setEnabled(True)
+                        if box.get("x") is not None:
+                            show_x()
+                    look("뺀 폴더 보기", after=opened)
+                return
+            user, dflt, ours = box["x"]
+            log.info("뺀 폴더 보기 창: 4Dir·그 밖 %d · 기본 %d (최근 확인한 목록)", len(user), len(dflt))
             d = QtWidgets.QDialog(dlg)
             d.setWindowTitle(T("내용 검색에서 빠지는 폴더"))
             d.resize(720, 520)
@@ -15216,21 +15367,21 @@ class Main(QtWidgets.QMainWindow):
             v.addLayout(hb)
             d.exec()
         xbtn.clicked.connect(show_x)
-        refresh_x()
-
-        box = {}
 
         def checked_paths():
             return [lst.item(i).data(Qt.UserRole) for i in range(lst.count()) if lst.item(i).checkState() == Qt.Checked]
 
-        def refresh_w():
-            miss = winsearch.missing(checked_paths())
+        def calc_w(paths):   # 위젯을 안 건드림 → 뒤 스레드에서도 부름
+            miss = winsearch.missing(paths)
             # 빌드 9 (사용자 11/26 '.svn 은 빼도 svn 자체를 빼면 작업 데이터 검색이 안 되잖아'): 통째로 빠진 SVN·git 작업 폴더
             repos = []
             try:
-                repos = winsearch.excluded_repos(checked_paths())
+                repos = winsearch.excluded_repos(paths)
             except Exception:
                 log.debug("빠진 작업 폴더 찾기 실패", exc_info=True)
+            return miss, repos
+
+        def apply_w(miss, repos):
             box["metas"] = [m for _p, ms in repos for m in ms]
             if miss:
                 wlbl.setText(T("파일 내용 검색이 안 되는 곳 (윈도우 색인에 없음): {0}").format("  ".join(m.rstrip("\\") for m in miss)))
@@ -15245,40 +15396,182 @@ class Main(QtWidgets.QMainWindow):
             log.info("내용 검색 빠진 곳 %d · 통째로 빠진 작업 폴더 %d", len(miss), len(repos))
             return miss + [p for p, _ms in repos]
 
+        # ---- 0.9.178 빌드 2: 윈도우 색인을 읽는 일은 전부 뒤 스레드 (처음 채우기 · 범위 체크 바꿈 · 3초마다 진행률 · 단추 두 개).
+        #   일(job)마다 결과를 상자에 담고 이 창의 타이머(btm — 일이 있을 때만 40ms)가 꺼내 화면에 넣음
+        #   → 계산 중에 창이 닫히면 타이머도 같이 없어져 아무 일도 안 일어남. WINIDX_BG_SEC(15초) 넘게 안 끝나면 포기(스레드는 혼자 끝남).
+        #   확인(look)은 일련번호를 매겨 마지막 것만 화면에 넣음 (옛 계산이 '넣기' 직후의 새 글자를 덮지 않게)
+        jobs = []
+        btm = QtCore.QTimer(dlg)
+        btm.setInterval(40)
+
+        def start_job(name, fn, then, limit=WINIDX_BG_SEC):
+            job = {"name": name, "then": then, "t0": time.perf_counter(), "limit": limit}
+
+            def run():
+                try:
+                    job["r"] = fn()
+                except Exception as ex:
+                    log.warning("윈도우 색인 뒤 작업 실패 (%s)", name, exc_info=True)
+                    job["ex"] = ex
+            threading.Thread(target=run, daemon=True, name="winidx-" + name).start()
+            jobs.append(job)
+            btm.start()
+            return job
+
+        def poll_jobs():
+            now = time.perf_counter()
+            for job in list(jobs):
+                if "r" in job or "ex" in job:
+                    jobs.remove(job)
+                    job["then"](job.get("r"), job.get("ex"))
+                elif job["limit"] and now - job["t0"] > job["limit"]:
+                    jobs.remove(job)
+                    log.warning("윈도우 색인 뒤 작업 (%s): %d초 넘어 포기", job["name"], job["limit"])
+                    job["then"](None, "timeout")
+            if not jobs:
+                btm.stop()
+        btm.timeout.connect(poll_jobs)
+
+        def calc_all(paths):   # 뒤 스레드
+            t0 = time.perf_counter()
+            r = {"x": calc_x(), "w": calc_w(paths)}
+            try:
+                r["p"] = winidx_progress_bg()
+            except Exception as ex:
+                r["p_err"] = ex
+            r["ms"] = (time.perf_counter() - t0) * 1000
+            return r
+
+        def look(why, after=None, force=False):
+            """윈도우 색인 확인을 뒤에서 시작 → 끝나면 글자에 넣고 after(남은 빠진 곳 목록, 못 했으면 None).
+            이미 확인 중이면 끝난 뒤 한 번 더(again), force 면 바로 새로 시작하고 옛 것은 버림"""
+            if not SETTINGS["content_search"]:
+                if after:
+                    after(None)
+                return
+            if after:
+                box.setdefault("after", []).append(after)
+            if box.get("looking") and not force:
+                box["again"] = why
+                return
+            box["seq"] = seq = box.get("seq", 0) + 1
+            box["looking"] = True
+            box.pop("again", None)
+            paths = checked_paths()
+            if not wlbl.text():
+                wlbl.setText(T("확인 중…"))
+                wlbl.setStyleSheet("color:#888;")
+            start_job("look", lambda: calc_all(paths), lambda r, err: look_done(seq, r, err))
+            box["bg_runs"] = box.get("bg_runs", 0) + 1
+            log.info("윈도우 색인 확인 시작(뒤) %d번째 — %s · 체크한 곳 %d", seq, why, len(paths))
+
+        def look_done(seq, r, err):
+            if seq != box.get("seq"):
+                log.info("윈도우 색인 확인(뒤) %d번째 결과 버림 — 더 새 확인(%d번째)이 있음", seq, box.get("seq"))
+                return
+            box["looking"] = False
+            left = None
+            if not SETTINGS["content_search"]:   # 계산하는 사이 꺼짐
+                log.info("윈도우 색인 확인(뒤) — 그 사이 꺼져 버림")
+            elif err is not None:
+                if wlbl.text() == T("확인 중…"):
+                    wlbl.setText("")
+                if err == "timeout":   # 윈도우 검색 서비스가 답을 안 함 → 진행률 타이머도 멈춤 (다시 켜거나 범위를 바꾸면 다시 해 봄)
+                    fail_p(f"{WINIDX_BG_SEC}s")
+                log.info("윈도우 색인 확인(뒤) 실패: %s", str(err)[:200])
+            else:
+                box["x"] = r["x"]
+                user, dflt, ours = apply_x(*r["x"])
+                miss, repos = r["w"]
+                left = apply_w(miss, repos)
+                if "p" in r:
+                    apply_p(*r["p"])
+                else:
+                    fail_p(r.get("p_err"))
+                n4 = sum(1 for p in user if p.lower() in ours)
+                log.info("윈도우 색인 확인(뒤) %.0fms: 빠진 곳 %d · 작업 폴더 %d · 뺀 폴더 4Dir %d · 그 밖 %d · 기본 %d",
+                         r["ms"], len(miss), len(repos), n4, len(user) - n4, len(dflt))
+            box["bg_done"] = box.get("bg_done", 0) + 1
+            for fn in box.pop("after", []):
+                fn(left)
+            again = box.pop("again", None)
+            if again:
+                look(again)
+
+        def start_p():   # 3초마다 진행률 (뒤에서 읽음). 확인 중이면 그쪽이 같이 읽어 오므로 쉼
+            if box.get("looking") or box.get("p_busy"):
+                return
+            box["p_busy"] = True
+
+            def then(r, err):
+                box["p_busy"] = False
+                if not SETTINGS["content_search"]:
+                    return
+                if err is not None:
+                    fail_p(f"{WINIDX_BG_SEC}s" if err == "timeout" else err)
+                else:
+                    apply_p(*r)
+            start_job("progress", winidx_progress_bg, then)
+
+        def sync_content(why="처음"):
+            """'문서 내용 결과' 설정대로 윈도우 색인 줄들을 보이거나 숨김. 켜져 있으면 뒤에서 확인 + 진행률 3초 타이머, 꺼져 있으면 아무것도 안 읽음"""
+            on = bool(SETTINGS["content_search"])
+            if box.get("on") is on:   # 그대로면 아무것도 안 함
+                return
+            box["on"] = on
+            wwrap.setVisible(on)
+            wwrap.setProperty("findSkip", not on)   # 설정 찾기가 숨긴 줄로 데려가지 않게
+            if on:
+                ptm.start(3000)
+                look(why)
+            else:
+                ptm.stop()
+                log.info("윈도우 색인 확인 건너뜀 — '문서 내용 결과' 가 꺼져 있음 (%s)", why)
+        dlg.winidx_sync = sync_content
+        dlg.winidx = box
+        WINIDX_PANELS[:] = [p for p in WINIDX_PANELS if shiboken6.isValid(p)] + [dlg]
+        dlg.destroyed.connect(lambda *_: WINIDX_PANELS.__setitem__(slice(None), [p for p in WINIDX_PANELS if p is not dlg]))   # 닫히면 뺌
+        for lb in (wlbl, plbl, xlbl):   # 나중에 채워지는 글자도 마우스로 끌어 복사 (설정 창의 글자 복사는 만들 때 글자가 있는 칸만 잡음)
+            lb.setTextInteractionFlags(lb.textInteractionFlags() | Qt.TextSelectableByMouse)
+        box["ui"] = {"wrap": wwrap, "wlbl": wlbl, "xlbl": xlbl, "plbl": plbl, "wbtn": wbtn, "xbtn": xbtn, "ptm": ptm, "btm": btm, "list": lst, "jobs": jobs}
+
         def add_w():
-            miss = refresh_w()
-            if not miss or box.get("busy"):
+            # 0.9.178 빌드 2: 빠진 곳 다시 읽기 + 넣기를 한 스레드에서, 끝나면 뒤에서 다시 확인(옛 확인은 버림)한 뒤 알림
+            if box.get("busy"):
                 return
             box["busy"] = True
             wbtn.setEnabled(False)
             wbtn.setText(T("넣는 중…"))
             skip = wjunk.isChecked()
-            metas = list(box.get("metas") or [])
-            threading.Thread(target=lambda: box.__setitem__("r", winidx_add_with_junk(miss, skip, metas)), daemon=True, name="winidx-add").start()
-            tm = QtCore.QTimer(dlg)
+            paths = checked_paths()
 
-            def poll():
-                if "r" not in box:
-                    return
-                tm.stop()
-                ok, msg = box.pop("r")
-                box["busy"] = False
-                wbtn.setEnabled(True)
-                wbtn.setText(T("내용 검색에도 넣기"))
-                left = refresh_w()
-                refresh_x()
-                if msg == "cancel":
-                    self.show_notice(T("관리자 허락을 하지 않아 윈도우 색인에 넣지 않았습니다  ✕"), ms=5000)
-                elif not left:
-                    self.show_notice(T("윈도우 색인에 넣었습니다. 처음 색인은 몇 시간 걸릴 수 있습니다  ✕"), ms=8000)
-                else:
-                    self.show_notice(T("윈도우 색인에 넣지 못했습니다: {0}  ✕").format(msg), ms=8000)
-            tm.timeout.connect(poll)
-            tm.start(300)
+            def work():
+                miss, repos = calc_w(paths)
+                targets = miss + [p for p, _ms in repos]
+                if not targets:
+                    return None
+                return winidx_add_with_junk(targets, skip, [m for _p, ms in repos for m in ms])
+
+            def added(res, err):
+                def shown(left):
+                    box["busy"] = False
+                    wbtn.setEnabled(True)
+                    wbtn.setText(T("내용 검색에도 넣기"))
+                    if res is None and err is None:   # 그 사이 넣을 것이 없어짐
+                        return
+                    _ok, msg = res if res is not None else (False, str(err))
+                    if msg == "cancel":
+                        self.show_notice(T("관리자 허락을 하지 않아 윈도우 색인에 넣지 않았습니다  ✕"), ms=5000)
+                    elif left is not None and not left:
+                        self.show_notice(T("윈도우 색인에 넣었습니다. 처음 색인은 몇 시간 걸릴 수 있습니다  ✕"), ms=8000)
+                    else:
+                        self.show_notice(T("윈도우 색인에 넣지 못했습니다: {0}  ✕").format(msg), ms=8000)
+                log.info("윈도우 색인에 넣기 끝: %s%s → 뒤에서 다시 확인", res, f" 오류 {err}" if err is not None else "")
+                look("넣은 뒤", after=shown, force=True)
+            start_job("add", work, added, limit=0)   # 관리자 허락 창을 기다리므로 시간 제한 없음 (add_scopes 안에 120초 제한)
         wbtn.clicked.connect(add_w)
-        lst.itemChanged.connect(lambda _it: refresh_w())
-        refresh_w()
-        refresh_p()
+        lst.itemChanged.connect(lambda _it: look("범위 체크 바꿈"))
+        sync_content()
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
         bb.button(QtWidgets.QDialogButtonBox.Ok).setText(T("적용"))
         bb.button(QtWidgets.QDialogButtonBox.Cancel).setText(T("되돌리기"))
@@ -16235,6 +16528,7 @@ class Main(QtWidgets.QMainWindow):
             alive = dlg is not None and dlg.isVisible()
         except RuntimeError:
             alive = False
+        t0 = time.perf_counter()
         if not alive:
             dlg = SettingsDialog(self)
             dlg.setStyleSheet(self.styleSheet())
@@ -16244,6 +16538,7 @@ class Main(QtWidgets.QMainWindow):
         dlg.activateWindow()
         if page:
             dlg.show_page(page)
+        log.info("설정 창 띄움 %.0fms (새로 만듦 %s · 쪽 %s)", (time.perf_counter() - t0) * 1000, not alive, page)   # 0.9.178 빌드 2
         return dlg
 
     def _fill_settings_menu(self, m):
@@ -17970,9 +18265,13 @@ eports.
         desk = report_dir()
         name = T('4Dir_문제보고_v{0}_{1}.zip').format(QE_VERSION, time.strftime('%Y%m%d_%H%M%S'))
         out = os.path.join(desk, name)
+        if getattr(self, "_report_busy", False):
+            log.info("문제 보고: 이미 만드는 중 → 건너뜀")
+            return
+        # 0.9.178 빌드 3: PC 환경(원드라이브·디스크 종류·백신·로그인 뒤 시간)도 넣음 → 안내 글에 한 줄 더
         if QtWidgets.QMessageBox.question(
                 self, T("문제 보고용 로그 저장"),
-                T('다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}').format(out)) != QtWidgets.QMessageBox.Yes:
+                T('다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}').format(out)) != QtWidgets.QMessageBox.Yes:
             return
         try:
             self.save_state()
@@ -17983,23 +18282,78 @@ eports.
                     f"화면 {scr.size().width()}x{scr.size().height()} 배율 {scr.devicePixelRatio():.2f} DPI {scr.logicalDotsPerInch():.0f}" if scr else "화면 ?",
                     f"레이아웃 {self.layout_mode}, 칸 {len(self.panes)}개", f"화면 테마 {SETTINGS['theme_mode']} 어둡게={SETTINGS['dark']}",
                     f"검색 색인 {SEARCH.state if SEARCH else '-'} {SEARCH.count() if SEARCH else 0}개"]
-            n = 0
-            with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-                z.writestr("정보.txt", "\r\n".join(info))
-                for f in sorted(os.listdir(LOG_DIR)):
-                    if f.lower().startswith("4dir") or f.lower().endswith(".log") or ".log." in f.lower():
-                        z.write(os.path.join(LOG_DIR, f), "log/" + f)
-                        n += 1
-                # 설정은 파일이 없을 수도 있으니(아무것도 안 바꾼 경우) 지금 쓰는 값을 그대로 기록
-                z.writestr("4Dir_settings.json", json.dumps(SETTINGS.data, ensure_ascii=False, indent=1))
-                if os.path.exists(STATE_FILE):
-                    z.write(STATE_FILE, "4Dir_state.json")
-            log.info("문제 보고용 로그 저장 %s (로그 %d개, %.0fKB)", out, n, os.path.getsize(out) / 1024)
-            out = real_path(out)   # 0.9.150 빌드 2 (사용자 11/25 받은 의견 '탐색기가 문서 폴더로 열림'): 스토어판 실제 위치
+            # 설정은 파일이 없을 수도 있으니(아무것도 안 바꾼 경우) 지금 쓰는 값을 그대로 기록 — 화면 스레드에서 글로 만들어 둠
+            settings_txt = json.dumps(SETTINGS.data, ensure_ascii=False, indent=1)
+            folders = []
+
+            def walk(v):   # 칸·탭 상태에서 폴더 경로만 (드라이브 종류·원드라이브 여부를 보려고)
+                if isinstance(v, dict):
+                    for x in v.values():
+                        walk(x)
+                elif isinstance(v, (list, tuple)):
+                    for x in v:
+                        walk(x)
+                elif isinstance(v, str) and len(v) >= 3 and (v[1:3] == ":\\" or v.startswith("\\\\")) and v not in folders:
+                    folders.append(v)
+            walk(self.collect_state())
         except Exception as e:
-            log.exception("문제 보고용 로그 저장 실패")
+            log.exception("문제 보고용 로그 저장 실패 (준비)")
             QtWidgets.QMessageBox.warning(self, T("문제 보고용 로그 저장"), T('저장하지 못했습니다:\n{0}').format(e))
             return
+        if not hasattr(self, "_report_sig"):
+            self._report_sig = _ReportSig(self)
+            self._report_sig.done.connect(self._report_done)
+        sig = self._report_sig
+        self._report_busy = True
+        self.show_notice(T("문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)"), ms=15000)
+        log.info("문제 보고 만들기 시작 %s (열린 폴더 %d개)", out, len(folders))
+
+        def work():
+            # 0.9.178 빌드 3: PC 환경은 뒤 스레드 (백신 질의 PowerShell·원드라이브 안 파일 속성 훑기). 12초 넘으면 없이 저장
+            t0 = time.perf_counter()
+            box = {}
+            th = threading.Thread(target=lambda: box.update(d=envdiag.collect(
+                os.path.dirname(BIN_DIR), DATA_DIR, folders[:60], log_dir=LOG_DIR)), daemon=True, name="envdiag-report")
+            th.start()
+            th.join(REPORT_ENV_SEC)
+            d = box.get("d")
+            env_lines = envdiag.lines(d) if d else ["", "[PC 환경] %d초 안에 못 모음 (원드라이브·디스크가 응답 없음?)" % REPORT_ENV_SEC]
+            short = envdiag.short(d) if d else ["Env: timeout %ds" % REPORT_ENV_SEC]
+            for ln in env_lines:
+                if ln:
+                    log.info("문제 보고 환경 | %s", ln)
+            try:
+                n = 0
+                with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+                    z.writestr("정보.txt", "\r\n".join(info + env_lines))
+                    if d:
+                        z.writestr("환경.json", json.dumps(d, ensure_ascii=False, indent=1, default=str))
+                    for f in sorted(os.listdir(LOG_DIR)):
+                        if f.lower().startswith("4dir") or f.lower().endswith(".log") or ".log." in f.lower():
+                            z.write(os.path.join(LOG_DIR, f), "log/" + f)
+                            n += 1
+                    z.writestr("4Dir_settings.json", settings_txt)
+                    if os.path.exists(STATE_FILE):
+                        z.write(STATE_FILE, "4Dir_state.json")
+                log.info("문제 보고용 로그 저장 %s (로그 %d개, %.0fKB, 환경 %s, %.1f초)", out, n, os.path.getsize(out) / 1024,
+                         "있음" if d else "시간 초과", time.perf_counter() - t0)
+                sig.done.emit(out, "", json.dumps(short))
+            except Exception as e:
+                log.exception("문제 보고용 로그 저장 실패")
+                sig.done.emit(out, str(e) or type(e).__name__, "[]")
+        threading.Thread(target=work, daemon=True, name="save-report").start()
+
+    def _report_done(self, out, err, short_json):
+        """문제 보고 zip 을 뒤에서 다 만든 뒤 (화면 스레드): 탐색기에 보여 주고 경로 복사·메일 단추 알림"""
+        self._report_busy = False
+        if err:
+            QtWidgets.QMessageBox.warning(self, T("문제 보고용 로그 저장"), T('저장하지 못했습니다:\n{0}').format(err))
+            return
+        try:
+            self._report_short = json.loads(short_json)   # 메일 본문에 넣음 (zip 을 안 붙여도 핵심이 오게)
+        except ValueError:
+            self._report_short = []
+        out = real_path(out)   # 0.9.150 빌드 2 (사용자 11/25 받은 의견 '탐색기가 문서 폴더로 열림'): 스토어판 실제 위치
         # 저장한 파일을 윈도우 탐색기 새 창에서 선택해 보여줌 (10/6 사용자: 쓰던 탭을 건드리지 말 것)
         log.info("문제 보고 파일을 탐색기에서 보여줌 %s", out)
         try:
@@ -18033,10 +18387,13 @@ eports.
         import platform
         from urllib.parse import quote
         subject = f"[4Dir] v{QE_VERSION} problem report"   # 빌드 3: 받은 편지함에서 [4Dir] 말머리로 구분 (사용자 11/5)
-        body = (chr(13) + chr(10)).join([T("어떤 문제가 있었나요? (무엇을 하다가, 어떻게 됐는지)"), "", "", "----",
-                             f"4Dir {QE_VERSION} / {platform.platform()}",
-                             T("첨부할 파일: {0}").format(os.path.basename(path)),
-                             T("(탐색기에 보이는 이 zip 파일을 메일 창에 끌어다 놓아 주세요)")])
+        # 0.9.178 빌드 3 (12/13 중국 사용자가 zip 없이 보냄): 첨부 안내를 맨 위에 크게 + 아래에 PC 환경·최근 멈춤 요약
+        # (zip 을 안 붙여도 원드라이브·디스크·백신·멈춘 위치는 메일 본문으로 옴)
+        body = (chr(13) + chr(10)).join([T("★ 꼭 첨부해 주세요: {0}").format(os.path.basename(path)),
+                             T("이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요."),
+                             "", T("어떤 문제가 있었나요? (무엇을 하다가, 어떻게 됐는지)"), "", "", "----",
+                             f"4Dir {QE_VERSION} b{QE_BUILD} / {platform.platform()}"]
+                            + list(getattr(self, "_report_short", None) or [])[:8])
         url = f"mailto:{SUPPORT_EMAIL}?subject={quote(subject)}&body={quote(body)}"
         ok = QtGui.QDesktopServices.openUrl(QtCore.QUrl(url))
         log.info("문제 보고 메일 창 열기 %s → %s", SUPPORT_EMAIL, ok)
@@ -18235,6 +18592,15 @@ eports.
                 menuhost.run(lambda _h: menukeep.release_all("설정 끔"), "도우미 놓기")
             elif SETTINGS["ctx_keep_helpers"]:   # 0.9.172 빌드 11: 다시 켜면 저장된 목록으로 바로 미리 붙잡기
                 menu_keep_start("설정 켬")
+        elif key == "content_search":   # 0.9.178 빌드 2: 열려 있는 설정 ▸ 검색의 윈도우 색인 줄들 보이기·숨기기 (켜면 그때 확인)
+            for pn in list(WINIDX_PANELS):
+                try:
+                    if shiboken6.isValid(pn):
+                        pn.winidx_sync("설정 바꿈")
+                    else:
+                        WINIDX_PANELS.remove(pn)
+                except Exception:
+                    log.debug("검색 쪽 윈도우 색인 줄 맞추기 실패", exc_info=True)
         elif key == "dim_inactive":   # 0.9.166 빌드 4 이슈 #26
             self.set_theme_mode(SETTINGS["theme_mode"])
         elif key == "list_full_names":   # 0.9.166 빌드 4 토론 #29: 목록 보기 칸 폭 다시 계산
@@ -19082,6 +19448,15 @@ def main():
     log.info("데이터 폴더 %s (스토어판 %s)", DATA_DIR, datadir.PACKAGED)
     log.info("4Dir v%s (빌드 %s) 시작 python=%s pid=%d", QE_VERSION, QE_BUILD, sys.version.split()[0], os.getpid())
     BOOT["t0"] = BOOT["prev"] = time.perf_counter()
+    # 0.9.178 빌드 3 (12/13 중국 사용자 '켜자마자 30초 멈춤', 4Dir 가 원드라이브 안): 로그인·PC 켠 지 얼마 뒤 켰는지·원드라이브 안인지 → 로그
+    envdiag.mark_start()
+
+    def _env_line():
+        try:
+            log.info("환경 %s", envdiag.startup_line(os.path.dirname(BIN_DIR)))
+        except Exception:
+            log.exception("환경 한 줄 실패")
+    threading.Thread(target=_env_line, daemon=True, name="envdiag-start").start()
     arg_path = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]) else None
     neutral_cwd()
     try:  # 작업표시줄에 파이썬 아이콘 대신 4Dir 아이콘이 보이게

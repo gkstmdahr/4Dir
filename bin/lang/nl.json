@@ -2688,5 +2688,9 @@
  "연결 프로그램…": "Openen met…",
  "해당 경로 열기": "Bestandslocatie openen",
  "설정 찾기": "Instelling zoeken",
- "찾은 설정 없음": "Geen overeenkomende instellingen"
+ "찾은 설정 없음": "Geen overeenkomende instellingen",
+ "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Het volgende wordt als één zip opgeslagen.\n\n  · Uitvoeringslog\n  · Instellingen en huidige deelvensters/tabbladen (inclusief paden van geopende mappen)\n  · Versies van 4Dir/Windows/Python, schaling van het scherm\n  · Pc-omgeving (gebruik van OneDrive, schijftype, naam van de virusscanner, tijd sinds aanmelden)\n\nDe zoekindex, favorieten en bestandsinhoud zijn niet inbegrepen.\n\nOpslaan in: {0}",
+ "★ 꼭 첨부해 주세요: {0}": "★ Voeg dit zeker toe: {0}",
+ "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Zonder dit zip-bestand kunnen we de oorzaak niet vinden. Sleep het in Verkenner geselecteerde bestand naar dit e-mailvenster.",
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Probleemrapport maken… (pc-omgeving controleren, max. 15 s)"
 }

@@ -2688,5 +2688,9 @@
  "연결 프로그램…": "Birlikte aç…",
  "해당 경로 열기": "Dosya konumunu aç",
  "설정 찾기": "Ayar bul",
- "찾은 설정 없음": "Eşleşen ayar yok"
+ "찾은 설정 없음": "Eşleşen ayar yok",
+ "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Aşağıdakiler tek bir zip olarak kaydedilecek.\n\n  · Çalışma günlüğü\n  · Ayarlar ve geçerli bölmeler/sekmeler (açık klasörlerin yolları dahil)\n  · 4Dir/Windows/Python sürümleri, ekran ölçeklendirme\n  · Bilgisayar ortamı (OneDrive kullanımı, disk türü, virüsten koruma adı, oturum açıldıktan sonra geçen süre)\n\nArama dizini, sık kullanılanlar ve dosya içerikleri dahil değildir.\n\nKaydedilecek yer: {0}",
+ "★ 꼭 첨부해 주세요: {0}": "★ Lütfen mutlaka ekleyin: {0}",
+ "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Bu zip dosyası olmadan nedeni bulamayız. Dosya Gezgini'nde seçili olan bu dosyayı e-posta penceresine sürükleyin.",
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Sorun raporu oluşturuluyor… (bilgisayar ortamı denetleniyor, en çok 15 sn)"
 }

@@ -17,7 +17,7 @@ import time
 import logging
 import threading
 
-WINSEARCH_VER = "1.5.0"   # 1.5.0 (빌드 9): excluded_repos() — 통째로 빠진 SVN·git 작업 폴더는 다시 넣고 .svn·.git 만 빼기 / 1.4.0 (빌드 8): excluded()·ours_excluded() 빠지는 폴더 표시 / 1.3.0 (빌드 7): 시스템 드라이브도 통째로 넣기 + Program Files 두 개 빼기(sys_excludes) — 사용자 11/26 / 1.2.0 (빌드 6): junk_folders() — 넣을 때 내용 검색에 쓸모없는 폴더(유니티 Library·.svn·venv·node_modules…)는 빼기(옵션, 처음 색인이 36% 빨라짐 실측 D~H 141만/395만) / 1.1.1: 넣기를 PowerShell 대신 bin\winindex_add.py(ctypes COM)로 — 사용자 11/25 파워쉘 안 쓰기 / 1.1.0 (0.9.150 빌드 4): missing()·add_scopes() — 4Dir 검색 범위로 체크한 곳을 윈도우 색인(내용 검색)에도 넣기, 관리자 권한으로 bin\winindex_add.py 실행 (사용자 11/25 '체크했으면 내용도 돼야') / 1.0.2: 끝 * 는 떼고 앞부분 맞추기 / 1.0.1 (0.9.146): 낱말 앞부분 맞추기
+WINSEARCH_VER = "1.5.1"   # 1.5.1 (0.9.178 빌드 2): scopes() 기억한 값을 한 번만 읽음 — 다른 스레드의 missing() 이 비운 틈에 None 을 돌려주지 않게 / 1.5.0 (빌드 9): excluded_repos() — 통째로 빠진 SVN·git 작업 폴더는 다시 넣고 .svn·.git 만 빼기 / 1.4.0 (빌드 8): excluded()·ours_excluded() 빠지는 폴더 표시 / 1.3.0 (빌드 7): 시스템 드라이브도 통째로 넣기 + Program Files 두 개 빼기(sys_excludes) — 사용자 11/26 / 1.2.0 (빌드 6): junk_folders() — 넣을 때 내용 검색에 쓸모없는 폴더(유니티 Library·.svn·venv·node_modules…)는 빼기(옵션, 처음 색인이 36% 빨라짐 실측 D~H 141만/395만) / 1.1.1: 넣기를 PowerShell 대신 bin\winindex_add.py(ctypes COM)로 — 사용자 11/25 파워쉘 안 쓰기 / 1.1.0 (0.9.150 빌드 4): missing()·add_scopes() — 4Dir 검색 범위로 체크한 곳을 윈도우 색인(내용 검색)에도 넣기, 관리자 권한으로 bin\winindex_add.py 실행 (사용자 11/25 '체크했으면 내용도 돼야') / 1.0.2: 끝 * 는 떼고 앞부분 맞추기 / 1.0.1 (0.9.146): 낱말 앞부분 맞추기
 log = logging.getLogger("QE.wsearch")
 
 _SQL_BAD = re.compile(r"[\"'\x00-\x1f]")
@@ -122,8 +122,9 @@ _SCOPES = {"t": 0.0, "v": None}
 
 def scopes():
     """색인되는 폴더(포함 규칙). 60초 기억"""
-    if _SCOPES["v"] is not None and time.time() - _SCOPES["t"] < 60:
-        return _SCOPES["v"]
+    v = _SCOPES["v"]   # 1.5.1: 한 번만 읽음 (뒤 스레드의 missing() 이 그 사이 비워도 None 을 돌려주지 않음)
+    if v is not None and time.time() - _SCOPES["t"] < 60:
+        return v
     out = []
     try:
         import winreg

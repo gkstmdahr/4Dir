@@ -2688,5 +2688,9 @@
  "연결 프로그램…": "Abrir con…",
  "해당 경로 열기": "Abrir la ubicación del archivo",
  "설정 찾기": "Buscar un ajuste",
- "찾은 설정 없음": "No hay ajustes que coincidan"
+ "찾은 설정 없음": "No hay ajustes que coincidan",
+ "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Se guardará lo siguiente en un zip.\n\n  · Registro de ejecución\n  · Configuración y paneles/pestañas actuales (incluye rutas de carpetas abiertas)\n  · Versiones de 4Dir/Windows/Python, escala de pantalla\n  · Entorno del PC (uso de OneDrive, tipo de disco, nombre del antivirus, tiempo desde el inicio de sesión)\n\nNo se incluyen el índice de búsqueda, los favoritos ni el contenido de archivos.\n\nGuardar en: {0}",
+ "★ 꼭 첨부해 주세요: {0}": "★ Adjunte sin falta: {0}",
+ "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Sin este archivo zip no podemos encontrar la causa. Arrastre el archivo seleccionado en el Explorador a esta ventana de correo.",
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Creando el informe de problema… (comprobando el entorno del PC, hasta 15 s)"
 }
