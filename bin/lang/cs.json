@@ -2703,5 +2703,9 @@
  "새 캡처": "Nový snímek",
  "여기에 복사(&C)": "&Kopírovat sem",
  "여기로 이동(&M)": "&Přesunout sem",
- "여기에 바로 가기 만들기(&S)": "&Vytvořit zástupce zde"
+ "여기에 바로 가기 만들기(&S)": "&Vytvořit zástupce zde",
+ "상태줄": "Stavový řádek",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Zobrazit stavový řádek pod každým panelem (počet položek · vybráno)",
+ "하단 상태줄 보이기": "Zobrazit spodní stavový řádek",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Po vypnutí zmizí řádek „N položek · vybráno N položek“ pod každým panelem. Zapnutí: Zobrazení → Zobrazit spodní stavový řádek"
 }

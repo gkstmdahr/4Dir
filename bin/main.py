@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.179"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 3            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.180"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 2            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -10440,6 +10440,7 @@ class Pane(QtWidgets.QFrame):
         self.stat.setObjectName("paneStatus")
         self.stat.setSizePolicy(QtWidgets.QSizePolicy.Ignored, QtWidgets.QSizePolicy.Preferred)   # 긴 상태 글자가 창 축소를 막지 않게
         lay.addWidget(self.stat)
+        self.stat.setVisible(bool(SETTINGS["show_pane_status"]))   # 0.9.180 이슈 #35 상태줄 숨기기
         # 0.9.153 토론 #17: 이 칸을 미리보기로 쓸 때의 자리 (머리줄 '미리보기 [✕ 파일 목록으로]' + 미리보기)
         self.prev_slot = QtWidgets.QWidget()
         sl = QtWidgets.QVBoxLayout(self.prev_slot)
@@ -11751,6 +11752,7 @@ SET_TOGGLES = [("hide_single_tab", T("탭이 하나면 탭 줄 숨기기 (새 �
                ("preview_dock", T("미리보기 창을 4Dir 창 오른쪽 칸에 붙이기 (끄면 따로 창)")),   # 0.9.147
                ("folder_size", T("폴더 크기 계산 (크기 칸 — 네트워크 드라이브 제외)")), ("keep_favbar", T("메뉴줄을 접어도 즐겨찾기 줄은 보이기")),
                ("show_favbar", T("즐겨찾기 줄 보이기")),
+               ("show_pane_status", T("칸 아래 상태줄 보이기 (항목 수·선택한 수)")),   # 0.9.180 이슈 #35
                ("folder_view_memory", T("폴더마다 보기 기억")),
                ("auto_refresh", T("탐색기 등 다른 프로그램에서 바뀐 것도 보이기")),
                ("auto_resort", T("바뀌면 다시 정렬 (윈도우 기본, 끄면 새 파일은 맨 아래, F5 로 정렬)")),   # 0.9.139 이슈 11
@@ -12974,6 +12976,8 @@ class SettingsDialog(QtWidgets.QDialog):
         c = self._card(lay, T("즐겨찾기 줄"))
         self._set(c, "show_favbar", T("즐겨찾기 줄 보이기"), T("끄면 즐겨찾기 줄이 통째로 사라집니다. 다시 켜려면: 보기 → 즐겨찾기 줄 보이기"))
         self._set(c, "keep_favbar", T("메뉴줄을 접어도 즐겨찾기 줄은 보이기"))
+        c = self._card(lay, T("상태줄"))   # 0.9.180 이슈 #35
+        self._set(c, "show_pane_status", T("칸 아래 상태줄 보이기 (항목 수·선택한 수)"), T("끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기"))
         c = self._card(lay, T("보기 방식 (자세히·아이콘 등)"))   # 0.9.126 사용자 '전체 통일 옵션이 없다'
         g2 = QtWidgets.QButtonGroup(self)
         self.view_scope_radio = {}
@@ -16585,6 +16589,9 @@ class Main(QtWidgets.QMainWindow):
         fl = m.addAction(T("즐겨찾기 줄 보이기"), lambda: self.toggle_setting("show_favbar"))   # 0.9.116 빌드 2
         fl.setCheckable(True)
         fl.setChecked(bool(SETTINGS["show_favbar"]))
+        st = m.addAction(T("하단 상태줄 보이기"), lambda: self.toggle_setting("show_pane_status"))   # 0.9.180 이슈 #35 (빌드 2 이름: 사용자 '하단 상태줄 보이기')
+        st.setCheckable(True)
+        st.setChecked(bool(SETTINGS["show_pane_status"]))
         mon = m.addAction(T("CPU·GPU 사용량 표시"), lambda: self.set_sysmon(not SETTINGS["sysmon"]))
         mon.setCheckable(True)
         mon.setChecked(SETTINGS["sysmon"])
@@ -18693,6 +18700,9 @@ eports.
             for p in self.all_panes():
                 for v in p.views():
                     v.reload("folder_size")
+        elif key == "show_pane_status":   # 0.9.180 이슈 #35
+            for p in self.all_panes():
+                p.stat.setVisible(bool(SETTINGS["show_pane_status"]))
         elif key in ("keep_favbar", "show_favbar"):
             for w in WINDOWS or [self]:
                 w.set_chrome_collapsed(bool(SETTINGS["chrome_collapsed"]), save=False)

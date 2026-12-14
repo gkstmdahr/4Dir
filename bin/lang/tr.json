@@ -2703,5 +2703,9 @@
  "새 캡처": "Yeni yakalama",
  "여기에 복사(&C)": "Buraya &kopyala",
  "여기로 이동(&M)": "Buraya &taşı",
- "여기에 바로 가기 만들기(&S)": "Buraya &kısayol oluştur"
+ "여기에 바로 가기 만들기(&S)": "Buraya &kısayol oluştur",
+ "상태줄": "Durum çubuğu",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Her bölmenin altında durum çubuğunu göster (öğe sayısı · seçilen)",
+ "하단 상태줄 보이기": "Alt durum çubuğunu göster",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Kapalıyken her bölmenin altındaki “N öğe · N öğe seçildi” satırı kaybolur. Yeniden açmak için: Görünüm → Alt durum çubuğunu göster"
 }

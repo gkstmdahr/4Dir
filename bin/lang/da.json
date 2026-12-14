@@ -2703,5 +2703,9 @@
  "새 캡처": "Ny skærmoptagelse",
  "여기에 복사(&C)": "&Kopier hertil",
  "여기로 이동(&M)": "&Flyt hertil",
- "여기에 바로 가기 만들기(&S)": "Opret &genveje her"
+ "여기에 바로 가기 만들기(&S)": "Opret &genveje her",
+ "상태줄": "Statuslinje",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Vis statuslinje under hver rude (antal elementer · markerede)",
+ "하단 상태줄 보이기": "Vis nederste statuslinje",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Fra: linjen “N elementer · N elementer markeret” under hver rude forsvinder. Slå til igen: Vis → Vis nederste statuslinje"
 }

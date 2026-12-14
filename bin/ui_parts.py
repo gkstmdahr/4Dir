@@ -116,6 +116,7 @@ class Settings:
                      "empty_click_up": False,     # 목록 빈 곳을 더블클릭하면 상위 폴더로 (v0.9.75 옵션, v0.9.82 기본 켬 → 0.9.164 빌드 1 기본 끔: 받은 메일 12/2 "빈 곳 더블클릭 뒤로가기 안 되게")
                      "calc_geo": None, "calc_top": False, "calc_hist": [], "calc_tab": 0, "calc_deg": True, "calc_mode": "", "calc_mem": [], "calc_fx": {}, "calc_conv": {}, "calc_graph": [],   # 0.9.111 계산기
                      "gdrive_auto": True, "gdrive_last": 0, "gdrive_last_name": "", "gdrive_asked": False, "show_favbar": True, "folder_view_memory": True, "preview_detail": False, "private_mode": False,   # 0.9.114 구글 드라이브 백업 (로그인했을 때만 동작)
+                     "show_pane_status": True,    # 0.9.180 이슈 #35: 칸 아래 상태줄(N개 항목·선택함) 보이기
                      "user_buttons": [],          # 0.9.109 사용자 단추 [{name, cmd, args}]
                      "ftp_sites": [],             # 0.9.109 최근 FTP 사이트 (비밀번호 없음)
                      "preview_autoplay": True,    # 빌드 28 미리보기 GIF·동영상 자동 재생 (조작줄 단추)

@@ -2703,5 +2703,9 @@
  "새 캡처": "Nova captura",
  "여기에 복사(&C)": "&Copiar aqui",
  "여기로 이동(&M)": "&Mover aqui",
- "여기에 바로 가기 만들기(&S)": "Criar &atalhos aqui"
+ "여기에 바로 가기 만들기(&S)": "Criar &atalhos aqui",
+ "상태줄": "Barra de status",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Mostrar a barra de status sob cada painel (itens · selecionados)",
+ "하단 상태줄 보이기": "Mostrar barra de status inferior",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Desligado, a linha “N itens · N itens selecionados” sob cada painel some. Para ligar de novo: Exibir → Mostrar barra de status inferior"
 }

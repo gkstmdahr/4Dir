@@ -2703,5 +2703,9 @@
  "새 캡처": "Nowe przechwycenie",
  "여기에 복사(&C)": "&Kopiuj tutaj",
  "여기로 이동(&M)": "&Przenieś tutaj",
- "여기에 바로 가기 만들기(&S)": "&Utwórz skróty tutaj"
+ "여기에 바로 가기 만들기(&S)": "&Utwórz skróty tutaj",
+ "상태줄": "Pasek stanu",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Pokaż pasek stanu pod każdym panelem (liczba elementów · zaznaczone)",
+ "하단 상태줄 보이기": "Pokaż dolny pasek stanu",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Po wyłączeniu znika wiersz „N elementów · zaznaczono N elementów” pod każdym panelem. Aby włączyć ponownie: Widok → Pokaż dolny pasek stanu"
 }

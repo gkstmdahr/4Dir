@@ -2703,5 +2703,9 @@
  "새 캡처": "Chụp mới",
  "여기에 복사(&C)": "&Sao chép vào đây",
  "여기로 이동(&M)": "&Di chuyển vào đây",
- "여기에 바로 가기 만들기(&S)": "Tạo &lối tắt tại đây"
+ "여기에 바로 가기 만들기(&S)": "Tạo &lối tắt tại đây",
+ "상태줄": "Thanh trạng thái",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Hiện thanh trạng thái dưới mỗi ô (số mục · số đã chọn)",
+ "하단 상태줄 보이기": "Hiện thanh trạng thái dưới",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Khi tắt, dòng ‘N mục · đã chọn N mục’ dưới mỗi ô sẽ biến mất. Để bật lại: Xem → Hiện thanh trạng thái dưới"
 }

@@ -2703,5 +2703,9 @@
  "새 캡처": "Új képkivágás",
  "여기에 복사(&C)": "&Másolás ide",
  "여기로 이동(&M)": "Át&helyezés ide",
- "여기에 바로 가기 만들기(&S)": "&Parancsikonok létrehozása itt"
+ "여기에 바로 가기 만들기(&S)": "&Parancsikonok létrehozása itt",
+ "상태줄": "Állapotsor",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Állapotsor megjelenítése minden panel alatt (elemek száma · kijelölt)",
+ "하단 상태줄 보이기": "Alsó állapotsor megjelenítése",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Kikapcsolva eltűnik az „N elem · N elem kijelölve” sor minden panel alól. Visszakapcsolás: Nézet → Alsó állapotsor megjelenítése"
 }

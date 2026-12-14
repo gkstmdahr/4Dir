@@ -2703,5 +2703,9 @@
  "새 캡처": "Tangkapan baru",
  "여기에 복사(&C)": "&Salin ke sini",
  "여기로 이동(&M)": "&Pindahkan ke sini",
- "여기에 바로 가기 만들기(&S)": "Buat &pintasan di sini"
+ "여기에 바로 가기 만들기(&S)": "Buat &pintasan di sini",
+ "상태줄": "Bilah status",
+ "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Tampilkan bilah status di bawah setiap panel (jumlah item · dipilih)",
+ "하단 상태줄 보이기": "Tampilkan bilah status bawah",
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Jika dimatikan, baris ‘N item · N item dipilih’ di bawah setiap panel hilang. Untuk menyalakan lagi: Tampilan → Tampilkan bilah status bawah"
 }
