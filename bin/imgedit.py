@@ -25,7 +25,7 @@ from i18n import T
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-IMGEDIT_VER = "1.2.1"   # 1.2.1 (빌드 9): 다른 이름으로 저장 = 마지막에 저장한 폴더에서 열림 · 1.2.0 (4Dir 0.9.173 빌드 5): 포토샵식 자르기 틀(손잡이 8개·밖 어둡게·3등분 선·Enter 자르기) · 1.1.0: 도구·되돌리기 아이콘 직접 그림(글자 뺌), 지금 색 칸 구분, 흑백 다시 누르면 칼라
+IMGEDIT_VER = "1.3.0"   # 1.3.0 (4Dir 0.9.178 빌드 2): 맨 앞 [+ 새 캡처] 단추(Ctrl+N, 윈도우 캡처 도구처럼) · 복사 = 미리 만든 두 형식(set_clipboard_image) · 1.2.1 (빌드 9): 다른 이름으로 저장 = 마지막에 저장한 폴더에서 열림 · 1.2.0 (4Dir 0.9.173 빌드 5): 포토샵식 자르기 틀(손잡이 8개·밖 어둡게·3등분 선·Enter 자르기) · 1.1.0: 도구·되돌리기 아이콘 직접 그림(글자 뺌), 지금 색 칸 구분, 흑백 다시 누르면 칼라
 log = logging.getLogger("QE.imgedit")
 P = QtCore.QPointF
 R = QtCore.QRectF
@@ -47,6 +47,82 @@ TOOLS = [  # (id, 표시 글자, 설명)
 TOOL_KEYS = {"V": "select", "C": "crop", "P": "pen", "H": "marker", "L": "line", "A": "arrow", "R": "rect",
              "E": "ellipse", "T": "text", "N": "number", "M": "mosaic", "I": "pick"}
 WRITABLE = None
+
+
+def plus_icon(fg, sz=16):
+    """1.3.0 [+ 새 캡처] 단추 그림 — 굵은 더하기"""
+    pm = QtGui.QPixmap(sz * 2, sz * 2)
+    pm.fill(Qt.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.Antialiasing, True)
+    p.setPen(QtGui.QPen(QtGui.QColor(fg), sz * 0.22, Qt.SolidLine, Qt.RoundCap))
+    m = sz * 0.35
+    p.drawLine(P(sz, m), P(sz, sz * 2 - m))
+    p.drawLine(P(m, sz), P(sz * 2 - m, sz))
+    p.end()
+    pm.setDevicePixelRatio(2)
+    return QtGui.QIcon(pm)
+
+
+def set_clipboard_image(img, png=None):
+    """1.3.0 (4Dir 0.9.178 빌드 2, 12/11 사용자 '붙여넣기가 느려'): 그림을 클립보드에 '미리 만든' 두 형식만 넣음 — CF_DIB(일반 그림) + PNG.
+    Qt setImage 는 형식 22개를 약속만 하고 붙여 넣는 순간 4Dir 화면 스레드에서 만들어 2560x1440 이면 1.16초 걸렸음(실측).
+    이렇게 넣으면 붙여 넣을 때 4Dir 를 안 기다리고, 4Dir 를 꺼도 붙여넣기 됨 (CF_BITMAP·CF_DIBV5 는 윈도우가 CF_DIB 로 만들어 줌).
+    png = 이미 저장한 PNG 바이트(있으면 다시 안 만듦). 실패하면 예전 방식(Qt setImage)"""
+    import ctypes
+    from ctypes import wintypes as W
+    t0 = time.perf_counter()
+    try:
+        u, k = ctypes.windll.user32, ctypes.windll.kernel32
+        k.GlobalAlloc.restype = W.HGLOBAL; k.GlobalAlloc.argtypes = [W.UINT, ctypes.c_size_t]
+        k.GlobalLock.restype = ctypes.c_void_p; k.GlobalLock.argtypes = [W.HGLOBAL]
+        k.GlobalUnlock.argtypes = [W.HGLOBAL]; k.GlobalFree.argtypes = [W.HGLOBAL]
+        u.SetClipboardData.restype = W.HANDLE; u.SetClipboardData.argtypes = [W.UINT, W.HANDLE]
+        u.OpenClipboard.argtypes = [W.HWND]; u.RegisterClipboardFormatW.argtypes = [W.LPCWSTR]
+        im = img.convertToFormat(QtGui.QImage.Format_RGB32).flipped(Qt.Vertical)   # DIB = 아래 줄부터
+        w, h = im.width(), im.height()
+        bits = bytes(im.constBits())[:w * h * 4]   # RGB32 는 줄 끝 채움 없음 (4바이트 단위)
+        dib = (40).to_bytes(4, "little") + w.to_bytes(4, "little", signed=True) + h.to_bytes(4, "little", signed=True) \
+            + (1).to_bytes(2, "little") + (32).to_bytes(2, "little") + bytes(4) + len(bits).to_bytes(4, "little") + bytes(16) + bits
+        if png is None:
+            ba = QtCore.QByteArray(); buf = QtCore.QBuffer(ba); buf.open(QtCore.QIODevice.WriteOnly)
+            img.save(buf, "PNG"); buf.close(); png = bytes(ba)
+        t1 = time.perf_counter()
+
+        def glob(data):
+            hg = k.GlobalAlloc(0x0002, len(data))   # GMEM_MOVEABLE
+            p = k.GlobalLock(hg)
+            ctypes.memmove(p, data, len(data))
+            k.GlobalUnlock(hg)
+            return hg
+        for _ in range(20):   # 다른 프로그램이 잠깐 열고 있으면 기다림
+            if u.OpenClipboard(None):
+                break
+            time.sleep(0.02)
+        else:
+            raise OSError("OpenClipboard 실패")
+        try:
+            u.EmptyClipboard()
+            ok = []
+            for fmt, data in ((8, dib), (u.RegisterClipboardFormatW("PNG"), png)):
+                hg = glob(data)
+                if u.SetClipboardData(fmt, hg):
+                    ok.append(fmt)
+                else:
+                    k.GlobalFree(hg)
+        finally:
+            u.CloseClipboard()
+        log.info("클립보드 그림 %dx%d → CF_DIB %d바이트 · PNG %d바이트 넣음 %s (만들기 %.0fms · 넣기 %.0fms)", w, h, len(dib), len(png), ok,
+                 (t1 - t0) * 1000, (time.perf_counter() - t1) * 1000)
+        if len(ok) == 2:
+            return True
+    except Exception:
+        log.exception("클립보드 그림 직접 넣기 실패 → Qt 방식")
+    QtWidgets.QApplication.clipboard().setImage(img)
+    return False
+
+
+NEW_CAPTURE = None   # 1.3.0 (편집 창) → 새 영역 캡처 — 4Dir 이 넣어 줌. 없으면 단추 안 보임
 LAST_DIR = None   # (읽기, 쓰기) — 4Dir 이 설정으로 넣어 줌. 없으면 그림이 있는 폴더
 
 
@@ -1087,6 +1163,15 @@ class ImageEditor(QtWidgets.QMainWindow):
         top = QtWidgets.QToolBar(T("편집")); top.setObjectName("editTop"); top.setMovable(False)
         top.setStyleSheet(st)
         top.setToolButtonStyle(Qt.ToolButtonTextOnly)
+        if NEW_CAPTURE is not None:   # 1.3.0 사용자 12/11: 윈도우 캡처 도구의 '+ 새 캡처' 처럼 맨 앞
+            na = QtGui.QAction(plus_icon(fg), T("새 캡처"), self)   # 글자 '＋' 는 작게 보여 그림 (윈도우 캡처 도구 모양)
+            na.setShortcut(QtGui.QKeySequence("Ctrl+N"))
+            na.setToolTip(T("새 캡처") + " (Ctrl+N)")
+            na.triggered.connect(lambda: NEW_CAPTURE(self))
+            top.addAction(na)
+            top.widgetForAction(na).setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
+            top.addSeparator()
+            self.act_newcap = na
         ua = self.undo.createUndoAction(self, T("되돌리기")); ua.setShortcut(QtGui.QKeySequence.Undo)
         ra = self.undo.createRedoAction(self, T("다시 하기")); ra.setShortcuts([QtGui.QKeySequence("Ctrl+Y"), QtGui.QKeySequence("Ctrl+Shift+Z")])
         ua.setIcon(undo_icon(fg)); ra.setIcon(undo_icon(fg, redo=True))   # 1.1.0: 글자 빼고 아이콘만 (사용자)
@@ -1384,7 +1469,7 @@ class ImageEditor(QtWidgets.QMainWindow):
             return None
 
     def copy_clipboard(self):
-        QtWidgets.QApplication.clipboard().setImage(self.flatten())
+        set_clipboard_image(self.flatten())   # 1.3.0 붙여넣기 빠르게
         self.lb_msg.setText(T("클립보드에 복사함"))
         log.info("그림 편집 클립보드 복사 %dx%d", self.base.width(), self.base.height())
 

@@ -2692,5 +2692,16 @@
  "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Het volgende wordt als één zip opgeslagen.\n\n  · Uitvoeringslog\n  · Instellingen en huidige deelvensters/tabbladen (inclusief paden van geopende mappen)\n  · Versies van 4Dir/Windows/Python, schaling van het scherm\n  · Pc-omgeving (gebruik van OneDrive, schijftype, naam van de virusscanner, tijd sinds aanmelden)\n\nDe zoekindex, favorieten en bestandsinhoud zijn niet inbegrepen.\n\nOpslaan in: {0}",
  "★ 꼭 첨부해 주세요: {0}": "★ Voeg dit zeker toe: {0}",
  "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Zonder dit zip-bestand kunnen we de oorzaak niet vinden. Sleep het in Verkenner geselecteerde bestand naar dit e-mailvenster.",
- "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Probleemrapport maken… (pc-omgeving controleren, max. 15 s)"
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Probleemrapport maken… (pc-omgeving controleren, max. 15 s)",
+ "윈도우 캡처(Win+Shift+S) 안 될 때 고치기": "Windows-schermopname herstellen (als Win+Shift+S niet werkt)",
+ "윈도우 캡처 고치기": "Windows-schermopname herstellen",
+ "남아 있는 윈도우 캡처 도구가 없습니다.": "Er zijn geen Knipprogramma-processen over.",
+ "Win+Shift+S 가 안 되면 다른 원인입니다.": "Werkt Win+Shift+S nog steeds niet, dan is de oorzaak iets anders.",
+ "윈도우 캡처 도구 {0}개를 정리했습니다.": "{0} Knipprogramma-processen gesloten.",
+ "이제 Win+Shift+S 를 눌러 보세요.": "Probeer nu Win+Shift+S.",
+ "윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.": "{1} van {0} Knipprogramma-processen draaien nog.",
+ "새 캡처": "Nieuwe opname",
+ "여기에 복사(&C)": "Hier &kopiëren",
+ "여기로 이동(&M)": "Hierheen &verplaatsen",
+ "여기에 바로 가기 만들기(&S)": "&Snelkoppelingen hier maken"
 }

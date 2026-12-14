@@ -81,7 +81,7 @@ ACTIONS = [
     # v0.9.68: 다른 프로그램을 쓰다가도 이 키 하나로 4Dir 를 앞으로 불러 전체 검색칸에 바로 입력 (윈도우 전역 단축키 RegisterHotKey)
     ("global_hotkey", T("4Dir 불러서 전체 검색 (다른 프로그램 쓰는 중에도)"), "Ctrl+Alt+F", "global"),
     # 0.9.173 빌드 1 화면 캡처 (12/8 사용자: ShareX 와 비슷하되 똑같지 않게 — ShareX 는 Ctrl+PrtSc 영역 · Shift+PrtSc 녹화)
-    ("cap_region", T("화면 캡처: 영역 (창·전체 화면도)"), "Print", "global"),
+    ("cap_region", T("화면 캡처: 영역 (창·전체 화면도)"), "Ctrl+Print", "global"),   # 0.9.178 빌드 1 (12/11 사용자: PrtSc 단독은 윈도우 11 캡처 도구 설정이 먼저 가져가 4Dir 가 앞에 있을 때만 됨 → Ctrl+PrtSc)
     ("cap_scroll", T("화면 캡처: 스크롤 (길게 이어 붙이기)"), "Shift+Print", "global"),   # 12/8 사용자: PrtSc·Shift+PrtSc 로 · Alt+Shift+PrtSc 는 윈도우 고대비 켜기 키 (리뷰 12/8)
     ("cap_last", T("화면 캡처: 마지막 영역 다시"), "", "global"),
     ("cap_color", T("화면 색 찍기 (색 코드 복사)"), "", "global"),

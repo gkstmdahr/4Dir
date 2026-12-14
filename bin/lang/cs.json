@@ -2692,5 +2692,16 @@
  "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Následující data se uloží do jednoho souboru zip.\n\n  · Protokol běhu\n  · Nastavení a aktuální panely/karty (včetně cest otevřených složek)\n  · Verze 4Dir/Windows/Python, měřítko zobrazení\n  · Prostředí počítače (použití OneDrive, typ disku, název antiviru, doba od přihlášení)\n\nIndex hledání, oblíbené položky a obsah souborů nejsou zahrnuty.\n\nUložit do: {0}",
  "★ 꼭 첨부해 주세요: {0}": "★ Nezapomeňte přiložit: {0}",
  "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Bez tohoto souboru zip nemůžeme najít příčinu. Přetáhněte soubor vybraný v Průzkumníkovi do tohoto okna e-mailu.",
- "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Vytváří se hlášení o problému… (kontrola prostředí počítače, nejvýše 15 s)"
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Vytváří se hlášení o problému… (kontrola prostředí počítače, nejvýše 15 s)",
+ "윈도우 캡처(Win+Shift+S) 안 될 때 고치기": "Opravit snímání Windows (když Win+Shift+S nefunguje)",
+ "윈도우 캡처 고치기": "Opravit snímání Windows",
+ "남아 있는 윈도우 캡처 도구가 없습니다.": "Nezůstaly žádné procesy Výstřižků.",
+ "Win+Shift+S 가 안 되면 다른 원인입니다.": "Pokud Win+Shift+S stále nefunguje, příčina je jinde.",
+ "윈도우 캡처 도구 {0}개를 정리했습니다.": "Ukončeno procesů Výstřižků: {0}.",
+ "이제 Win+Shift+S 를 눌러 보세요.": "Teď zkuste Win+Shift+S.",
+ "윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.": "Z {0} procesů Výstřižků stále běží {1}.",
+ "새 캡처": "Nový snímek",
+ "여기에 복사(&C)": "&Kopírovat sem",
+ "여기로 이동(&M)": "&Přesunout sem",
+ "여기에 바로 가기 만들기(&S)": "&Vytvořit zástupce zde"
 }

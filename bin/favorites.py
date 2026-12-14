@@ -18,7 +18,7 @@ import time
 import shutil
 import logging
 
-FAVORITES_VER = "2.2.0"   # 2.2.0: 백업에서 즐겨찾기만 불러오기 / 2.1.0: PC 별명 (사용자 11/29) / 2.0.0: PC 별 목록
+FAVORITES_VER = "2.2.1"   # 2.2.1: 알림 목록을 복사본으로 돎 — 닫힌 창 탐색 창이 알림 중 자기를 빼면 다음 창 즐겨찾기 줄을 건너뛰던 것(0.9.179 빌드 3, 사용자 12/14 '왼쪽엔 나오는데 위 줄엔 안 나옴') / 2.2.0: 백업에서 즐겨찾기만 불러오기 / 2.1.0: PC 별명 (사용자 11/29) / 2.0.0: PC 별 목록
 log = logging.getLogger("QE.fav")
 BIN_DIR = os.path.dirname(os.path.abspath(__file__))
 from datadir import DATA_DIR  # 0.9.114
@@ -294,7 +294,7 @@ class Favorites:
         if lab:
             pcs[pc_name()]["label"] = lab
         write_file(self.path, pcs)
-        for fn in self.listeners:
+        for fn in list(self.listeners):   # 2.2.1 복사본: 알림 받는 쪽이 목록에서 자기를 빼도 다음 것을 안 건너뜀
             try:
                 fn()
             except Exception:

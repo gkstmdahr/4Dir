@@ -173,14 +173,15 @@ def busy():
     return _ACTIVE["s"] is not None
 
 
-def start(mode, deliver, notice=None):
-    """mode: region · scroll · color · pin. deliver(QImage, 종류) / notice(글자)"""
+def start(mode, deliver, notice=None, on_cancel=None):
+    """mode: region · scroll · color · pin. deliver(QImage, 종류) / notice(글자) / on_cancel() = Esc 등으로 취소 (4Dir 0.9.178 빌드 2 편집 창 새 캡처)"""
     if busy():
         log.info("캡처 %s 무시 — 이미 진행 중 (%s)", mode, _ACTIVE["s"].mode)
         return False
     t0 = time.perf_counter()
     try:
         s = _Session(mode, deliver, notice or (lambda t: None))
+        s.on_cancel = on_cancel
         _ACTIVE["s"] = s
         s.open()
     except Exception:
@@ -245,6 +246,9 @@ class _Session:
         log.info("캡처 %s 취소 (%s)", self.mode, why)
         self.close()
         self.shots = []
+        cb, self.on_cancel = getattr(self, "on_cancel", None), None
+        if cb is not None:
+            cb()
 
     def pick_color(self, ov, lp):
         c = ov.color_at(lp)

@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Git 상태 (GITSTAT_VER 1.0.0, 0.9.116 — 사용자 11/8 요청 'Git 상태 표시')
+"""Git 상태 (GITSTAT_VER 1.1.0, 0.9.116 — 사용자 11/8 요청 'Git 상태 표시')
+
+1.1.0 (0.9.179 빌드 2, 12/14 중국 사용자 12/13 zip: 원드라이브 폴더에 git status 8개가 34초 돌며 4Dir 두 창 같이 멈춤)
+- git status 는 프로그램 전체에서 한 번에 하나만 (_run_sem) — 여러 일꾼이 동시에 git 을 띄우지 않음
+- 코드 128(저장소 아님 등)로 실패한 뿌리는 기억해 다시 돌리지 않음 (_bad_roots) — .git 수정 시각이 바뀌면 다시 해 봄
 
 - 폴더가 Git 작업 폴더 안이면(위로 올라가며 .git 폴더 또는 .git 파일(작업 나무) 찾기) 그 폴더 항목들의 상태를 돌려줌
 - 판정은 git.exe 에 맡김: `git --no-optional-locks --literal-pathspecs -C 뿌리 status --porcelain=v1 -z --ignored=matching -- 폴더`
@@ -20,7 +24,7 @@ import logging
 import threading
 import subprocess
 
-GITSTAT_VER = "1.0.0"
+GITSTAT_VER = "1.1.0"
 log = logging.getLogger("QE.git")
 TIMEOUT = 5.0
 CACHE_SEC = 1.0
@@ -31,6 +35,15 @@ _lock = threading.Lock()
 _root_cache = {}          # 폴더 → (뿌리, git 폴더) 또는 None
 _cache = {}               # 폴더 → (시각, index 수정 시각, 결과)
 _git_exe = [False, None]  # [찾아봤나, 경로]
+_run_sem = threading.Semaphore(1)   # git status 동시 1개 (1.1.0)
+_bad_roots = {}           # 뿌리 → .git 수정 시각 (코드 128 로 실패, 1.1.0)
+
+
+def _git_mtime(root):
+    try:
+        return os.path.getmtime(os.path.join(root, ".git"))
+    except OSError:
+        return 0.0
 
 
 def git_exe():
@@ -116,17 +129,38 @@ def _run_status(root, rel):
         return None
     cmd = [exe, "--no-optional-locks", "--literal-pathspecs", "-C", root, "status", "--porcelain=v1", "-z",
            "--ignored=matching", "--", rel or "."]
-    t0 = time.perf_counter()
-    try:
-        cp = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            timeout=TIMEOUT, creationflags=CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
-    except subprocess.TimeoutExpired:
-        log.warning("git status 시간 초과(%.0f초) %s -- %s", TIMEOUT, root, rel)
-        return None
-    except OSError as e:
-        log.warning("git 실행 실패 %s: %s", exe, e)
-        return None
-    ms = (time.perf_counter() - t0) * 1000
+    tw = time.perf_counter()
+    with _run_sem:
+        wait_ms = (time.perf_counter() - tw) * 1000
+        gm = _git_mtime(root)
+        with _lock:
+            bad = _bad_roots.get(root)
+        if bad is not None:
+            if bad == gm:
+                log.debug("git status 건너뜀 (전에 코드 128) %s -- %s", root, rel)
+                return None
+            with _lock:
+                _bad_roots.pop(root, None)
+            log.info("git 뿌리 .git 바뀜 → 다시 해 봄 %s", root)
+        if wait_ms > 500:
+            log.info("git status 차례 %.1f초 기다림 %s -- %s", wait_ms / 1000, root, rel)
+        t0 = time.perf_counter()
+        try:
+            cp = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                timeout=TIMEOUT, creationflags=CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS)
+        except subprocess.TimeoutExpired:
+            log.warning("git status 시간 초과(%.0f초) %s -- %s", TIMEOUT, root, rel)
+            return None
+        except OSError as e:
+            log.warning("git 실행 실패 %s: %s", exe, e)
+            return None
+        ms = (time.perf_counter() - t0) * 1000
+        if cp.returncode == 128:
+            with _lock:
+                _bad_roots[root] = gm
+            log.warning("git status 실패 코드 128 %s -- %s: %s → 이 뿌리는 다시 안 돌림(.git 바뀌면 다시)", root, rel,
+                        cp.stderr.decode("utf-8", "replace").strip()[:500])
+            return None
     if cp.returncode != 0:
         log.warning("git status 실패 코드 %d %s -- %s: %s", cp.returncode, root, rel,
                     cp.stderr.decode("utf-8", "replace").strip()[:500])
@@ -253,3 +287,4 @@ def clear_cache():
     with _lock:
         _cache.clear()
         _root_cache.clear()
+        _bad_roots.clear()

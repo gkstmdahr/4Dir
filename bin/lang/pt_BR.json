@@ -2692,5 +2692,16 @@
  "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "O seguinte será salvo em um zip.\n\n  · Log de execução\n  · Configurações e painéis/guias atuais (inclui caminhos de pastas abertas)\n  · Versões do 4Dir/Windows/Python, escala da tela\n  · Ambiente do PC (uso do OneDrive, tipo de disco, nome do antivírus, tempo desde o login)\n\nÍndice de pesquisa, favoritos e conteúdo de arquivos não são incluídos.\n\nSalvar em: {0}",
  "★ 꼭 첨부해 주세요: {0}": "★ Anexe sem falta: {0}",
  "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Sem este arquivo zip não conseguimos encontrar a causa. Arraste o arquivo selecionado no Explorador para esta janela de e-mail.",
- "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Criando o relatório de problema… (verificando o ambiente do PC, até 15 s)"
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Criando o relatório de problema… (verificando o ambiente do PC, até 15 s)",
+ "윈도우 캡처(Win+Shift+S) 안 될 때 고치기": "Corrigir a captura do Windows (quando Win+Shift+S não funciona)",
+ "윈도우 캡처 고치기": "Corrigir a captura do Windows",
+ "남아 있는 윈도우 캡처 도구가 없습니다.": "Não há processos da Ferramenta de Captura restantes.",
+ "Win+Shift+S 가 안 되면 다른 원인입니다.": "Se Win+Shift+S ainda não funcionar, a causa é outra.",
+ "윈도우 캡처 도구 {0}개를 정리했습니다.": "{0} processos da Ferramenta de Captura fechados.",
+ "이제 Win+Shift+S 를 눌러 보세요.": "Agora tente Win+Shift+S.",
+ "윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.": "{1} de {0} processos da Ferramenta de Captura ainda estão rodando.",
+ "새 캡처": "Nova captura",
+ "여기에 복사(&C)": "&Copiar aqui",
+ "여기로 이동(&M)": "&Mover aqui",
+ "여기에 바로 가기 만들기(&S)": "Criar &atalhos aqui"
 }

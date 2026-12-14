@@ -2692,5 +2692,16 @@
  "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Poniższe dane zostaną zapisane jako jeden plik zip.\n\n  · Dziennik działania\n  · Ustawienia i bieżące panele/karty (zawiera ścieżki otwartych folderów)\n  · Wersje 4Dir/Windows/Python, skalowanie ekranu\n  · Środowisko komputera (użycie OneDrive, typ dysku, nazwa antywirusa, czas od zalogowania)\n\nIndeks wyszukiwania, ulubione i zawartość plików nie są uwzględniane.\n\nZapisz w: {0}",
  "★ 꼭 첨부해 주세요: {0}": "★ Koniecznie dołącz: {0}",
  "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Bez tego pliku zip nie znajdziemy przyczyny. Przeciągnij plik zaznaczony w Eksploratorze do tego okna wiadomości.",
- "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Tworzenie raportu o problemie… (sprawdzanie środowiska komputera, do 15 s)"
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Tworzenie raportu o problemie… (sprawdzanie środowiska komputera, do 15 s)",
+ "윈도우 캡처(Win+Shift+S) 안 될 때 고치기": "Napraw przechwytywanie Windows (gdy Win+Shift+S nie działa)",
+ "윈도우 캡처 고치기": "Napraw przechwytywanie Windows",
+ "남아 있는 윈도우 캡처 도구가 없습니다.": "Nie zostały żadne procesy Narzędzia Wycinanie.",
+ "Win+Shift+S 가 안 되면 다른 원인입니다.": "Jeśli Win+Shift+S nadal nie działa, przyczyna jest inna.",
+ "윈도우 캡처 도구 {0}개를 정리했습니다.": "Zamknięto procesy Narzędzia Wycinanie: {0}.",
+ "이제 Win+Shift+S 를 눌러 보세요.": "Teraz spróbuj Win+Shift+S.",
+ "윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.": "Z {0} procesów Narzędzia Wycinanie nadal działa {1}.",
+ "새 캡처": "Nowe przechwycenie",
+ "여기에 복사(&C)": "&Kopiuj tutaj",
+ "여기로 이동(&M)": "&Przenieś tutaj",
+ "여기에 바로 가기 만들기(&S)": "&Utwórz skróty tutaj"
 }

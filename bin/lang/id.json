@@ -2692,5 +2692,16 @@
  "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Berikut ini akan disimpan sebagai satu zip.\n\n  · Log eksekusi\n  · Pengaturan dan panel/tab saat ini (termasuk jalur folder yang terbuka)\n  · Versi 4Dir/Windows/Python, skala tampilan\n  · Lingkungan PC (penggunaan OneDrive, jenis disk, nama antivirus, waktu sejak masuk)\n\nIndeks pencarian, favorit, dan isi file tidak disertakan.\n\nSimpan ke: {0}",
  "★ 꼭 첨부해 주세요: {0}": "★ Harap lampirkan: {0}",
  "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Tanpa file zip ini kami tidak dapat menemukan penyebabnya. Seret file yang dipilih di File Explorer ke jendela email ini.",
- "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Membuat laporan masalah… (memeriksa lingkungan PC, hingga 15 dtk)"
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Membuat laporan masalah… (memeriksa lingkungan PC, hingga 15 dtk)",
+ "윈도우 캡처(Win+Shift+S) 안 될 때 고치기": "Perbaiki tangkapan Windows (jika Win+Shift+S tidak berfungsi)",
+ "윈도우 캡처 고치기": "Perbaiki tangkapan Windows",
+ "남아 있는 윈도우 캡처 도구가 없습니다.": "Tidak ada proses Alat Pemotong yang tersisa.",
+ "Win+Shift+S 가 안 되면 다른 원인입니다.": "Jika Win+Shift+S tetap tidak berfungsi, penyebabnya lain.",
+ "윈도우 캡처 도구 {0}개를 정리했습니다.": "{0} proses Alat Pemotong ditutup.",
+ "이제 Win+Shift+S 를 눌러 보세요.": "Sekarang coba Win+Shift+S.",
+ "윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.": "{1} dari {0} proses Alat Pemotong masih berjalan.",
+ "새 캡처": "Tangkapan baru",
+ "여기에 복사(&C)": "&Salin ke sini",
+ "여기로 이동(&M)": "&Pindahkan ke sini",
+ "여기에 바로 가기 만들기(&S)": "Buat &pintasan di sini"
 }

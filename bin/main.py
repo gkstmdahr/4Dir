@@ -10,7 +10,7 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.178"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_VERSION = "0.9.179"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
 QE_BUILD = 3            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
@@ -761,6 +761,7 @@ import winsearch  # noqa: E402  0.9.145 윈도우 검색 색인으로 문서 내
 import locksmith  # noqa: E402  0.9.116 파일을 잡고 있는 프로그램
 import textdiff  # noqa: E402  0.9.116 두 글자 파일 비교
 import imgedit  # noqa: E402  0.9.118 그림 편집 창
+imgedit.NEW_CAPTURE = lambda ed: imgedit_new_capture(ed)   # (아래에 정의 — 누를 때 찾음) 0.9.178 빌드 2 그리기 창 [+ 새 캡처]
 imgedit.LAST_DIR = (lambda: SETTINGS["imgedit_last_dir"], lambda d: SETTINGS.__setitem__("imgedit_last_dir", d))   # 0.9.173 빌드 9 다른 이름으로 저장 = 마지막 저장 폴더
 import fileutil  # noqa: E402  0.9.116 링크·경로 형식·구조만 복사·나누기/합치기
 import session  # noqa: E402
@@ -956,6 +957,7 @@ def set_menu_icons(m):
                 break
 DEV_MIME = "application/x-4dir-devpaths"   # 휴대폰 안 항목 끌기 (파일 주소가 없어 4Dir 안에서만)
 DEV_CLIP = {"paths": None, "cut": False, "seq": -1}   # 휴대폰 항목 복사/잘라내기 — 4Dir 안 붙여넣기용 (윈도우 클립보드엔 셸 데이터로도 넣음)
+RDRAG = {"on": False, "end": 0.0}   # 0.9.179 빌드 3 (사용자 건의 12/14): 4Dir 에서 오른쪽 버튼으로 끌기 시작함 → 놓을 때 복사·이동 메뉴
 DEV_DRAG = {"paths": None}   # 4Dir 에서 끌기 시작한 휴대폰 항목 (4Dir 칸에 놓으면 이것으로 복사)
 
 
@@ -4457,6 +4459,7 @@ class ViewMixin(DragScrollMixin):
         return ok
 
     def mousePressEvent(self, ev):
+        self._rpress = ev.position().toPoint() if ev.button() == Qt.RightButton else None   # 0.9.179 빌드 3 오른쪽 버튼 끌기
         # 진단 기록 (10/24 사용자: 파일 하나를 끌었는데 여러 개가 선택됨) — 누른 곳이 항목인지, 이미 골라져 있었는지
         if ev.button() == Qt.LeftButton:
             self._t_press_prev, self._t_press = getattr(self, "_t_press", 0.0), time.time()   # 0.9.164 빌드 2: 누른 때 (더블클릭에 이은 누름 가리기)
@@ -4502,7 +4505,29 @@ class ViewMixin(DragScrollMixin):
             return
         super().mouseDoubleClickEvent(ev)
 
+    def mouseMoveEvent(self, ev):
+        """0.9.179 빌드 3 (사용자 건의 12/14 '탐색기처럼 우클릭 끌기 → 복사·이동 메뉴'): 고른 항목을 오른쪽 버튼으로 끌면 끌기 시작"""
+        rp = getattr(self, "_rpress", None)
+        if rp is not None and ev.buttons() == Qt.RightButton:
+            if (ev.position().toPoint() - rp).manhattanLength() >= QtWidgets.QApplication.startDragDistance():
+                self._rpress = None
+                idx = self.indexAt(rp)
+                sm = self.selectionModel()
+                if idx.isValid() and sm is not None and sm.isSelected(self.model().index(idx.row(), 0)):
+                    log.info("오른쪽 버튼 끌기 시작 %s", type(self).__name__)
+                    RDRAG["on"] = True
+                    try:
+                        self.startDrag(Qt.CopyAction | Qt.MoveAction | Qt.LinkAction)
+                    finally:
+                        RDRAG["on"] = False
+                        RDRAG["end"] = time.time()
+            return
+        super().mouseMoveEvent(ev)
+
     def contextMenuEvent(self, ev):
+        if ev.reason() != QtGui.QContextMenuEvent.Keyboard and time.time() - RDRAG["end"] < 0.6:
+            log.info("오른쪽 버튼 끌기 뒤 우클릭 메뉴 안 띄움")   # 0.9.179 빌드 3: 끌기를 끝낸 뗌이 메뉴로 이어지지 않게
+            return
         if getattr(self, "_eat_ctx", False) and ev.reason() != QtGui.QContextMenuEvent.Keyboard:
             self._eat_ctx = False   # 오른쪽 버튼에 다른 기능 지정 (v0.9.83)
             return
@@ -4536,6 +4561,7 @@ class ViewMixin(DragScrollMixin):
     def dragEnterEvent(self, ev):
         md = ev.mimeData()
         self._diag_n = 0
+        self._rdrag_ext = bool(ev.buttons() & Qt.RightButton)   # 0.9.179 빌드 3: 탐색기 등에서 오른쪽 버튼으로 끌어 옴
         if (md.hasUrls() or vfiles.has_virtual(md)) and self.page.path != THIS_PC and not is_search(self.page.path):   # v0.9.75 아웃룩 첨부 등 가상 파일
             if vfiles.has_virtual(md):   # 0.9.140 진단: TortoiseSVN 끌기 처음에 X 표시 (사용자 11/19)
                 log.info("끌기 들어옴(가상 파일) 제안=%s 형식 %d개", ev.proposedAction(), len(md.formats()))
@@ -4553,6 +4579,8 @@ class ViewMixin(DragScrollMixin):
             self._set_drop_row(-1)
             return
         super().dragMoveEvent(ev)  # Qt 기본 (가장자리 16px)
+        if ev.buttons() & Qt.RightButton:
+            self._rdrag_ext = True
         self._as_pos = ev.position().toPoint()
         self._autoscroll(self._as_pos.y())   # 넓은 구역 + 가장자리일수록 빠르게
         act = self.page.drop_action(self, ev)
@@ -8153,6 +8181,29 @@ class Page(QtWidgets.QWidget):
         same_drive = srcs and os.path.normcase(os.path.splitdrive(srcs[0])[0]) == os.path.normcase(os.path.splitdrive(tgt)[0])   # 0.9.163 빌드 6: 파일 서버 경로는 끌기로 오면 슬래시 방향이 달라 .lower() 만으론 다른 드라이브로 봐 복사했음
         return Qt.MoveAction if same_drive else Qt.CopyAction
 
+    def right_drop_menu(self, view, ev, default, tgt):
+        """0.9.179 빌드 3 (사용자 건의 12/14): 오른쪽 버튼으로 끌어 놓으면 탐색기처럼 복사·이동·바로 가기·취소 메뉴.
+        왼쪽 버튼으로 끌었을 때 할 동작(같은 드라이브=이동, 다른 드라이브=복사, Ctrl·Shift·Alt)을 굵게(기본). 고른 동작 / 취소면 None"""
+        drop_hint(None)
+        self._stop_autoscroll() if hasattr(self, "_stop_autoscroll") else None
+        m = QtWidgets.QMenu(view)
+        acts = {}
+        for a, txt in ((Qt.CopyAction, T("여기에 복사(&C)")), (Qt.MoveAction, T("여기로 이동(&M)")), (Qt.LinkAction, T("여기에 바로 가기 만들기(&S)"))):
+            x = m.addAction(txt)
+            acts[x] = a
+            if a == Qt.LinkAction and not os.path.isdir(tgt):
+                x.setEnabled(False)
+            if a == default:
+                m.setDefaultAction(x)   # 굵게 (탐색기와 같게)
+        m.addSeparator()
+        m.addAction(T("취소"))
+        pos = view.viewport().mapToGlobal(ev.position().toPoint())
+        ch = m.exec(pos)
+        res = acts.get(ch)
+        name = {Qt.CopyAction: "복사", Qt.MoveAction: "이동", Qt.LinkAction: "바로 가기"}
+        log.info("오른쪽 버튼 끌기 메뉴 기본=%s 고름=%s → %s", name.get(default, default), name.get(res, "취소"), tgt)
+        return res
+
     def drop(self, view, ev):
         srcs = [u.toLocalFile() for u in ev.mimeData().urls() if u.isLocalFile()]
         run = self._run_target(view, ev)   # 0.9.161 실행 파일 위에 놓기
@@ -8190,8 +8241,14 @@ class Page(QtWidgets.QWidget):
             ev.accept()
             return
         act = self.drop_action(view, ev)
-        move = act == Qt.MoveAction
         srcs = [s for s in srcs if os.path.normcase(os.path.normpath(s)) != os.path.normcase(tgt)]
+        if srcs and (RDRAG["on"] or getattr(view, "_rdrag_ext", False)):   # 0.9.179 빌드 3 오른쪽 버튼 끌기 → 메뉴로 고름
+            view._rdrag_ext = False
+            act = self.right_drop_menu(view, ev, act, tgt)
+            if act is None:
+                ev.ignore()
+                return
+        move = act == Qt.MoveAction
         if act == Qt.LinkAction and srcs and os.path.isdir(tgt):   # 0.9.162 빌드 7 토론 #24 Alt+끌어 놓기 = 바로 가기
             made = shellops.make_links(srcs, tgt)
             log.info("드롭 바로 가기 %d/%d개 -> %s", len(made), len(srcs), tgt)
@@ -11296,7 +11353,8 @@ class FavPanel(QtWidgets.QFrame):
                 self.flow.removeWidget(b)
                 b.hide()          # deleteLater 는 나중에 지워져 그 사이 새 버튼과 겹쳐 보임(첫 즐겨찾기 추가 때 안내 글자 겹침 실측)
                 b.deleteLater()
-        except RuntimeError:
+        except RuntimeError as ex:
+            log.warning("즐겨찾기 줄 다시 그리기 중단 (버튼 %d개): %s", len(self.buttons), ex)   # 0.9.179 빌드 3 진단
             return
         self.buttons = []
         for start, end, group in FAV.entries():
@@ -11342,6 +11400,20 @@ class FavPanel(QtWidgets.QFrame):
             self.buttons.append(b)
         self._apply_height()
         self._svn_timer.start()
+        QtCore.QTimer.singleShot(300, self._log_layout)   # 0.9.179 빌드 3 진단 (사용자 12/14 '추가했는데 위 줄에 안 나옴', 재현 실패)
+
+    def _log_layout(self):
+        """다시 그린 뒤 줄 높이·필요 높이·맨 끝 버튼 자리 기록 — 새 버튼이 줄 밖(잘림)인지 로그로 판단"""
+        try:
+            last = self.buttons[-1] if self.buttons else None
+            g = last.geometry() if last is not None else None
+            need = self.flow.heightForWidth(self.box.width())
+            log.info("즐겨찾기 줄 다시 그림 %d개 펼침=%s 보임=%s 줄 너비 %d 높이 %d (필요 %d) 맨 끝 '%s' %s%s",
+                     len(self.fav_buttons()), getattr(self, "expanded", None), self.isVisible(), self.box.width(), self.box.height(), need,
+                     last.text() if hasattr(last, "text") else "", g and (g.x(), g.y(), g.width(), g.height()),
+                     " ★맨 끝 버튼이 줄 밖(잘림)" if g is not None and g.bottom() >= self.box.height() else "")
+        except RuntimeError:
+            pass
 
     # ---------------------------------------------------------- SVN 표시 (탐색기 즐겨찾기처럼, 10/19)
     def _fav_icon(self, base, st):
@@ -13648,6 +13720,8 @@ class PreviewPane(QtWidgets.QFrame):
             if os.path.isfile(sp):
                 m.addAction(T("연결 프로그램…"), self._open_with_shown)
             m.addAction(T("해당 경로 열기"), self._reveal_shown)
+            a = m.addAction(T("윈도우 탐색기에서 열기"), lambda p=sp: (log.info("미리보기 → 윈도우 탐색기에서 열기 %s", p), reveal_in_explorer(p)))   # 0.9.179 빌드 3 사용자 건의 12/14
+            a.setEnabled(os.path.exists(sp))   # 압축 안·휴대폰 항목은 탐색기로 못 엶
             m.addSeparator()
         if SETTINGS["preview_dock"]:
             m.addAction(T("따로 창으로 떼기"), lambda: main.set_preview_dock(False))
@@ -14963,8 +15037,7 @@ class Main(QtWidgets.QMainWindow):
         self.notice_act2.setVisible(pend[2])
         self.notice_box.setVisible(pend[0])
         self.notice_box.apply_mode()
-        if SETTINGS["chrome_collapsed"]:
-            self.set_chrome_collapsed(True, save=False)
+        self.set_chrome_collapsed(bool(SETTINGS["chrome_collapsed"]), save=False)   # 0.9.178 빌드 3 (토론 #2 12/11: 즐겨찾기 줄 끈 채 다시 켜면 보였음 — 펼친 상태면 안 불렀음)
         self.memo_panel = None
         if getattr(Main, "_last_devices", None) is None:   # 빌드 5: 휴대폰 꽂기/빼기 비교 기준 (뒤에서, 시작 안 늦추게)
             Main._last_devices = ()
@@ -16783,6 +16856,7 @@ class Main(QtWidgets.QMainWindow):
             cm.addAction(mlabel(keymap.LABEL[act], act).replace("Print", "PrtSc"), lambda a=act: capture_action(a, 300))
         cm.addAction(T("클립보드 그림 띄워 두기"), lambda: capture_action("pin_clip"))
         cm.addAction(T("띄운 그림 모두 닫기"), lambda: capture_action("pin_close"))
+        cm.addAction(T("윈도우 캡처(Win+Shift+S) 안 될 때 고치기"), lambda: snip_fix(self))   # 0.9.178 빌드 1
         cm.addSeparator()
         ko = cm.addAction(T("캡처 단축키 잠시 끄기"), lambda: self.toggle_setting("cap_keys_off"))
         ko.setCheckable(True)
@@ -19192,8 +19266,15 @@ def capture_deliver(img, kind):
         folder = pics
         path = os.path.join(pics, os.path.basename(path))
         ok = img.save(path, "PNG")
-    if SETTINGS["cap_copy"]:
-        QtWidgets.QApplication.clipboard().setImage(img)
+    if SETTINGS["cap_copy"]:   # 0.9.178 빌드 2: 붙여넣기 빠르게 — 미리 만든 두 형식만 (방금 저장한 PNG 그대로)
+        png = None
+        if ok:
+            try:
+                with open(path, "rb") as f:
+                    png = f.read()
+            except OSError:
+                pass
+        imgedit.set_clipboard_image(img, png)
     if SETTINGS["cap_sound"]:
         try:
             import winsound
@@ -19217,6 +19298,66 @@ def capture_deliver(img, kind):
     elif w is not None:
         w.show_notice(T("캡처 저장: {0}").format(os.path.basename(path)), ms=3000)
     return path
+
+
+def _snip_pids():
+    """떠 있는 윈도우 캡처 도구(SnippingTool.exe) pid 목록"""
+    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq SnippingTool.exe", "/FO", "CSV", "/NH"], capture_output=True,
+                       creationflags=0x08000000)
+    out = r.stdout.decode("mbcs", "replace")
+    return [int(x.split('","')[1]) for x in out.splitlines() if x.lower().startswith('"snippingtool.exe"')]
+
+
+def snip_fix(parent=None):
+    """0.9.178 빌드 1: 윈도우 캡처(Win+Shift+S·PrtSc) 먹통 고치기 — 창 없이 쌓인 SnippingTool 을 모두 끔 (예전 캡처복구 SnipFix 0.1.0 과 같은 동작, 9/22·12/11 실측: 끄면 바로 돌아옴)"""
+    t0 = time.perf_counter()
+    before = _snip_pids()
+    log.info("윈도우 캡처 고치기: SnippingTool %d개 %s", len(before), before)
+    if before:
+        r = subprocess.run(["taskkill", "/F", "/IM", "SnippingTool.exe"], capture_output=True, creationflags=0x08000000)
+        log.info("윈도우 캡처 고치기: taskkill rc=%s", r.returncode)
+        time.sleep(1.0)
+    after = _snip_pids()
+    log.info("윈도우 캡처 고치기: 남은 것 %d개 %s (%.0fms)", len(after), after, (time.perf_counter() - t0) * 1000)
+    if not before:
+        msg = T("남아 있는 윈도우 캡처 도구가 없습니다.") + "\n" + T("Win+Shift+S 가 안 되면 다른 원인입니다.")
+    elif not after:
+        msg = T("윈도우 캡처 도구 {0}개를 정리했습니다.").format(len(before)) + "\n" + T("이제 Win+Shift+S 를 눌러 보세요.")
+    else:
+        msg = T("윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.").format(len(before), len(after))
+    QtWidgets.QMessageBox.information(parent, T("윈도우 캡처 고치기"), msg)
+    return len(before), len(after)
+
+
+def imgedit_new_capture(ed):
+    """0.9.178 빌드 2: 그리기 창 [+ 새 캡처] — 창을 숨기고 영역 캡처. 찍으면 새 그림을 그리기 창으로 열고,
+    예전 창은 바꾼 것이 없으면 닫음(윈도우 캡처 도구처럼 바뀜) · 바꾼 게 있으면 다시 보임. 취소(Esc)면 예전 창 다시 보임"""
+    import capture
+    capture.CFG["cursor"] = bool(SETTINGS["cap_cursor"])
+    capture.CFG["debug_dir"] = os.path.join(LOG_DIR, "capture_debug")
+    log.info("그리기 창 새 캡처 (바꾼 것 없음=%s)", ed.undo.isClean())
+    ed.hide()
+
+    def back():
+        if not ed.isVisible():
+            ed.show(); ed.raise_(); ed.activateWindow()
+
+    def deliver(img, kind):
+        path = capture_deliver(img, kind)
+        if path and not SETTINGS["cap_edit"]:   # 설정에서 그리기 창을 꺼 둔 사람도 이 단추로 찍으면 그리기 창으로
+            open_img_edit(path, next(iter(WINDOWS), None))
+        if ed.undo.isClean():
+            ed.close()
+        else:
+            back()
+        log.info("그리기 창 새 캡처 끝 %s → %s", kind, path)
+
+    def go():
+        w = next(iter(WINDOWS), None)
+        note = (lambda t: w.show_notice(t, ms=4000)) if w is not None else (lambda t: None)
+        if not capture.start("region", deliver, note, on_cancel=back):
+            back()
+    QtCore.QTimer.singleShot(250, go)   # 창이 화면에서 사라진 뒤 얼림
 
 
 def capture_action(act, delay=0):

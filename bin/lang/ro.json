@@ -2692,5 +2692,16 @@
  "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "Următoarele vor fi salvate într-un singur zip.\n\n  · Jurnalul de rulare\n  · Setările și panourile/filele curente (include căile dosarelor deschise)\n  · Versiunile 4Dir/Windows/Python, scalarea afișajului\n  · Mediul PC-ului (folosirea OneDrive, tipul discului, numele antivirusului, timpul de la conectare)\n\nIndexul de căutare, preferatele și conținutul fișierelor nu sunt incluse.\n\nSalvare în: {0}",
  "★ 꼭 첨부해 주세요: {0}": "★ Atașați neapărat: {0}",
  "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "Fără acest fișier zip nu putem găsi cauza. Trageți fișierul selectat în Explorer în această fereastră de e-mail.",
- "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Se creează raportul de problemă… (se verifică mediul PC-ului, până la 15 s)"
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Se creează raportul de problemă… (se verifică mediul PC-ului, până la 15 s)",
+ "윈도우 캡처(Win+Shift+S) 안 될 때 고치기": "Repară captura Windows (când Win+Shift+S nu merge)",
+ "윈도우 캡처 고치기": "Repară captura Windows",
+ "남아 있는 윈도우 캡처 도구가 없습니다.": "Nu au rămas procese Instrument de decupare.",
+ "Win+Shift+S 가 안 되면 다른 원인입니다.": "Dacă Win+Shift+S tot nu merge, cauza este alta.",
+ "윈도우 캡처 도구 {0}개를 정리했습니다.": "Au fost închise {0} procese Instrument de decupare.",
+ "이제 Win+Shift+S 를 눌러 보세요.": "Acum încercați Win+Shift+S.",
+ "윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.": "{1} din {0} procese Instrument de decupare încă rulează.",
+ "새 캡처": "Captură nouă",
+ "여기에 복사(&C)": "&Copiere aici",
+ "여기로 이동(&M)": "&Mutare aici",
+ "여기에 바로 가기 만들기(&S)": "Creare &comenzi rapide aici"
 }

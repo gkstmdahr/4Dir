@@ -2692,5 +2692,16 @@
  "다음을 zip 하나로 저장합니다.\n\n  · 실행 기록(로그)\n  · 설정과 지금 칸·탭 구성 (열어 둔 폴더 경로가 들어 있습니다)\n  · 4Dir·윈도우·파이썬 버전, 화면 배율\n  · PC 환경 (원드라이브 사용 여부, 디스크 종류, 백신 이름, 로그인한 뒤 지난 시간)\n\n검색 색인·즐겨찾기·파일 내용은 넣지 않습니다.\n\n저장 위치: {0}": "A következők egyetlen zip fájlba kerülnek.\n\n  · Futási napló\n  · Beállítások és a jelenlegi panelek/lapok (a megnyitott mappák elérési útját is tartalmazza)\n  · 4Dir/Windows/Python verziók, kijelző skálázása\n  · Számítógép-környezet (OneDrive használata, lemeztípus, vírusirtó neve, bejelentkezés óta eltelt idő)\n\nA keresési index, a kedvencek és a fájlok tartalma nem szerepel benne.\n\nMentés helye: {0}",
  "★ 꼭 첨부해 주세요: {0}": "★ Feltétlenül csatolja: {0}",
  "이 zip 파일이 없으면 원인을 찾을 수 없습니다. 탐색기에 선택된 이 파일을 메일 창에 끌어다 놓아 주세요.": "E zip-fájl nélkül nem találjuk meg az okot. Húzza a Fájlkezelőben kijelölt fájlt ebbe a levélablakba.",
- "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Hibajelentés készítése… (a számítógép-környezet ellenőrzése, legfeljebb 15 mp)"
+ "문제 보고 파일 만드는 중… (PC 환경 확인, 최대 15초)": "Hibajelentés készítése… (a számítógép-környezet ellenőrzése, legfeljebb 15 mp)",
+ "윈도우 캡처(Win+Shift+S) 안 될 때 고치기": "Windows-képkivágás javítása (ha a Win+Shift+S nem működik)",
+ "윈도우 캡처 고치기": "Windows-képkivágás javítása",
+ "남아 있는 윈도우 캡처 도구가 없습니다.": "Nem maradt Képmetsző-folyamat.",
+ "Win+Shift+S 가 안 되면 다른 원인입니다.": "Ha a Win+Shift+S továbbra sem működik, más az oka.",
+ "윈도우 캡처 도구 {0}개를 정리했습니다.": "{0} Képmetsző-folyamat bezárva.",
+ "이제 Win+Shift+S 를 눌러 보세요.": "Most próbálja a Win+Shift+S billentyűket.",
+ "윈도우 캡처 도구 {0}개 중 {1}개가 남았습니다.": "{0} Képmetsző-folyamatból {1} még fut.",
+ "새 캡처": "Új képkivágás",
+ "여기에 복사(&C)": "&Másolás ide",
+ "여기로 이동(&M)": "Át&helyezés ide",
+ "여기에 바로 가기 만들기(&S)": "&Parancsikonok létrehozása itt"
 }
