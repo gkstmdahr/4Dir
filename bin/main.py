@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.180"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 2            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.181"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 1            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -182,6 +182,87 @@ def _awake_now():
     return time.monotonic()
 
 
+SYS_EVT = {"last": "", "t": 0.0, "hwnds": set()}   # 0.9.181 빌드 1: 마지막 윈도우 신호(절전·잠금·화면·설정)와 그 시각(_awake_now)
+_PBT = {4: "절전 들어감", 7: "절전에서 깨어남", 0x12: "깨어남(자동)", 0xA: "전원 상태 바뀜(배터리·충전기)"}
+_WTS = {1: "콘솔 연결", 2: "콘솔 끊김", 3: "원격 연결", 4: "원격 끊김", 5: "로그온", 6: "로그오프", 7: "화면 잠금", 8: "잠금 해제"}
+_DISPLAY_GUID = bytes.fromhex("5695e66f4a70a0478f24c28d936fda47")   # GUID_CONSOLE_DISPLAY_STATE 6FE69556-704A-47A0-8F24-C28D936FDA47 (메모리 순서)
+SYS_MSGS = (0x0218, 0x02B1, 0x001A, 0x007E, 0x031A)   # 절전·전원 / 세션(잠금) / 시스템 설정 / 해상도 / 테마
+
+
+def sys_event_text(msg):
+    """윈도우 신호 → 사람이 읽을 글 (모르면 번호)"""
+    m, wp, lp = msg.message, msg.wParam or 0, msg.lParam or 0
+    if m == 0x0218:
+        if wp == 0x8013 and lp:   # PBT_POWERSETTINGCHANGE — 등록한 '화면 켜짐/꺼짐'
+            if ctypes.string_at(lp, 16) == _DISPLAY_GUID:
+                v = ctypes.c_uint32.from_address(lp + 20).value
+                return {0: "화면 꺼짐", 1: "화면 켜짐", 2: "화면 어두워짐"}.get(v, f"화면 상태 {v}")
+            return "전원 설정 바뀜"
+        return _PBT.get(wp, f"전원 신호 {wp:#x}")
+    if m == 0x02B1:
+        return _WTS.get(wp, f"세션 신호 {wp}")
+    if m == 0x001A:
+        area = ""
+        if lp:
+            try:
+                area = ctypes.wstring_at(lp)[:60]
+            except Exception:
+                area = "?"
+        return f"시스템 설정 바뀜 ({area or wp})"
+    if m == 0x007E:
+        return f"화면 해상도 바뀜 {lp & 0xFFFF}x{(lp >> 16) & 0xFFFF}"
+    return "테마 바뀜"
+
+
+def sys_event(msg):
+    """0.9.181 빌드 1 (중국 사용자 12/14 '한동안 안 쓰다 돌아오니 멈춤 알림'): 윈도우 신호를 기록 — 멈춤 원인 확정용.
+    창이 여러 개면 같은 신호를 창마다 받음 → 1초 안 같은 글은 한 번만"""
+    try:
+        what = sys_event_text(msg)
+    except Exception as ex:
+        what = f"신호 {msg.message:#x} 읽기 실패 {ex}"
+    now = _awake_now()
+    if SYS_EVT["last"] == what and now - SYS_EVT["t"] < 1.0:
+        return
+    SYS_EVT["last"], SYS_EVT["t"] = what, now
+    log.info("윈도우 신호: %s", what)
+
+
+def sys_watch_register(w):
+    """창마다 한 번: 잠금·잠금 해제(WTS)와 화면 켜짐·꺼짐(전원 설정) 신호 받기 등록. 해상도·설정·테마·절전은 등록 없이 옴"""
+    hwnd = int(w.winId())
+    if hwnd in SYS_EVT["hwnds"]:
+        return
+    SYS_EVT["hwnds"].add(hwnd)
+    try:
+        ok1 = ctypes.windll.wtsapi32.WTSRegisterSessionNotification(ctypes.c_void_p(hwnd), 0)   # NOTIFY_FOR_THIS_SESSION
+        u = ctypes.windll.user32
+        u.RegisterPowerSettingNotification.restype = ctypes.c_void_p
+        g = ctypes.create_string_buffer(_DISPLAY_GUID, 16)
+        ok2 = u.RegisterPowerSettingNotification(ctypes.c_void_p(hwnd), g, 0)   # DEVICE_NOTIFY_WINDOW_HANDLE
+        log.info("윈도우 신호 받기 등록 hwnd=%#x 잠금=%s 화면=%s", hwnd, bool(ok1), bool(ok2))
+    except Exception:
+        log.exception("윈도우 신호 받기 등록 실패")
+
+
+def _user_state():
+    """(4Dir 창이 맨 앞인가, 마지막 키보드·마우스 입력 뒤 몇 초) — 멈춤 알림을 띄울지 정할 때 씀"""
+    u = ctypes.windll.user32
+    pid = ctypes.wintypes.DWORD()
+    u.GetWindowThreadProcessId(u.GetForegroundWindow(), ctypes.byref(pid))
+
+    class LII(ctypes.Structure):
+        _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint32)]
+    li = LII(ctypes.sizeof(LII), 0)
+    idle = 0.0
+    if u.GetLastInputInfo(ctypes.byref(li)):
+        idle = ((ctypes.windll.kernel32.GetTickCount() - li.dwTime) & 0xFFFFFFFF) / 1000.0
+    return pid.value == os.getpid(), idle
+
+
+HANG_QUIET_IDLE = 30.0   # 0.9.181 빌드 1: 멈추기 직전 4Dir 가 뒤에 있었고 이만큼(초) 조작이 없었으면 알림 없이 기록만
+
+
 def _hang_pause(on):
     """끌어다 놓기 동안 멈춤 감시 끔 (바깥 프로그램이 처리하는 시간은 4Dir 멈춤이 아님)"""
     _hang["paused"] = on
@@ -225,15 +306,28 @@ def _hang_tick():
     gap = now - _hang["last"]
     _hang["last"] = now
     f = _hang["file"]
+    prev = _hang.get("user")   # 멈추기 직전 틱에서 잰 (앞인가, 조작 없던 초)
+    try:
+        _hang["user"] = _user_state()
+    except Exception:
+        _hang["user"] = None
     if gap > HANG_SEC:
-        log.warning("화면 멈춤 있었음 %.1f초 (풀린 시각 %s, 멈춘 위치는 log\\hang.log)", gap, time.strftime("%H:%M:%S"))
+        quiet = bool(prev) and not prev[0] and prev[1] >= HANG_QUIET_IDLE
+        extra = ""
+        if SYS_EVT["last"]:
+            extra += f" · 최근 윈도우 신호 '{SYS_EVT['last']}' {now - SYS_EVT['t']:.0f}초 전"
+        if prev:
+            extra += f" · 직전 4Dir {'맨 앞' if prev[0] else '뒤'}, 조작 없던 {prev[1]:.0f}초"
+        if quiet:
+            extra += " · 알림 안 띄움(쓰지 않던 중)"
+        log.warning("화면 멈춤 있었음 %.1f초 (풀린 시각 %s, 멈춘 위치는 log\\hang.log)%s", gap, time.strftime("%H:%M:%S"), extra)
         try:
             f.write(f"--- 위 기록 뒤 풀림: 약 {gap:.0f}초 멈춤, 풀린 시각 {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
             f.flush()
         except Exception:
             pass
         w = next((x for x in WINDOWS if x.isVisible()), None)   # 알림 + '문제 보고 만들기' 버튼
-        if w is not None:
+        if w is not None and not quiet:
             # 알림은 닫을 때까지 남으므로 언제 멈췄는지 시각을 앞에 붙임 (10/7 사용자 요청) — 번역 문구는 그대로
             w.show_notice(time.strftime("[%H:%M] ") + T("⚠ 4Dir 화면이 약 {0}초 멈췄었습니다. 멈춘 위치를 기록해 두었습니다  ✕").format(f"{gap:.0f}"),
                           sticky=True, action=(T("문제 보고 만들기"), w.save_report))
@@ -959,15 +1053,26 @@ DEV_MIME = "application/x-4dir-devpaths"   # 휴대폰 안 항목 끌기 (파일
 DEV_CLIP = {"paths": None, "cut": False, "seq": -1}   # 휴대폰 항목 복사/잘라내기 — 4Dir 안 붙여넣기용 (윈도우 클립보드엔 셸 데이터로도 넣음)
 RDRAG = {"on": False, "end": 0.0}   # 0.9.179 빌드 3 (사용자 건의 12/14): 4Dir 에서 오른쪽 버튼으로 끌기 시작함 → 놓을 때 복사·이동 메뉴
 DEV_DRAG = {"paths": None}   # 4Dir 에서 끌기 시작한 휴대폰 항목 (4Dir 칸에 놓으면 이것으로 복사)
+DEV_LIST = {"busy": False, "again": False}   # 0.9.181 빌드 1: 장치 목록을 뒤에서 읽는 중인가 / 읽는 동안 또 바뀌었나
 
 
 class DevSig(QtCore.QObject):
     """휴대폰 작업이 끝남(작업 스레드) → 화면 스레드에서 그 폴더를 보고 있는 칸 다시 읽기"""
     done = QtCore.Signal(str, bool, str, str)   # 다시 읽을 경로, 됐는지, 오류, 새로 생긴 이름(편집할 것)
+    listed = QtCore.Signal(object, object)   # 0.9.181 빌드 1: 뒤에서 읽은 장치 목록 (창, 이름 묶음)
 
     def __init__(self):
         super().__init__()
         self.done.connect(self._apply, Qt.QueuedConnection)
+        self.listed.connect(self._listed, Qt.QueuedConnection)
+
+    def _listed(self, w, now):
+        DEV_LIST["busy"] = False
+        if w in WINDOWS:
+            w._devices_listed(now)
+        if DEV_LIST["again"] and WINDOWS:   # 읽는 동안 또 바뀜 → 한 번 더
+            DEV_LIST["again"] = False
+            WINDOWS[0]._devices_changed()
 
     def _apply(self, path, ok, err, edit):
         n = 0
@@ -17010,7 +17115,21 @@ class Main(QtWidgets.QMainWindow):
     def _devices_changed(self):
         if self is not (WINDOWS[0] if WINDOWS else self):
             return   # 창이 여러 개면 한 창만 확인 (refresh_drives 가 모든 창을 다시 읽음)
-        now = tuple(sorted(n for n, _p in devices.list_devices()))
+        # 0.9.181 빌드 1 (중국 사용자 문제 보고 12/14): 장치 목록은 '내 PC' 아래를 셸로 훑음 → '장치로 캐스트'(dlnashext) 확장이
+        # 네트워크를 기다리며 화면을 몇 초 멈춤(멈춤 표본 실측) → 뒤에서 읽고 결과만 화면 스레드(_devices_listed)로
+        if DEV_LIST["busy"]:
+            DEV_LIST["again"] = True
+            return
+        DEV_LIST["busy"], DEV_LIST["again"] = True, False
+
+        def work():
+            t0 = time.perf_counter()
+            now = tuple(sorted(n for n, _p in devices.list_devices()))
+            log.info("장치 목록 뒤에서 읽음 %.0fms %s", (time.perf_counter() - t0) * 1000, list(now))
+            DEV_SIG.listed.emit(self, now)
+        threading.Thread(target=work, name="dev_list", daemon=True).start()
+
+    def _devices_listed(self, now):
         old = getattr(Main, "_last_devices", None)
         Main._last_devices = now
         if now == old:
@@ -18954,6 +19073,7 @@ eports.
             self._relaunch_set = True
             set_taskbar_relaunch(self)
         olehook.install(int(self.winId()))   # v0.9.78: 창이 다시 만들어지면(항상 위 등) 새 창에 다시 끼움
+        sys_watch_register(self)   # 0.9.181 빌드 1: 잠금·화면 켜짐/꺼짐 신호 (새 창 핸들마다 한 번)
         if getattr(self, "_shared_w_pending", False):   # 이슈 #4: 처음 보일 때 공용 탐색 창 폭 복원
             self._shared_w_pending = False
             QtCore.QTimer.singleShot(0, lambda: SETTINGS["side_shared"] and self.shared_host.isVisible() and self._apply_shared_w())
@@ -19081,6 +19201,8 @@ eports.
                     log.info("뒤 창 항목 누름 → 앞으로 안 올림(끌어 놓기용, 끌지 않고 떼면 올림)")
                     return True, 3   # MA_NOACTIVATE
                 DEFER_ACT["win"] = None
+            elif m in SYS_MSGS:   # 0.9.181 빌드 1: 절전·잠금·화면 켜짐/꺼짐·설정·해상도·테마 → 기록만 (멈춤 원인 확정용)
+                sys_event(ctypes.wintypes.MSG.from_address(int(message)))
             elif m == 0x0011:      # WM_QUERYENDSESSION — 윈도우 종료·재부팅·로그오프 (Qt commitDataRequest 와 함께, 먼저 오는 쪽)
                 on_session_end()
             elif m == 0x0010 and ctypes.wintypes.MSG.from_address(int(message)).wParam == 0x4D44:   # WM_CLOSE + '4D' 표시 = 개발용 교체(swap_live) → 닫기 확인 안 물음
