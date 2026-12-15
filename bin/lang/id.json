@@ -2707,5 +2707,7 @@
  "상태줄": "Bilah status",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Tampilkan bilah status di bawah setiap panel (jumlah item · dipilih)",
  "하단 상태줄 보이기": "Tampilkan bilah status bawah",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Jika dimatikan, baris ‘N item · N item dipilih’ di bawah setiap panel hilang. Untuk menyalakan lagi: Tampilan → Tampilkan bilah status bawah"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Jika dimatikan, baris ‘N item · N item dipilih’ di bawah setiap panel hilang. Untuk menyalakan lagi: Tampilan → Tampilkan bilah status bawah",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "Di versi Store, lakukan sendiri langkah 1–4. Salin nilai untuk langkah 4 dengan tombol [Salin] di bawah.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "Versi Store tidak dapat memutuskannya di sini — hapus entri Win+E di editor Keyboard Manager PowerToys  ✕"
 }

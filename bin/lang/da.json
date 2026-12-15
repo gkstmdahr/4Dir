@@ -2707,5 +2707,7 @@
  "상태줄": "Statuslinje",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Vis statuslinje under hver rude (antal elementer · markerede)",
  "하단 상태줄 보이기": "Vis nederste statuslinje",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Fra: linjen “N elementer · N elementer markeret” under hver rude forsvinder. Slå til igen: Vis → Vis nederste statuslinje"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Fra: linjen “N elementer · N elementer markeret” under hver rude forsvinder. Slå til igen: Vis → Vis nederste statuslinje",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "I Store-versionen skal du selv udføre trin 1–4. Kopiér værdierne til trin 4 med knapperne [Kopiér] nederst.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "Store-versionen kan ikke fjerne forbindelsen her — slet posten Win+E i editoren til PowerToys Keyboard Manager  ✕"
 }

@@ -2707,5 +2707,7 @@
  "상태줄": "Stavový řádek",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Zobrazit stavový řádek pod každým panelem (počet položek · vybráno)",
  "하단 상태줄 보이기": "Zobrazit spodní stavový řádek",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Po vypnutí zmizí řádek „N položek · vybráno N položek“ pod každým panelem. Zapnutí: Zobrazení → Zobrazit spodní stavový řádek"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Po vypnutí zmizí řádek „N položek · vybráno N položek“ pod každým panelem. Zapnutí: Zobrazení → Zobrazit spodní stavový řádek",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "Ve verzi ze Storu proveďte kroky 1–4 sami. Hodnoty pro krok 4 zkopírujete tlačítky [Kopírovat] dole.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "Verze ze Storu to zde nemůže odpojit — odstraňte položku Win+E v editoru Keyboard Manager v PowerToys  ✕"
 }

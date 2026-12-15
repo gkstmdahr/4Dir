@@ -2707,5 +2707,7 @@
  "상태줄": "Barre d’état",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Afficher la barre d’état sous chaque volet (nombre d’éléments · sélectionnés)",
  "하단 상태줄 보이기": "Afficher la barre d’état du bas",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Désactivé, la ligne « N éléments · N éléments sélectionnés » sous chaque volet disparaît. Pour la réactiver : Affichage → Afficher la barre d’état du bas"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Désactivé, la ligne « N éléments · N éléments sélectionnés » sous chaque volet disparaît. Pour la réactiver : Affichage → Afficher la barre d’état du bas",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "Dans la version du Store, effectuez vous-même les étapes 1 à 4. Copiez les valeurs de l’étape 4 avec les boutons [Copier] en bas.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "La version du Store ne peut pas supprimer ce lien ici — supprimez l’entrée Win+E dans l’éditeur Keyboard Manager de PowerToys  ✕"
 }

@@ -2707,5 +2707,7 @@
  "상태줄": "Statusfält",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Visa statusfält under varje panel (antal objekt · markerade)",
  "하단 상태줄 보이기": "Visa nedre statusfält",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Av: raden ”N objekt · N objekt markerade” under varje panel försvinner. Slå på igen: Visa → Visa nedre statusfält"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Av: raden ”N objekt · N objekt markerade” under varje panel försvinner. Slå på igen: Visa → Visa nedre statusfält",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "I Store-versionen gör du steg 1–4 själv. Kopiera värdena för steg 4 med knapparna [Kopiera] längst ned.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "Store-versionen kan inte koppla från här — ta bort posten Win+E i redigeraren för PowerToys Keyboard Manager  ✕"
 }

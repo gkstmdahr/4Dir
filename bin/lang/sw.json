@@ -2707,5 +2707,7 @@
  "상태줄": "Upau wa hali",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Onyesha upau wa hali chini ya kila kidirisha (idadi ya vipengee · vilivyochaguliwa)",
  "하단 상태줄 보이기": "Onyesha upau wa hali wa chini",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Ikizimwa, mstari wa ‘Vipengee N · Vipengee N vimechaguliwa’ chini ya kila kidirisha hupotea. Kuwasha tena: Mwonekano → Onyesha upau wa hali wa chini"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Ikizimwa, mstari wa ‘Vipengee N · Vipengee N vimechaguliwa’ chini ya kila kidirisha hupotea. Kuwasha tena: Mwonekano → Onyesha upau wa hali wa chini",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "Katika toleo la Store, fanya hatua 1–4 mwenyewe. Nakili thamani za hatua ya 4 kwa vitufe vya [Nakili] vilivyo chini kabisa.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "Toleo la Store haliwezi kutenganisha hapa — futa kipengee cha Win+E katika kihariri cha Keyboard Manager cha PowerToys  ✕"
 }

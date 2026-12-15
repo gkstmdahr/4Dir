@@ -2707,5 +2707,7 @@
  "상태줄": "Statusbalk",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Statusbalk onder elk paneel weergeven (aantal items · geselecteerd)",
  "하단 상태줄 보이기": "Onderste statusbalk weergeven",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Uit: de regel ‘N items · N items geselecteerd’ onder elk paneel verdwijnt. Weer aanzetten: Beeld → Onderste statusbalk weergeven"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Uit: de regel ‘N items · N items geselecteerd’ onder elk paneel verdwijnt. Weer aanzetten: Beeld → Onderste statusbalk weergeven",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "Voer in de Store-versie de stappen 1–4 zelf uit. Kopieer de waarden voor stap 4 met de knoppen [Kopiëren] onderaan.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "De Store-versie kan dit hier niet ontkoppelen — verwijder het item Win+E in de editor van PowerToys Keyboard Manager  ✕"
 }

@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.182"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 4            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.183"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 1            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -16370,7 +16370,13 @@ class Main(QtWidgets.QMainWindow):
     @staticmethod
     def winE_method():
         """Win+E 방식 (0.9.120, 사용자 11/10 '체크 하나로'): 윈도우 11 26H2(빌드 26300) 이상 = PowerToys, 그 밑 = 기본(레지스트리)"""
-        return "pt" if ptlink.registry_may_fail() else "reg"
+        return "pt" if datadir.PACKAGED or ptlink.registry_may_fail() else "reg"   # 0.9.183: 스토어판은 레지스트리 방식이 안 됨 → 늘 PowerToys
+
+    def _store_unlink_notice(self):
+        """0.9.183 빌드 1: 스토어판이 쓴 파일은 앱 전용 사본에만 남아 PowerToys 에는 안 지워짐 → 끊은 척하지 않고 직접 지우게 안내"""
+        log.info("스토어판: PowerToys 연결은 PowerToys 에서 직접 지우도록 안내")
+        self.show_notice(T("스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕"), ms=15000,
+                         action=(T("키보드 관리자 켜러 가기"), ptlink.open_kbm_settings))
 
     @staticmethod
     def winE_on():
@@ -16427,6 +16433,9 @@ class Main(QtWidgets.QMainWindow):
 
     def pt_toggle(self):
         """PowerToys 칸의 [지금 연결]/[끊기]"""
+        if datadir.PACKAGED and ptlink.linked():
+            self._store_unlink_notice()
+            return
         if ptlink.linked():
             try:
                 ptlink.unlink()
@@ -16439,7 +16448,10 @@ class Main(QtWidgets.QMainWindow):
 
     def open_pt_guide(self, parent=None):
         import ptguide
-        prog, args, start = ptlink.launch_parts(os.path.dirname(BIN_DIR), self._pt_cmd())
+        if datadir.PACKAGED:   # 0.9.183 빌드 1 (스토어판 사용자 12/15): 설치 폴더 안 pythonw.exe 는 밖에서 실행 거부됨
+            prog, args, start = ptlink.store_parts()
+        else:
+            prog, args, start = ptlink.launch_parts(os.path.dirname(BIN_DIR), self._pt_cmd())
         dlg = ptguide.PtGuide(parent or self, prog, args, start, on_auto=None if datadir.PACKAGED else self.pt_link)
         dlg.exec()
 
@@ -16447,6 +16459,9 @@ class Main(QtWidgets.QMainWindow):
         """체크 하나 (0.9.120): 켜기 = 윈도우 버전에 맞는 방식 하나, 끄기 = 두 방식 모두 끊음 (사용자 11/10 '체크만 끄면 끊어져야')"""
         root = os.path.dirname(BIN_DIR)
         try:
+            if datadir.PACKAGED and ptlink.linked():
+                self._store_unlink_notice()
+                return
             if self.winE_on():
                 a = winhook.disable() if winhook.ours() else False
                 b = ptlink.unlink() if ptlink.exe_path() or ptlink.linked() else False

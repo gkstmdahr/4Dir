@@ -2707,5 +2707,7 @@
  "상태줄": "Sandar matsayi",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Nuna sandar matsayi a ƙarƙashin kowane faifai (adadin abubuwa · waɗanda aka zaɓa)",
  "하단 상태줄 보이기": "Nuna sandar matsayi ta ƙasa",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Idan an kashe, layin ‘Abubuwa N · An zaɓi abubuwa N’ a ƙarƙashin kowane faifai zai ɓace. Don sake kunnawa: Duba → Nuna sandar matsayi ta ƙasa"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Idan an kashe, layin ‘Abubuwa N · An zaɓi abubuwa N’ a ƙarƙashin kowane faifai zai ɓace. Don sake kunnawa: Duba → Nuna sandar matsayi ta ƙasa",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "A sigar Store, yi matakai 1–4 da kanka. Kwafi ƙimomin mataki na 4 da maɓallan [Kwafa] da ke ƙasa.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "Sigar Store ba za ta iya cire haɗin a nan ba — goge shigarwar Win+E a editan Keyboard Manager na PowerToys  ✕"
 }

@@ -21,7 +21,7 @@ import shutil
 import ctypes
 import logging
 
-PTLINK_VER = "1.2.0"   # 1.2.0 (0.9.131 사용자 11/11 '정보에 비트수'): 윈도우 글자 끝에 64-bit / 64-bit ARM / 32-bit / 1.1.0 (빌드 4, 회사 PC PowerToys 0.102 실측): 새 편집기 목록(editorSettings.json)도 같이 맞춤, 윈도우 버전 글자, 키보드 관리자 화면 바로 열기
+PTLINK_VER = "1.3.0"   # 1.3.0 (0.9.183 빌드 1, 12/15 스토어판 사용자 메일 '액세스할 수 없습니다'): 스토어판 값 store_parts(), 실행 안 되는 경로는 연결로 안 봄 / 1.2.0 (0.9.131 사용자 11/11 '정보에 비트수'): 윈도우 글자 끝에 64-bit / 64-bit ARM / 32-bit / 1.1.0 (빌드 4, 회사 PC PowerToys 0.102 실측): 새 편집기 목록(editorSettings.json)도 같이 맞춤, 윈도우 버전 글자, 키보드 관리자 화면 바로 열기
 log = logging.getLogger("QE.ptlink")
 WIN_E = "260;69"
 EVENT = "PowerToys_KeyboardManager_Event_Settings"
@@ -121,7 +121,43 @@ def find_win_e():
 
 def linked():
     e = find_win_e()
-    return bool(e and _is_ours(e))
+    return bool(e and _is_ours(e) and not _blocked(e))
+
+
+def _blocked(e):
+    """1.3.0: 스토어판 설치 폴더(Program Files\\WindowsApps\\4dir…) 안 파일을 직접 가리킴 — 윈도우가 막아 '액세스할 수 없습니다'(오류 5).
+    0.9.182 까지 스토어판 그림 안내가 이 경로를 알려 줬음 → 연결 안 된 것으로 보고 다시 안내"""
+    p = (e.get("runProgramFilePath") or "").lower().replace("/", "\\")
+    return "\\windowsapps\\4dir." in p and not p.endswith("\\windowsapps\\" + STORE_ALIAS)   # 전용 실행 이름은 됨
+
+
+STORE_PFN = "4dir.4dir_z7bey13f40syj"   # 스토어판 묶음 이름 (실행 중 못 물어볼 때)
+STORE_APP = "FourDir"                   # AppxManifest 의 Application Id
+STORE_ALIAS = "4dir.exe"                # AppxManifest 의 전용 실행 이름 (make_msix 1.4.0 부터)
+
+
+def package_family():
+    try:
+        n = ctypes.c_uint32(0)
+        f = ctypes.WinDLL("kernel32").GetCurrentPackageFamilyName
+        if f(ctypes.byref(n), None) == 122:   # 버퍼 부족 = 묶음 안에서 실행 중
+            b = ctypes.create_unicode_buffer(n.value)
+            if f(ctypes.byref(n), b) == 0 and b.value:
+                return b.value
+    except (AttributeError, OSError):
+        pass
+    return STORE_PFN
+
+
+def store_parts():
+    """스토어판에서 PowerToys 에 넣을 (프로그램, 인수, 시작 폴더).
+    설치 폴더 안 파일은 밖에서 직접 실행 못 함 → ① 전용 실행 이름(WindowsApps\\4dir.exe) + --new-window = 새 창
+    ② 그 이름이 없으면(사용자가 '앱 실행 별칭'을 끔) explorer.exe shell:AppsFolder\\… = 시작 메뉴와 같음(켜져 있으면 그 창을 앞으로)"""
+    al = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Microsoft", "WindowsApps", STORE_ALIAS)
+    if os.path.lexists(al):
+        return al, "--new-window", ""
+    exp = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "explorer.exe")
+    return exp, "shell:AppsFolder\\%s!%s" % (package_family(), STORE_APP), ""
 
 
 def launch_parts(root, winhook_cmd):

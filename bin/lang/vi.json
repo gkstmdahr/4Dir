@@ -2707,5 +2707,7 @@
  "상태줄": "Thanh trạng thái",
  "칸 아래 상태줄 보이기 (항목 수·선택한 수)": "Hiện thanh trạng thái dưới mỗi ô (số mục · số đã chọn)",
  "하단 상태줄 보이기": "Hiện thanh trạng thái dưới",
- "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Khi tắt, dòng ‘N mục · đã chọn N mục’ dưới mỗi ô sẽ biến mất. Để bật lại: Xem → Hiện thanh trạng thái dưới"
+ "끄면 칸마다 아래쪽 'N개 항목 · N개 항목 선택함' 줄이 사라집니다. 다시 켜려면: 보기 → 하단 상태줄 보이기": "Khi tắt, dòng ‘N mục · đã chọn N mục’ dưới mỗi ô sẽ biến mất. Để bật lại: Xem → Hiện thanh trạng thái dưới",
+ "스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.": "Ở bản Store, vui lòng tự làm các bước 1–4. Sao chép các giá trị của bước 4 bằng nút [Sao chép] ở dưới cùng.",
+ "스토어판에서는 여기서 끊을 수 없습니다 — PowerToys 키보드 관리자의 편집기에서 Win+E 항목을 지워 주세요  ✕": "Bản Store không thể ngắt liên kết tại đây — hãy xóa mục Win+E trong trình chỉnh sửa Keyboard Manager của PowerToys  ✕"
 }

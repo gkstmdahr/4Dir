@@ -290,7 +290,8 @@ class PtGuide(QtWidgets.QDialog):
         lay = QtWidgets.QVBoxLayout(self)
         head = QtWidgets.QLabel(T("윈도우 11 26H2 부터는 윈도우가 Win+E 를 다른 프로그램에 넘기는 기본 방식을 막습니다. "
                                   "그래서 마이크로소프트의 무료 도구 PowerToys 의 '키보드 관리자'가 Win+E 를 받아 4Dir 를 엽니다.") + "\n" +
-                                T("1·2단계(설치·키보드 관리자 켜기)만 하면, 아래 [자동으로 연결] 이 3·4단계를 대신 합니다."))
+                                (T("1·2단계(설치·키보드 관리자 켜기)만 하면, 아래 [자동으로 연결] 이 3·4단계를 대신 합니다.") if on_auto else
+                                 T("스토어판은 1~4단계를 모두 직접 해 주세요. 4단계 값은 맨 아래 [복사] 단추로 그대로 넣으면 됩니다.")))
         head.setWordWrap(True)
         lay.addWidget(head)
         row = QtWidgets.QHBoxLayout()
@@ -301,6 +302,7 @@ class PtGuide(QtWidgets.QDialog):
         if on_auto:
             self.btn_auto.clicked.connect(lambda: (on_auto(), self._status()))
         row.addWidget(self.btn_auto)
+        self.btn_auto.setVisible(on_auto is not None)   # 0.9.183 빌드 1: 스토어판은 자동 연결이 없음
         b = QtWidgets.QPushButton(T("PowerToys 받기 (Microsoft Store)"))
         b.clicked.connect(lambda: QtGui.QDesktopServices.openUrl(QtCore.QUrl(ptlink.STORE_URL)))
         row.addWidget(b)
@@ -340,6 +342,8 @@ class PtGuide(QtWidgets.QDialog):
         vals = QtWidgets.QGroupBox(T("4단계에 넣을 값 (복사 단추)"))
         vl = QtWidgets.QFormLayout(vals)
         for label, v in (("Program", prog), ("Args", args), ("Start in", start)):
+            if not v:   # 스토어판은 시작 폴더를 비워 둠
+                continue
             h = QtWidgets.QHBoxLayout()
             e = QtWidgets.QLineEdit(v)
             e.setReadOnly(True)
@@ -355,7 +359,7 @@ class PtGuide(QtWidgets.QDialog):
         bb = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Close)
         bb.rejected.connect(self.reject)
         lay.addWidget(bb)
-        log.info("PowerToys 안내 창 열림 (설치 %s, 연결 %s)", installed, ptlink.linked())
+        log.info("PowerToys 안내 창 열림 (설치 %s, 연결 %s) 값 %s | %s | %s", installed, ptlink.linked(), prog, args, start)
 
     def _status(self):
         inst = ptlink.exe_path() is not None
