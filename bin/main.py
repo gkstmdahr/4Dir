@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.181"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 1            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.182"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 4            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -312,14 +312,21 @@ def _hang_tick():
     except Exception:
         _hang["user"] = None
     if gap > HANG_SEC:
-        quiet = bool(prev) and not prev[0] and prev[1] >= HANG_QUIET_IDLE
+        # 0.9.182 빌드 1 (사용자 12/14 '멈춤 알림은 꼭 필요할 때만'): 알림 = 직전에 4Dir 를 쓰던 중(맨 앞 + 30초 안 조작)이고
+        # 멈춘 동안 실제로 키보드·마우스를 누름(느낀 멈춤). 아니면 기록만. 직전 상태 모름(시작 직후)이면 '누름'만 봄
+        cur = _hang["user"]
+        active = prev is None or (prev[0] and prev[1] < HANG_QUIET_IDLE)
+        touched = cur is not None and cur[1] < gap
+        quiet = not (active and touched)
         extra = ""
         if SYS_EVT["last"]:
             extra += f" · 최근 윈도우 신호 '{SYS_EVT['last']}' {now - SYS_EVT['t']:.0f}초 전"
         if prev:
             extra += f" · 직전 4Dir {'맨 앞' if prev[0] else '뒤'}, 조작 없던 {prev[1]:.0f}초"
+        if cur is not None:
+            extra += f" · 멈춘 동안 누름 {'있음' if touched else '없음'}"
         if quiet:
-            extra += " · 알림 안 띄움(쓰지 않던 중)"
+            extra += " · 알림 안 띄움(" + ("쓰지 않던 중" if not active else "멈춘 동안 누르지 않음") + ")"
         log.warning("화면 멈춤 있었음 %.1f초 (풀린 시각 %s, 멈춘 위치는 log\\hang.log)%s", gap, time.strftime("%H:%M:%S"), extra)
         try:
             f.write(f"--- 위 기록 뒤 풀림: 약 {gap:.0f}초 멈춤, 풀린 시각 {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
@@ -1938,7 +1945,7 @@ class MainCall(QtCore.QObject):
 MAIN_CALL = MainCall()
 
 
-QUICK_FIRST_MS = 1000   # 0.9.172 빌드 9 (12/7 사용자 '윈도우 전체 메뉴 눌러야 보임' — 평소 0.51~0.60초라 0.5초면 매번 4Dir 메뉴) · 0.9.172 빌드 5: 설정 '윈도우 메뉴가 늦으면 4Dir 메뉴 먼저'(ctx_quick_menu, 빌드 6 부터 기본 켬) 일 때 기다림
+QUICK_FIRST_MS = 1500   # 0.9.182 빌드 2 (12/15 사용자 'svn 안나옴' — 회사 보안 clpbm64.dll 이 메뉴 만들 때 1.26~1.32초 붙잡아 1초를 넘김) · 0.9.172 빌드 9 (12/7 사용자 '윈도우 전체 메뉴 눌러야 보임' — 평소 0.51~0.60초라 0.5초면 매번 4Dir 메뉴) · 0.9.172 빌드 5: 설정 '윈도우 메뉴가 늦으면 4Dir 메뉴 먼저'(ctx_quick_menu, 빌드 6 부터 기본 켬) 일 때 기다림
 
 
 def menu_async():
@@ -1972,7 +1979,7 @@ menuprobe.load(os.path.join(LOG_DIR if os.environ.get("QE_LOG_DIR") else DATA_DI
 def slow_probe(timing, path):
     """0.9.169 (12/5 중국 사용자 '우클릭하면 오래 멈춤', 셸 확장 항목채우기 7.9초): 윈도우 셸 확장이 메뉴를 채우는 데
     menuprobe.SLOW_MS 넘게 걸렸으면, 그 항목에 붙는 확장을 별도 프로세스에서 하나씩 재서 로그에 남기고
-    1초 넘는 확장이 있으면 이름을 알림으로 (같은 종류는 한 번 켠 동안 한 번만)"""
+    1초 넘는 확장이 있으면 이름을 로그에 (0.9.182 빌드 4 부터 알림 없음, 같은 종류는 한 번 켠 동안 한 번만)"""
     ms = (timing or {}).get("항목채우기(셸 확장)", 0)
     if ms < menuprobe.SLOW_MS or not path or not os.path.exists(path):
         return
@@ -1990,13 +1997,7 @@ def slow_probe(timing, path):
             if d.get("dll"):
                 _SLOW_DLL_SHOWN.add(os.path.basename(d["dll"]).lower())
         names = ", ".join(f"{d['name']} ({d['ms'] / 1000:.1f}s)" for d in slow[:2])
-
-        def ui():
-            for w in QtWidgets.QApplication.topLevelWidgets():
-                if isinstance(w, Main) and w.isVisible():
-                    w.show_notice("⚠ " + T("우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 항목(다른 프로그램): {1}").format(total, names), sticky=False, ms=5000)   # 0.9.172 빌드 1: 저절로 사라짐
-                    break
-        MAIN_CALL.call.emit(ui)
+        log.warning("우클릭 메뉴 느림 %.1f초 — 느린 항목 %s (알림 안 띄움)", total, names)   # 0.9.182 빌드 4 (12/15 사용자 '늦게 뜨는 건 다 빼고 멈춤·이슈만'): 알림 없이 기록만
     menuprobe.start(path, done, whole=ms >= 3000)   # 0.9.172 빌드 9: 메뉴 전체 재기는 3초 넘었을 때만 (다음 우클릭 안 느리게)
 
 
@@ -2430,7 +2431,7 @@ _SLOW_DLL_SHOWN = set()
 
 def slow_stack_notice(s, secs=None):
     """0.9.171 빌드 1: 느린 순간 기록(stacksample)의 범인 후보가 윈도우 기본이 아닌 DLL 이고 50% 이상이면
-    기존 느린 확장 알림으로 '파일설명(DLL이름)' (같은 DLL 은 켠 동안 한 번). 아무 스레드에서 불러도 됨"""
+    로그에 '파일설명(DLL이름)' (0.9.182 빌드 4 부터 알림 없음, 같은 DLL 은 켠 동안 한 번). 아무 스레드에서 불러도 됨"""
     try:
         nt = (s or {}).get("notice")   # 리뷰: 만들기·하위 메뉴·재기 단계 표본만, 5개 이상 (띄우기·실행·속성 등은 기록만)
         if not nt or nt.get("pct", 0) < 50:
@@ -2448,14 +2449,7 @@ def slow_stack_notice(s, secs=None):
         _SLOW_DLL_SHOWN.add(k)
         total = secs if secs is not None else s["secs"]   # 메뉴가 떠 있던 시간은 뺀 초
         txt = nt.get("text") or nt["cand"]
-        log.info("느린 순간 알림: %s %d%% 표본 %d개 (%.1f초, %s)", txt, nt["pct"], nt["n"], total, s.get("label"))
-
-        def ui():
-            for w in QtWidgets.QApplication.topLevelWidgets():
-                if isinstance(w, Main) and w.isVisible():
-                    w.show_notice("⚠ " + T("우클릭 메뉴가 {0:.1f}초 걸렸습니다. 느린 항목(다른 프로그램): {1}").format(total, txt), sticky=False, ms=5000)   # 0.9.172 빌드 1: 저절로 사라짐
-                    break
-        MAIN_CALL.call.emit(ui)
+        log.warning("우클릭 메뉴 느림(알림 안 띄움): %s %d%% 표본 %d개 (%.1f초, %s)", txt, nt["pct"], nt["n"], total, s.get("label"))
         return True
     except Exception:
         log.exception("느린 순간 알림 실패")
@@ -7914,12 +7908,12 @@ class Page(QtWidgets.QWidget):
         job.info["route"] = route
         log.info("우클릭 #%d %s (기다림 %.0fms): %s", job.id, route, job.info["wait"], self.path)
         full = self._quick_menu(gp, extras, newfolder, paths,
-                                tip=T("윈도우 메뉴가 늦어 4Dir 메뉴를 먼저 보여 줍니다. Shift 를 누른 채 우클릭하면 윈도우 메뉴를 기다려 띄웁니다."))
+                                tip=T("윈도우 메뉴가 늦어 4Dir 메뉴를 먼저 보여 줍니다. Shift 를 누른 채 우클릭하면 윈도우 메뉴를 기다려 띄웁니다."), job=job)
         if not full:
             menuhost.cancel(job, "4Dir 메뉴에서 끝남")
             return True
         job.info["t_full"] = time.perf_counter()
-        if menublock.off_list():   # 0.9.171 빌드 2: 끈 항목이 있으면 막기 없이 새로 만들어 띄움 (만들던 것은 버림)
+        if menublock.off_list() and not job.info.get("auto_swap"):   # 저절로 바뀐 것(빌드 3)은 끈 항목 없는 평소 메뉴 그대로 · 0.9.171 빌드 2: 끈 항목이 있으면 막기 없이 새로 만들어 띄움 (만들던 것은 버림)
             if job.state == "ready" and job.block_hits == 0:   # 리뷰 4: 이번 메뉴엔 막힌 확장이 없었음 → 그대로
                 log.info("우클릭 #%d 전체 보기 — 막힌 확장 없음 → 만든 것 그대로", job.id)
             else:
@@ -8131,7 +8125,7 @@ class Page(QtWidgets.QWidget):
         m.exec(gp)
         m.deleteLater()
 
-    def _quick_menu(self, gp, extras, newfolder, paths, tip=None):
+    def _quick_menu(self, gp, extras, newfolder, paths, tip=None, job=None):
         """0.9.170 (12/5 중국 사용자 OneDrive 폴더 우클릭 7.9~11.7초): 윈도우 메뉴를 만들지 않고 4Dir 메뉴를 바로 띄움.
         extras = context_menu 가 윈도우 메뉴에 끼워 넣으려던 우리 항목 그대로 + 탐색기 기본(열기·잘라내기·복사·삭제·이름 바꾸기·속성)
         + 맨 아래 '윈도우 메뉴 전체 보기'. 반환: True = 윈도우 메뉴 전체를 띄워야 함"""
@@ -8187,7 +8181,10 @@ class Page(QtWidgets.QWidget):
         set_menu_tips(m)   # 리뷰: 항목을 다 넣은 뒤 (부르는 순간 있는 항목에만 설명이 붙음, 하위 메뉴까지)
         full.setProperty("qe_tip", tip or T("이 폴더는 윈도우 우클릭 메뉴가 오래 걸려 4Dir 메뉴를 먼저 보여 줍니다. Shift 를 누른 채 우클릭하면 바로 윈도우 메뉴가 뜹니다."))
         full.triggered.connect(lambda: chosen.append("full"))
+        tm = self._quick_swap_timer(m, job, chosen) if job is not None else None
         m.exec(gp)
+        if tm is not None:
+            tm.stop()
         m.deleteLater()   # 우클릭마다 칸 자식으로 쌓이지 않게
         if not chosen:
             log.info("4Dir 메뉴 먼저: 취소")
@@ -8199,6 +8196,37 @@ class Page(QtWidgets.QWidget):
         except Exception:
             log.exception("4Dir 메뉴 먼저: 항목 실행 실패")
         return False
+
+    @staticmethod
+    def _quick_swap_timer(m, job, chosen):
+        """0.9.182 빌드 3 (12/15 사용자 '준비되면 저절로 바꾸기'): 4Dir 메뉴가 떠 있는 동안 윈도우 메뉴가 준비되면 4Dir 메뉴를 닫고 같은 자리에 윈도우 메뉴.
+        항목 위에 마우스가 있거나 하위 메뉴가 열려 있으면 미룸(엉뚱한 항목이 눌리지 않게) → 항목에서 0.3초 벗어나면 바꿈. 타이머는 메뉴가 떠 있는 동안만"""
+        tm = QtCore.QTimer(m)
+        tm.setInterval(100)
+        st = {"held": False, "free": 0}
+
+        def tick():
+            if chosen or job.cancelled or job.state == "done":   # 이미 고름·취소·만들기 실패 → 4Dir 메뉴 그대로
+                tm.stop()
+                return
+            if job.state != "ready":
+                return
+            if m.activeAction() is not None or QtWidgets.QApplication.activePopupWidget() is not m or not menuhost.fg_is_ours():
+                if not st["held"]:
+                    log.info("우클릭 #%d 윈도우 메뉴 준비됨 — 4Dir 메뉴 항목을 보는 중이라 바꾸기 미룸", job.id)
+                st["held"], st["free"] = True, 0
+                return
+            st["free"] += 1
+            if st["held"] and st["free"] < 3:
+                return
+            tm.stop()
+            job.info["auto_swap"] = True
+            log.info("우클릭 #%d 윈도우 메뉴 준비됨 → 저절로 바꿈 (미뤘음 %s)", job.id, st["held"])
+            chosen.append("full")
+            m.close()
+        tm.timeout.connect(tick)
+        tm.start()
+        return tm
 
     def _fallback_menu(self, pos, names):
         m = QtWidgets.QMenu(self)
@@ -12953,7 +12981,7 @@ class SettingsDialog(QtWidgets.QDialog):
             c.addWidget(r)
             self.ctx_wait_radio[val] = r
         # 0.9.172 빌드 5 (12/7 사용자 '이전버전처럼 4dir 만 먼저 넣는 옵션을 넣고 옵션을 꺼라 쓰고 싶은 사람만 키게')
-        qf = self._set(c, "ctx_quick_menu", T("윈도우 메뉴가 늦으면(1초 넘음) 4Dir 메뉴를 먼저 띄움"),
+        qf = self._set(c, "ctx_quick_menu", T("윈도우 메뉴가 늦으면(1.5초 넘음) 4Dir 메뉴를 먼저 띄움"),
                        T("쉬었다 우클릭할 때 1~3초 걸리는 PC 에서 바로 메뉴를 보고 싶을 때 켜세요. 윈도우 메뉴는 4Dir 메뉴 맨 아래 '윈도우 메뉴 보기' 로 엽니다."))
         c.removeWidget(qf)
         c.insertWidget(c.indexOf(self.ctx_wait_radio[False]) + 1, qf)   # 첫 선택지(기본) 바로 밑 — 그 선택지의 하위 옵션

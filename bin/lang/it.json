@@ -2636,7 +2636,7 @@
  "윈도우 메뉴가 늦으면(0.5초 넘음) 4Dir 메뉴를 먼저 띄움": "Se il menu di Windows è lento (oltre 0,5 s), mostra prima il menu 4Dir",
  "쉬었다 우클릭할 때 1~3초 걸리는 PC 에서 바로 메뉴를 보고 싶을 때 켜세요. 윈도우 메뉴는 4Dir 메뉴 맨 아래 '윈도우 메뉴 보기' 로 엽니다.": "Attivalo se il clic destro dopo una pausa richiede 1–3 secondi e vuoi subito un menu. Apri il menu di Windows con «Mostra menu di Windows» in fondo al menu 4Dir.",
  "아직 잰 적이 없습니다. 우클릭이 0.1초 넘게 걸리면 4Dir 가 항목마다 시간을 잽니다": "Non ancora misurato. Quando un clic destro supera 0,1 s, 4Dir misura ogni voce",
- "윈도우 메뉴가 늦으면(1초 넘음) 4Dir 메뉴를 먼저 띄움": "Se il menu di Windows è lento (oltre 1 s), mostra prima il menu 4Dir",
+ "윈도우 메뉴가 늦으면(1.5초 넘음) 4Dir 메뉴를 먼저 띄움": "Se il menu di Windows è lento (oltre 1,5 s), mostra prima il menu 4Dir",
  "우클릭 메뉴 도우미 붙잡아 두기 (메모리 약 100MB 더 씀)": "Mantieni attivi gli helper del menu contestuale (circa 100 MB di memoria in più)",
  "사진·그림판·PowerToys·VS Code 같은 우클릭 항목은 도우미 프로그램이 따로 뜨고, 잠깐 안 쓰면 꺼집니다.": "Voci del clic destro come Foto, Paint, PowerToys e VS Code girano in programmi helper separati che si chiudono dopo un po' di inutilizzo.",
  "켜 두면 4Dir 가 도우미를 붙잡아 두어, 쉬었다 우클릭해도 메뉴가 빨리 뜹니다 (예: 4.5초 → 0.8초).": "Se attivo, 4Dir mantiene attivi gli helper e il menu si apre veloce anche dopo una pausa (es. 4,5 s → 0,8 s).",
