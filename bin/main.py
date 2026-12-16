@@ -10,7 +10,7 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.183"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_VERSION = "0.9.184"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
 QE_BUILD = 1            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
@@ -1253,7 +1253,7 @@ OPTS = {"show_hidden": False, "show_ext": True, "checkboxes": False,
         "svn_status": True,
         "thumbnails": True,
         "vcs_overlay": True}   # vcs_overlay = SVN 아닌 폴더에서 윈도우 겹침 아이콘(Git·Perforce 등) 표시   # thumbnails = 아이콘 보기에서 그림 미리보기 / 날짜 정렬 때 폴더를 위로 모을지 (기본: 섞어서 날짜순 = 윈도우와 같음)
-NPANES = 6   # 처음 만들어 두는 칸 수 (위 줄 0,1,4 / 아래 줄 2,3,5). 직접 지정(가로x세로)이면 필요할 때 더 만듦
+NPANES = 6   # 단축키로 바로 가는 칸 수 (위 줄 0,1,4 / 아래 줄 2,3,5). 칸은 배치에 쓰일 때 만듦 (0.9.184 — 전엔 시작할 때 6칸 모두)
 MAX_COLS, MAX_ROWS = 5, 4   # 직접 지정 최대 가로 5 x 세로 4 = 20칸
 # 칸별 보기 방식
 BOLD_SLACK = 8   # 0.9.175 빌드 9 토론 #34: 굵은 이름은 고른 상태로 그릴 때 몇 px 더 필요 (q34 캡처 실측)
@@ -1568,7 +1568,10 @@ HOME_Q = "⌂home"   # 0.9.134 홈 = 윈도우 탐색기 홈(즐겨찾기 + 최�
 WIN_HOME = "shell:::{f874310e-b6b7-47dc-bc84-b9e6b38f5903}"   # 윈도우 11 탐색기 '홈' (고정·자주 쓰는 폴더 + 최근 파일, 탐색기와 같은 순서)
 WIN_HOME_10 = "shell:::{679f85cb-0220-4080-b29b-5540cc05aab6}"   # 0.9.150 빌드 3: 윈도우 10 탐색기 첫 화면 '즐겨찾기'(자주 쓰는 폴더 + 최근 파일)
 HOME_INDENT = 16  # 빌드 8 홈 묶음 안 항목 들여쓰기 (px)
-HOME_WAIT = 2.0   # 끊긴 네트워크 폴더가 고정돼 있으면 셸이 멈춤 → 이 초 넘으면 포기 (화면은 안 멈춤: 읽기는 작업 스레드)
+HOME_WAIT = 2.0   # 읽기 일꾼이 홈 목록을 기다리는 초. 넘으면 일꾼은 놓아주고, 다 읽히는 대로 저절로 보여 줌 (0.9.184 — 전엔 버려서 빈 홈이던 것)
+HOME_DEAD = 30.0  # 0.9.184: 이만큼 지나도 답이 없으면 안내 (끊긴 네트워크 폴더가 고정돼 있으면 셸이 멈춤)
+HOME_LATE = object()   # home_entries 가 돌려주는 "아직 읽는 중"
+HOME_RUN = {"lk": threading.Lock(), "b": None}   # 0.9.184: 지금(마지막) 홈 읽기 하나 — 같은 때 온 요청은 같이 씀
 CONTENT_HITS = {}   # 0.9.145 전체 검색의 '내용에서 찾음' 결과: (검색 글자, normcase 경로) → 찾은 문장 조각 (없으면 "")
 CONTENT_SNIP_N = 40     # 조각을 미리 읽어 둘 결과 수 (뒤 스레드, 시간 제한 CONTENT_SNIP_SEC)
 CONTENT_SNIP_SEC = 1.5
@@ -1677,65 +1680,108 @@ def is_home(p):
     return bool(p) and p.startswith(SEARCH_PREFIX) and p[len(SEARCH_PREFIX):] == HOME_Q
 
 
-def home_entries(timeout=HOME_WAIT):
-    """윈도우 탐색기 홈 목록 → entry 목록 (즐겨찾기 먼저, 그다음 최근 항목 — HOME_FAV 로 가름). timeout 초 안에 답이 없으면 None.
-    0.9.134 실측(회사 PC): 42개(폴더 22 · 파일 20) 0.35초, 탐색기 홈 '42개 항목' 과 같음"""
-    box = {}
-
-    def read():
-        out = []
+def _home_read():
+    """윈도우 셸로 홈 목록 읽기 → (즐겨찾기 경로들, entry 목록). 홈 읽기 스레드(win-home)에서만"""
+    fav = set()
+    out = []
+    try:
+        import pythoncom
+        import win32com.client
+        pythoncom.CoInitialize()
+        sh = win32com.client.Dispatch("Shell.Application")
+        qa = sh.NameSpace(favorites.QUICK_ACCESS)   # 즐겨찾기 묶음 = 이 목록에 있는 것 (홈은 최근 항목이 먼저, 폴더·파일로는 못 가름)
+        fav = {os.path.normcase(x.Path) for x in (qa.Items() if qa else []) if x.Path}
         try:
-            import pythoncom
-            import win32com.client
-            pythoncom.CoInitialize()
-            sh = win32com.client.Dispatch("Shell.Application")
-            qa = sh.NameSpace(favorites.QUICK_ACCESS)   # 즐겨찾기 묶음 = 이 목록에 있는 것 (홈은 최근 항목이 먼저, 폴더·파일로는 못 가름)
-            box["fav"] = {os.path.normcase(x.Path) for x in (qa.Items() if qa else []) if x.Path}
-            try:
-                ns = sh.NameSpace(WIN_HOME)
-            except Exception:
-                ns = None
-            if ns is None:   # 0.9.150 빌드 3: 윈도우 10 엔 '홈'이 없음(0x80070490) → 탐색기 10 의 첫 화면 '즐겨찾기'(자주 쓰는 폴더 + 최근 파일) — 집 PC 실측 28개(폴더 8 · 파일 20)
-                log.info("홈 없음(윈도우 10) → 탐색기 즐겨찾기 목록으로")
-                ns = sh.NameSpace(WIN_HOME_10)
-            for it in (ns.Items() if ns else []):
-                try:
-                    pth = it.Path or ""
-                    if not pth or pth.startswith("::") or pth.lower().startswith("shell:"):
-                        continue
-                    isd = bool(it.IsFolder)
-                    when = 0.0
-                    if not isd:
-                        try:
-                            d = it.ExtendedProperty("System.DateAccessed")
-                            when = d.timestamp() if d else 0.0
-                        except Exception:
-                            when = 0.0
-                    name = it.Name if isd else (os.path.basename(pth) or it.Name)
-                    idx = None
-                    if isd and not pth.startswith("\\\\"):   # 빌드 6: 문서·다운로드 등 특수 폴더 아이콘 (네트워크 폴더는 끊겼으면 멈출 수 있어 기본 그림)
-                        idx = fileicons.sys_index(pth)
-                        idx = idx if idx is not None and idx >= 0 else None
-                    out.append([name, isd, -1 if isd else int(getattr(it, "Size", 0) or 0), when, 0, pth, idx, None])
-                except Exception:
-                    log.debug("홈 항목 하나 못 읽음", exc_info=True)
-            del ns
+            ns = sh.NameSpace(WIN_HOME)
         except Exception:
-            log.exception("홈 목록 읽기 실패")
-        box["r"] = out
-    t0 = time.time()
-    th = threading.Thread(target=read, daemon=True, name="win-home")
-    th.start()
-    th.join(timeout)
-    if "r" not in box:
-        log.warning("홈 목록 %.1f초 안에 응답 없음 → 포기 (끊긴 네트워크 고정 폴더 의심)", timeout)
-        return None
-    fav = box.get("fav", set())
-    HOME_FAV.clear()
-    HOME_FAV.update(fav)
-    r = [e for e in box["r"] if os.path.normcase(e[5]) in fav] + [e for e in box["r"] if os.path.normcase(e[5]) not in fav]   # 즐겨찾기 먼저
-    log.info("홈 목록 %d개 (즐겨찾기 %d · 최근 항목 %d) %.0fms", len(r), sum(1 for e in r if is_home_fav(e)), sum(1 for e in r if not is_home_fav(e)), (time.time() - t0) * 1000)
-    return r
+            ns = None
+        if ns is None:   # 0.9.150 빌드 3: 윈도우 10 엔 '홈'이 없음(0x80070490) → 탐색기 10 의 첫 화면 '즐겨찾기'(자주 쓰는 폴더 + 최근 파일) — 집 PC 실측 28개(폴더 8 · 파일 20)
+            log.info("홈 없음(윈도우 10) → 탐색기 즐겨찾기 목록으로")
+            ns = sh.NameSpace(WIN_HOME_10)
+        for it in (ns.Items() if ns else []):
+            try:
+                pth = it.Path or ""
+                if not pth or pth.startswith("::") or pth.lower().startswith("shell:"):
+                    continue
+                isd = bool(it.IsFolder)
+                when = 0.0
+                if not isd:
+                    try:
+                        d = it.ExtendedProperty("System.DateAccessed")
+                        when = d.timestamp() if d else 0.0
+                    except Exception:
+                        when = 0.0
+                name = it.Name if isd else (os.path.basename(pth) or it.Name)
+                idx = None
+                if isd and not pth.startswith("\\\\"):   # 빌드 6: 문서·다운로드 등 특수 폴더 아이콘 (네트워크 폴더는 끊겼으면 멈출 수 있어 기본 그림)
+                    idx = fileicons.sys_index(pth)
+                    idx = idx if idx is not None and idx >= 0 else None
+                out.append([name, isd, -1 if isd else int(getattr(it, "Size", 0) or 0), when, 0, pth, idx, None])
+            except Exception:
+                log.debug("홈 항목 하나 못 읽음", exc_info=True)
+        del ns
+    except Exception:
+        log.exception("홈 목록 읽기 실패")
+    return fav, out
+
+
+def _home_run(b):
+    fav, out = _home_read()
+    r = [e for e in out if os.path.normcase(e[5]) in fav] + [e for e in out if os.path.normcase(e[5]) not in fav]   # 즐겨찾기 먼저
+    with HOME_RUN["lk"]:
+        HOME_FAV.clear()
+        HOME_FAV.update(fav)
+        b["r"], b["t1"], late = r, time.monotonic(), b["late"]
+    n = sum(1 for e in r if os.path.normcase(e[5]) in fav)
+    log.info("홈 목록 %d개 (즐겨찾기 %d · 최근 항목 %d) %.0fms%s", len(r), n, len(r) - n, (b["t1"] - b["t0"]) * 1000, " — 늦게 옴 → 홈 탭에 저절로 보여 줌" if late else "")
+    b["ev"].set()
+    if late:
+        _home_ready()
+
+
+def _home_ready():
+    try:
+        HOME_SIG.ready.emit()
+    except RuntimeError:   # 끝내는 중
+        pass
+
+
+def _home_dead(b):
+    """읽기 시작 HOME_DEAD 초 뒤 한 번: 아직도 답이 없으면 홈 탭에 안내가 뜨게"""
+    if not b["ev"].is_set():
+        log.warning("홈 목록 %.0f초 동안 응답 없음 (끊긴 네트워크 고정 폴더 의심)", HOME_DEAD)
+        _home_ready()
+
+
+def home_entries(timeout=HOME_WAIT):
+    """윈도우 탐색기 홈 목록 → entry 목록 (즐겨찾기 먼저, 그다음 최근 항목 — HOME_FAV 로 가름).
+    timeout 초 안에 못 읽으면 HOME_LATE (다 읽히면 HOME_SIG 로 알림 → 홈 탭이 다시 물어 그 결과를 받음), HOME_DEAD 초가 지나도 답이 없으면 None.
+    0.9.134 실측(회사 PC): 42개(폴더 22 · 파일 20) 0.35초, 탐색기 홈 '42개 항목' 과 같음.
+    0.9.184 실측: 창을 여는 중엔 화면 만들기와 겹쳐 2.5~7초 → 2초에 버려 빈 홈이던 것 (12/15·12/16 사용자 PC)"""
+    now = time.monotonic()
+    with HOME_RUN["lk"]:
+        b = HOME_RUN["b"]
+        if b is not None and "r" in b:
+            keep = b["late"] and now - b["t1"] < 5   # 늦게 온 결과는 알림 받은 홈 탭들이 나눠 씀
+        else:
+            keep = b is not None and not (b["told"] and now - b["told"] > 3)   # 응답 없음을 알린 뒤 다시 누르면 새로 읽기
+        if not keep:
+            b = HOME_RUN["b"] = {"t0": now, "t1": 0.0, "ev": threading.Event(), "late": False, "told": 0.0}
+            threading.Thread(target=_home_run, args=(b,), daemon=True, name="win-home").start()
+    b["ev"].wait(min(timeout, max(0.0, b["t0"] + HOME_DEAD - now)))
+    with HOME_RUN["lk"]:
+        if "r" in b:
+            return [list(e) for e in b["r"]]
+        first, b["late"] = not b["late"], True
+        if time.monotonic() - b["t0"] >= HOME_DEAD - 0.05:
+            b["told"] = b["told"] or time.monotonic()
+            return None
+    if first:
+        log.info("홈 목록 %.1f초 넘음 → 일꾼은 놓아주고 다 읽히면 보여 줌", timeout)
+        t = threading.Timer(max(0.1, b["t0"] + HOME_DEAD - time.monotonic()), _home_dead, (b,))
+        t.daemon = True
+        t.start()
+    return HOME_LATE
 
 
 def is_home_fav(e):
@@ -1925,6 +1971,14 @@ class OwnSig(QtCore.QObject):
 
 
 OWN_SIG = OwnSig()
+
+
+class HomeSig(QtCore.QObject):
+    """0.9.184: 늦게 읽힌 홈 목록이 준비됨(또는 끝내 답이 없음) → 홈을 보고 있는 탭이 다시 물음"""
+    ready = QtCore.Signal()
+
+
+HOME_SIG = HomeSig()
 
 
 class MainCall(QtCore.QObject):
@@ -2599,6 +2653,8 @@ class ScanJob(QtCore.QRunnable):
                     return [[n, d, s, m, 0, pth, None, None] for pth, n, d, s, m in lst]
                 if q == HOME_Q:   # 0.9.134 홈
                     r = home_entries()
+                    if r is HOME_LATE:   # 0.9.184: '읽는 중…' 그대로 두고, 다 읽히면 HOME_SIG 로 다시
+                        return
                     if r is None:
                         err = T("홈 목록이 응답하지 않습니다 (끊긴 네트워크 폴더?) — 새로 고침(F5)으로 다시 읽기")
                         self.sig.info.emit(self.gen, err)
@@ -5487,6 +5543,7 @@ class Page(QtWidgets.QWidget):
 
         self.model_.renamed.connect(lambda a, b: self.reload(reason="rename"))
         OWN_SIG.changed.connect(self._on_own_changed)   # 0.9.139 이슈 11
+        HOME_SIG.ready.connect(self._on_home_ready)   # 0.9.184
         self.model_.rename_failed.connect(lambda p: QtCore.QTimer.singleShot(0, lambda: self._focus_failed(p)))   # 누른 다른 파일 선택이 끝난 뒤
         self.sel.selectionChanged.connect(lambda *_: self._emit_status())
         self.sel.selectionChanged.connect(self._unmark)   # 0.9.138 빌드 4: 선택이 풀린 줄은 ▶ 표시도 뗌
@@ -5918,6 +5975,10 @@ class Page(QtWidgets.QWidget):
                 self.model_.set_entries(self.path, [])
             self._emit_status()
         POOL.start(ScanJob(self.gen, self.path, self.sig, cancel=lambda: tok[0]))
+
+    def _on_home_ready(self):
+        if self.active and is_home(self.path):
+            self.reload("home-late")
 
     def _home_svn_start(self):
         paths = [e[5] for e in self.model_.all if e[1] and e[5]]
@@ -13542,8 +13603,8 @@ class SettingsDialog(QtWidgets.QDialog):
         self._sub(lay, T("문제가 있을 때"))
         if SUPPORT_EMAIL:
             self._btn(lay, T("메일 보내기"), m.mail_support)
-        self._btn(lay, T("로그 폴더 열기"), lambda: open_data_dir(LOG_DIR))
         self._btn(lay, T("문제 보고용 로그 저장"), m.save_report)   # 0.9.138 빌드 2 사용자: 정보 페이지 단추 글자 간단히 (… · 괄호 설명 뺌)
+        self._btn(lay, T("로그 폴더 열기"), lambda: open_data_dir(LOG_DIR))
 
 
 # 화면 색상은 ui_parts.build_style(SETTINGS[theme 또는 theme_dark]) 로 만든다 (보기 > 색상 설정에서 변경)
@@ -15094,8 +15155,9 @@ class Main(QtWidgets.QMainWindow):
             s.splitterMoved.connect(lambda *_: self.save_timer.start())
         self.top, self.bot = self.rows[0], self.rows[1]   # 예전 이름 (테스트·저장 호환)
         boot_step("창 뼈대")
-        self._ensure_panes(NPANES)
-        boot_step("칸 %d개 만듦" % NPANES)
+        self._later = []   # 0.9.184: 저장돼 있지만 아직 안 만든 칸(안 보이는 칸)의 상태 — self.panes 바로 다음 칸부터. 만들 때 되살리고, 저장할 땐 그대로 같이 씀
+        self._ensure_panes(1)
+        boot_step("첫 칸 만듦")
         self._build_top_bar()
         boot_step("맨 위 메뉴줄")
         central = QtWidgets.QWidget()
@@ -18716,6 +18778,8 @@ eports.
                 v.viewport().update()
 
     def _focus_pane(self, i):
+        if i >= len(self.panes):   # 0.9.184 아직 안 만든 칸 = 안 보이는 칸
+            return
         p = self.panes[i]
         if p.isVisible() and p.view():
             p.view().view().setFocus()
@@ -18735,7 +18799,7 @@ eports.
 
     # ---------------------------------------------------------- 레이아웃·보기 옵션
     def _ensure_panes(self, n):
-        """칸을 n 개까지 만들어 둠 (직접 지정으로 칸이 늘 때). 새 칸은 '내 PC' 탭 하나, 처음엔 숨김"""
+        """칸을 n 개까지 만듦 (배치에 칸이 늘 때). 저장된 탭이 있으면(self._later) 되살리고, 없으면 '내 PC' 탭 하나. 처음엔 숨김"""
         while len(self.panes) < n:
             i = len(self.panes)
             p = Pane(i)
@@ -18745,11 +18809,15 @@ eports.
             self.rows[_SLOT[i][0]].addWidget(p)
             p.hide()
             p.set_shown(False)
-            if getattr(self, "_init_done", False):
+            self.panes.append(p)
+            ps = self._later.pop(0) if self._later else None
+            if ps is not None:
+                self._restore_pane(p, dict(ps, mode=p.base_mode) if SETTINGS["view_all"] else ps)
+                p.set_shown(False)
+            elif getattr(self, "_init_done", False):
                 p.add_tab(THIS_PC, activate=False)
                 p.set_shown(False)
-            self.panes.append(p)
-            log.info("칸 %d 만듦 (전체 %d)", i + 1, len(self.panes))
+            log.info("칸 %d 만듦 (전체 %d)%s", i + 1, len(self.panes), f" — 저장된 탭 {p.bar.count()}개 되살림" if ps is not None else "")
 
     def set_layout(self, key, equalize=False):
         rows = layout_rows(key)
@@ -18937,7 +19005,7 @@ eports.
             # 독립 창 칸이 활성이면 저장은 메인 칸 기준 (직전 메인 칸, 없으면 1번)
             "active": self.panes.index(self.active_pane if self.active_pane in self.panes else
                                        self.prev_pane if self.prev_pane in self.panes else self.panes[0]),
-            "panes": [p.state() for p in self.panes],
+            "panes": [p.state() for p in self.panes] + self._later,   # 0.9.184: 아직 안 만든 칸의 탭도 잃지 않게
         }
 
     def save_state(self, st=None):
@@ -19033,6 +19101,28 @@ eports.
             log.info("알림 보조 버튼 누름: %s", self.notice_act2.text())
             fn()
 
+    def _restore_pane(self, p, ps):
+        """저장된 칸 상태(ps)를 칸 p 에 되살림 (0.9.184 apply_state 에서 떼어 냄 — 나중에 만드는 칸도 같이 씀)"""
+        p.close_all()
+        p.mode = ps.get("mode", "details") if ps.get("mode") in MODE_PX else "details"
+        tabs = ps.get("tabs") or [THIS_PC]
+        vstates = ps.get("views") or []
+        for k, t in enumerate(tabs):
+            if t != THIS_PC and not is_home(t) and not os.path.isdir(t):   # 0.9.134 빌드 5: 홈도 그대로 (빌드 4 Win+E 새 창이 여기서 내 PC 로 바뀜 — 로그 실측)
+                log.info("저장된 탭 경로 없음 → 내 PC: %s", t)
+                t = THIS_PC
+            pg = p.add_tab(t, activate=False)
+            if pg is not None and k < len(vstates):
+                pg.apply_view_state(vstates[k])
+        cur = min(max(ps.get("current", 0), 0), p.bar.count() - 1)
+        p.bar.setCurrentIndex(cur)
+        p._on_tab_changed(cur)
+        if ps.get("body"):
+            p.body.setSizes(ps["body"])
+            if ps["body"][0] >= 60:
+                p._side_w = ps["body"][0]   # 이슈 #5: 공용 모드라 숨긴 채 시작해도 칸별 폭 기억
+        p.set_sidebar(bool(ps.get("sidebar", False)), save=False)
+
     def apply_state(self, st, geometry=True):
         o = st.get("opts") or {}
         OPTS["show_hidden"] = bool(o.get("show_hidden", st.get("show_hidden", False)))
@@ -19052,28 +19142,11 @@ eports.
         OPTS["vcs_overlay"] = bool(o.get("vcs_overlay", True))
         panes = st.get("panes") or []
         lr = layout_rows(st.get("layout", "4")) or LAYOUT_ROWS["4"]
-        self._ensure_panes(max(len(panes), max(i for row in lr for i in row) + 1))
+        self._later = []
+        self._ensure_panes(max(i for row in lr for i in row) + 1)   # 0.9.184: 보이는 칸까지만 (창을 열 때마다 안 쓰는 칸 4~5개를 만들던 것)
         for i, p in enumerate(self.panes):
-            ps = panes[i] if i < len(panes) else {}
-            p.close_all()
-            p.mode = ps.get("mode", "details") if ps.get("mode") in MODE_PX else "details"
-            tabs = ps.get("tabs") or [THIS_PC]
-            vstates = ps.get("views") or []
-            for k, t in enumerate(tabs):
-                if t != THIS_PC and not is_home(t) and not os.path.isdir(t):   # 0.9.134 빌드 5: 홈도 그대로 (빌드 4 Win+E 새 창이 여기서 내 PC 로 바뀜 — 로그 실측)
-                    log.info("저장된 탭 경로 없음 → 내 PC: %s", t)
-                    t = THIS_PC
-                pg = p.add_tab(t, activate=False)
-                if pg is not None and k < len(vstates):
-                    pg.apply_view_state(vstates[k])
-            cur = min(max(ps.get("current", 0), 0), p.bar.count() - 1)
-            p.bar.setCurrentIndex(cur)
-            p._on_tab_changed(cur)
-            if ps.get("body"):
-                p.body.setSizes(ps["body"])
-                if ps["body"][0] >= 60:
-                    p._side_w = ps["body"][0]   # 이슈 #5: 공용 모드라 숨긴 채 시작해도 칸별 폭 기억
-            p.set_sidebar(bool(ps.get("sidebar", False)), save=False)
+            self._restore_pane(p, panes[i] if i < len(panes) else {})
+        self._later = [dict(x) for x in panes[len(self.panes):]]
         if geometry and st.get("geometry"):
             self.restoreGeometry(QtCore.QByteArray.fromHex(st["geometry"].encode()))
         self.set_layout(st.get("layout", "4"))
