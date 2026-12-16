@@ -10,14 +10,16 @@
 로그: bin\\log\\4Dir.log [QE.pdfprev]
 """
 import os
+import re
 import time
+import zlib
 import logging
 
 from i18n import T
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-PDFPREV_VER = "1.3.0"   # 1.3.0 (0.9.129 사용자 11/10): [맞춤][−][배율][+] 확대·축소 — 휠은 그대로 쪽 넘김 /   # 1.2.1: 편집 단추를 그림 미리보기와 같은 모양 /   # 1.2.0: 편집 단추 하나로 · 위쪽 오른쪽 (그림 미리보기 ✎ 편집 처럼, 사용자 11/10) /   # 1.1.0: 파일을 붙잡지 않음(메모리로 읽음 — 미리보기 중에도 이름 바꾸기·지우기·원본에 저장), [주석][쪽 편집][나누기] 단추, 저장하면 다시 그림 / 1.0.1: 주석도 그림(PDF 편집)
+PDFPREV_VER = "1.4.1"   # 1.4.1 (0.9.185): 압축해 저장한 양식도 / 1.4.0 (0.9.185): 양식 칸에 채운 값도 보임 / 1.3.0 (0.9.129 사용자 11/10): [맞춤][−][배율][+] 확대·축소 — 휠은 그대로 쪽 넘김 /   # 1.2.1: 편집 단추를 그림 미리보기와 같은 모양 /   # 1.2.0: 편집 단추 하나로 · 위쪽 오른쪽 (그림 미리보기 ✎ 편집 처럼, 사용자 11/10) /   # 1.1.0: 파일을 붙잡지 않음(메모리로 읽음 — 미리보기 중에도 이름 바꾸기·지우기·원본에 저장), [주석][쪽 편집][나누기] 단추, 저장하면 다시 그림 / 1.0.1: 주석도 그림(PDF 편집)
 log = logging.getLogger("QE.pdfprev")
 try:
     from PySide6.QtPdf import QPdfDocument
@@ -54,8 +56,49 @@ def _open(path):
     buf.setData(QtCore.QByteArray(data))
     buf.open(QtCore.QIODevice.ReadOnly)
     d._buf = buf
+    d._live = None
     d.load(buf)   # 장치로 열면 돌려주는 값이 없음 → 오류는 error() 로
+    d._form = data if d.status() == QPdfDocument.Status.Ready and _has_form(data) else None   # 양식 칸이 있는 문서 (QtPdf 는 칸을 안 그림)
     return d, d.error()
+
+
+def _has_form(data):
+    """양식 칸이 있는 문서인가. 개체를 압축해 저장한 문서(PDF 1.5~)는 그 묶음을 풀어서 봄. 묶음이 잠겼거나 못 풀면 있는 것으로 (pypdfium2 로 그려도 그림은 같음)"""
+    if b"/AcroForm" in data:
+        return True
+    for m in re.finditer(rb"/ObjStm\b", data):
+        a = data.find(b"stream", m.end())
+        b = data.find(b"endstream", a)
+        if a < 0 or b < 0:
+            break
+        try:
+            if b"/AcroForm" in zlib.decompressobj().decompress(data[a + 6: b].lstrip(b"\r\n")):
+                return True
+        except zlib.error:
+            log.info("압축된 개체 묶음을 못 풂 → 양식이 있을 수 있는 문서로 봄")
+            return True
+    return False
+
+
+def _render(d, i, size):
+    """쪽 그림. 양식이 있는 문서는 PDF 편집이 쓰는 pypdfium2 로 — 채운 값이 보이게"""
+    if d._form is not None:
+        try:
+            import pdfcontent
+            if d._live is None:
+                d._live = pdfcontent.Live(d._form)
+            return d._live.render(i, size.width(), size.height())
+        except Exception:
+            log.exception("양식 있는 쪽 그리기 실패 → 칸 없이 그림")
+            d._form = None
+    return d.render(i, size, _opts())
+
+
+def _close(d):
+    if d._live is not None:
+        d._live.close()
+    d._live = d._form = None
+    d.close()
 
 
 _VIEWS = []   # 열려 있는 미리보기 (편집 창이 저장하면 다시 그림)
@@ -85,8 +128,8 @@ def first_page(path, px):
             return None
         sz = d.pagePointSize(0)
         k = min(px / max(1.0, sz.width()), px / max(1.0, sz.height()))
-        im = d.render(0, QtCore.QSize(max(1, int(sz.width() * k)), max(1, int(sz.height() * k))), _opts())
-        d.close()
+        im = _render(d, 0, QtCore.QSize(max(1, int(sz.width() * k)), max(1, int(sz.height() * k))))
+        _close(d)
         if im.isNull():
             return None
         out = QtGui.QImage(im.size(), QtGui.QImage.Format_RGB32)   # PDF 는 투명 바탕일 수 있음 → 흰 종이
@@ -215,7 +258,7 @@ class PdfView(QtWidgets.QWidget):
         dpr = self.devicePixelRatioF() or 1.0
         h = int(w * sz.height() / max(1.0, sz.width()))
         t0 = time.time()
-        im = self.doc.render(self.page, QtCore.QSize(int(w * dpr), int(h * dpr)), _opts())
+        im = _render(self.doc, self.page, QtCore.QSize(int(w * dpr), int(h * dpr)))
         out = QtGui.QImage(im.size(), QtGui.QImage.Format_RGB32)
         out.fill(QtGui.QColor("#ffffff"))
         p = QtGui.QPainter(out)
@@ -265,7 +308,7 @@ class PdfView(QtWidgets.QWidget):
     def reload(self):
         page = self.page
         try:
-            self.doc.close()
+            _close(self.doc)
         except Exception:
             pass
         self.doc, err = _open(self.path)
@@ -277,7 +320,7 @@ class PdfView(QtWidgets.QWidget):
         if self in _VIEWS:
             _VIEWS.remove(self)
         try:
-            self.doc.close()
+            _close(self.doc)
         except Exception:
             pass
 

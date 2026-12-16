@@ -23,7 +23,7 @@ import struct
 import logging
 import zipfile
 
-DOCTEXT_VER = "1.0.1"   # 1.0.1 (0.9.146): hwpx 는 section 의 <hp:t> 글자만 (header.xml 의 '^1.^2.' 번호 형식이 섞여 나왔음)
+DOCTEXT_VER = "1.0.2"   # 1.0.2 (0.9.185): AES 로 잠겼지만 여는 암호는 없는 PDF 도 읽음 / 1.0.1 (0.9.146): hwpx 는 section 의 <hp:t> 글자만 (header.xml 의 '^1.^2.' 번호 형식이 섞여 나왔음)
 log = logging.getLogger("QE.doctext")
 
 MAX_BYTES = 50 * 1048576     # 이보다 큰 문서는 안 읽음
@@ -198,6 +198,8 @@ def _pdf_text(path, max_chars, cancel):
     if vend not in sys.path:
         sys.path.insert(0, vend)
     import pypdf
+    import pdfcrypt
+    pdfcrypt.install()   # AES 로 잠겼지만 여는 암호는 없는 문서도 읽게
     logging.getLogger("pypdf").setLevel(logging.ERROR)
     r = pypdf.PdfReader(path)
     if r.is_encrypted:

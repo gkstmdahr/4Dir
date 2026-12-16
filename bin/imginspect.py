@@ -38,7 +38,7 @@ from i18n import T
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-IMGINSPECT_VER = "1.9.0"   # 1.9.0 (0.9.154 빌드 1): set_bare(on) — '내용만 보기' 면 도구·정보 줄 전부 숨기고 그림만 / 1.8.0 (0.9.153 빌드 4, 사용자 11/26 '이 정보 지우고 맨밑에 용량 옆에 해상도만'): 미리보기 칸(own_nav=False)에선 그림 아래 정보 줄(순번·해상도·비트·용량·스포이트 좌표) 숨김, 해상도는 size_cb 로 미리보기 칸 아래 정보 줄에, 복사 알림은 마우스 옆 풍선 / 1.7.1 (0.9.153 빌드 4): ◀ ▶ 단추 작게 22x64→16x40, 글자 15→11px / 1.7.0 (0.9.153 빌드 3, 사용자 11/26 '펼쳤을때 이미지 영역이 너무 좁아'): 색상 도구 5줄 → 2줄 (채널=맨 위 줄, 고른 색 한 줄, 최근·주요 색 한 줄) / 1.6.0 (0.9.153 빌드 2, 사용자 11/26): 미리보기가 좁아 도구가 그림을 가리면(도구를 다 펴면 그림 칸이 절반도 안 됨) 자동으로 접음 — [✎ 편집] + [▾ 도구] 만, ▾ 로 그때만 펼침 / 1.5.1: own_nav=False 면 자기 ◀ ▶ 숨김(미리보기 창 양끝 공용 단추 하나로) / 1.5.0 (0.9.129 사용자 11/10 미리보기 통일): − / + 단추, Canvas.set_pixmap(GIF·동영상 장면), zoom_buttons 공용 줄, ◀ ▶ = 폴더의 모든 파일
+IMGINSPECT_VER = "1.9.1"   # 1.9.1 (0.9.185 빌드 4): 그림을 고를 때마다 작은 창이 잠깐 뜨던 것 고침 / 1.9.0 (0.9.154 빌드 1): set_bare(on) — '내용만 보기' 면 도구·정보 줄 전부 숨기고 그림만 / 1.8.0 (0.9.153 빌드 4, 사용자 11/26 '이 정보 지우고 맨밑에 용량 옆에 해상도만'): 미리보기 칸(own_nav=False)에선 그림 아래 정보 줄(순번·해상도·비트·용량·스포이트 좌표) 숨김, 해상도는 size_cb 로 미리보기 칸 아래 정보 줄에, 복사 알림은 마우스 옆 풍선 / 1.7.1 (0.9.153 빌드 4): ◀ ▶ 단추 작게 22x64→16x40, 글자 15→11px / 1.7.0 (0.9.153 빌드 3, 사용자 11/26 '펼쳤을때 이미지 영역이 너무 좁아'): 색상 도구 5줄 → 2줄 (채널=맨 위 줄, 고른 색 한 줄, 최근·주요 색 한 줄) / 1.6.0 (0.9.153 빌드 2, 사용자 11/26): 미리보기가 좁아 도구가 그림을 가리면(도구를 다 펴면 그림 칸이 절반도 안 됨) 자동으로 접음 — [✎ 편집] + [▾ 도구] 만, ▾ 로 그때만 펼침 / 1.5.1: own_nav=False 면 자기 ◀ ▶ 숨김(미리보기 창 양끝 공용 단추 하나로) / 1.5.0 (0.9.129 사용자 11/10 미리보기 통일): − / + 단추, Canvas.set_pixmap(GIF·동영상 장면), zoom_buttons 공용 줄, ◀ ▶ = 폴더의 모든 파일
 log = logging.getLogger("QE.imginspect")
 P = QtCore.QPointF
 R = QtCore.QRectF
@@ -1494,7 +1494,8 @@ class PreviewWidget(QtWidgets.QWidget):
         top.addWidget(self.ch_w); top.addStretch(1)
         self.b_edit = _tb("✎ " + T("편집"), T("그림 편집 창 (자르기·글자·화살표·모자이크·밝기 등)"))   # 아래 줄은 좁아 위로
         self.b_edit.clicked.connect(lambda: self.edit and self.edit(self.path))
-        self.b_edit.setVisible(edit is not None)
+        if edit is None:   # ★붙기 전에 setVisible(True) 하면 작은 창으로 잠깐 떴다 사라짐 (12/16 사용자) → 감출 때만
+            self.b_edit.hide()
         self.b_more = _tb("▾ " + T("도구"), T("색상 도구·확대 줄 펼치기 (미리보기가 좁아 접어 둠)"), True)   # 1.6.0
         self.b_more.setChecked(bool(_PSTATE.get("unfold", False)))
         self.b_more.toggled.connect(self._on_more)
@@ -1548,11 +1549,13 @@ class PreviewWidget(QtWidgets.QWidget):
             dl.addLayout(r)
         self.b_seq = _tb("▶ " + T("연번 그림 재생"), T("이름에 번호가 이어진 그림들을 영상처럼 재생"))
         self.b_seq.clicked.connect(lambda: self.seq and self.seq())
-        self.b_seq.setVisible(seq is not None)
+        if seq is None:
+            self.b_seq.hide()
         r6 = QtWidgets.QHBoxLayout(); r6.addWidget(self.b_seq); r6.addStretch(1)
         dl.addLayout(r6)
-        self.detail.setVisible(self.b_detail.isChecked())
-        self.ch_w.setVisible(self.b_detail.isChecked())
+        if not self.b_detail.isChecked():
+            self.detail.hide()
+            self.ch_w.hide()
 
         # 그림 + 양옆 ◀ ▶ (그림 위에 겹침)
         self.canvas = Canvas(self.view)

@@ -25,7 +25,7 @@ from i18n import T
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-IMGEDIT_VER = "1.3.0"   # 1.3.0 (4Dir 0.9.178 빌드 2): 맨 앞 [+ 새 캡처] 단추(Ctrl+N, 윈도우 캡처 도구처럼) · 복사 = 미리 만든 두 형식(set_clipboard_image) · 1.2.1 (빌드 9): 다른 이름으로 저장 = 마지막에 저장한 폴더에서 열림 · 1.2.0 (4Dir 0.9.173 빌드 5): 포토샵식 자르기 틀(손잡이 8개·밖 어둡게·3등분 선·Enter 자르기) · 1.1.0: 도구·되돌리기 아이콘 직접 그림(글자 뺌), 지금 색 칸 구분, 흑백 다시 누르면 칼라
+IMGEDIT_VER = "1.4.0"   # 1.4.0 (4Dir 0.9.185 빌드 4, 사용자 12/16): 포토샵처럼 [ ] 키·Alt+오른쪽 끌기 = 크기, 펜·형광펜은 크기만 한 동그라미 커서 (PDF 편집과 같이 씀) / 1.3.0 (4Dir 0.9.178 빌드 2): 맨 앞 [+ 새 캡처] 단추(Ctrl+N, 윈도우 캡처 도구처럼) · 복사 = 미리 만든 두 형식(set_clipboard_image) · 1.2.1 (빌드 9): 다른 이름으로 저장 = 마지막에 저장한 폴더에서 열림 · 1.2.0 (4Dir 0.9.173 빌드 5): 포토샵식 자르기 틀(손잡이 8개·밖 어둡게·3등분 선·Enter 자르기) · 1.1.0: 도구·되돌리기 아이콘 직접 그림(글자 뺌), 지금 색 칸 구분, 흑백 다시 누르면 칼라
 log = logging.getLogger("QE.imgedit")
 P = QtCore.QPointF
 R = QtCore.QRectF
@@ -276,6 +276,35 @@ def tool_icon_of(tid, color, sz=22):
 
 def undo_icon(color, redo=False, sz=20):
     return _ic(lambda p, c: _d_undo(p, c, redo), color, sz)
+
+
+# ---------------------------------------------------------------- 펜 크기 (포토샵처럼 — PDF 편집도 같이 씀)
+def size_tip():
+    return T("크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기")
+
+
+def next_size(v, up, lo, hi, fine=1):
+    """[ ] 키 한 번: 작을 때는 조금씩, 클수록 크게"""
+    ref = v if up else v - 1e-6
+    d = fine if ref < 3 else 1 if ref < 10 else 2 if ref < 20 else 5
+    return max(lo, min(hi, v + d if up else v - d))
+
+
+def brush_cursor(d, dpr=1.0):
+    """지름 d(화면 px) 동그라미 커서. 너무 작거나 크면 십자"""
+    if not 5 <= d <= 200:
+        return QtGui.QCursor(Qt.CrossCursor)
+    n = math.ceil(d) + 4
+    pm = QtGui.QPixmap(round(n * dpr), round(n * dpr))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.transparent)
+    p = QtGui.QPainter(pm)
+    p.setRenderHint(QtGui.QPainter.Antialiasing, True)
+    for c, w in (("#ffffff", 2.4), ("#212121", 1.0)):   # 흰 테 + 검은 선 = 어떤 바탕에서도 보임
+        p.setPen(QtGui.QPen(QtGui.QColor(c), w))
+        p.drawEllipse(P(n / 2, n / 2), d / 2, d / 2)
+    p.end()
+    return QtGui.QCursor(pm)
 
 
 # ---------------------------------------------------------------- 그림 계산
@@ -643,6 +672,7 @@ class EditView(QtWidgets.QGraphicsView):
         self.drag = None          # 그리는 중인 물체 / 상태
         self.start = None
         self.pan = None
+        self.sizing = None        # Alt+오른쪽 끌기: (누른 x, 그때 굵기)
         self.moving = None
         self.temp = None          # 모자이크 점선 네모
         self.cropbox = None       # 1.2.0 자르기 틀 (자르기 도구일 때만)
@@ -688,6 +718,9 @@ class EditView(QtWidgets.QGraphicsView):
         if e.button() == Qt.MiddleButton:
             self.pan = e.position()
             self.setCursor(Qt.ClosedHandCursor)
+            return
+        if e.button() == Qt.RightButton and e.modifiers() & Qt.AltModifier:   # 포토샵: Alt + 오른쪽 끌기 = 크기
+            self.sizing = (e.position().x(), self.ed.pen_w)
             return
         if e.button() != Qt.LeftButton:
             return super().mousePressEvent(e)
@@ -780,6 +813,9 @@ class EditView(QtWidgets.QGraphicsView):
             self.pan = e.position()
             self.horizontalScrollBar().setValue(int(self.horizontalScrollBar().value() - d.x()))
             self.verticalScrollBar().setValue(int(self.verticalScrollBar().value() - d.y()))
+            return
+        if self.sizing is not None:
+            self.ed.sp_w.setValue(round(self.sizing[1] + (e.position().x() - self.sizing[0]) / self.brush_px(1)))
             return
         p = self.mapToScene(e.position().toPoint())
         self.ed.show_pos(p)
@@ -891,6 +927,14 @@ class EditView(QtWidgets.QGraphicsView):
             return
         super().mouseDoubleClickEvent(e)
 
+    def brush_px(self, w):
+        """굵기 w 가 화면에서 몇 px 인지"""
+        return max(0.01, w * (4 if self.ed.tool == "marker" else 1) * self.transform().m11())
+
+    def show_brush(self):
+        if self.ed.tool in ("pen", "marker"):
+            self.viewport().setCursor(brush_cursor(self.brush_px(self.ed.pen_w), self.devicePixelRatioF()))
+
     def keyPressEvent(self, e):
         if self.ed.tool == "crop" and self.cropbox is not None:
             if e.key() in (Qt.Key_Return, Qt.Key_Enter):
@@ -913,6 +957,11 @@ class EditView(QtWidgets.QGraphicsView):
         if e.button() == Qt.MiddleButton and self.pan is not None:
             self.pan = None
             self.setCursor(Qt.ArrowCursor)
+            self.show_brush()
+            return
+        if e.button() == Qt.RightButton and self.sizing is not None:
+            log.info("편집 굵기 %s → %s (Alt+오른쪽 끌기)", self.sizing[1], self.ed.pen_w)
+            self.sizing = None
             return
         if e.button() != Qt.LeftButton:
             return super().mouseReleaseEvent(e)
@@ -1154,7 +1203,7 @@ class ImageEditor(QtWidgets.QMainWindow):
         for tid, glyph, tip in TOOLS:
             a = QtGui.QAction(tool_icon_of(tid, fg), T(tip).split(" (")[0], self)
             a.setCheckable(True)
-            a.setToolTip(T(tip))
+            a.setToolTip(T(tip) + ("\n" + size_tip() if tid in ("pen", "marker") else ""))
             a.triggered.connect(lambda _=False, tid=tid: self.set_tool(tid))
             grp.addAction(a); tb.addAction(a)
             self.tool_acts[tid] = a
@@ -1212,6 +1261,7 @@ class ImageEditor(QtWidgets.QMainWindow):
         top.addSeparator()
         top.addWidget(QtWidgets.QLabel(" " + T("굵기") + " "))
         self.sp_w = QtWidgets.QSpinBox(); self.sp_w.setRange(1, 60); self.sp_w.setValue(self.pen_w)
+        self.sp_w.setToolTip(size_tip())
         self.sp_w.valueChanged.connect(self.set_width)
         top.addWidget(self.sp_w)
         self.addToolBar(Qt.TopToolBarArea, top)   # 1.1.0: 한 줄이면 창이 좁을 때 오른쪽이 잘려 두 줄로
@@ -1250,6 +1300,8 @@ class ImageEditor(QtWidgets.QMainWindow):
         for k, tid in TOOL_KEYS.items():
             sc = QtGui.QShortcut(QtGui.QKeySequence(k), self)
             sc.activated.connect(lambda tid=tid: self._key_tool(tid))
+        for k, up in (("[", False), ("]", True)):
+            QtGui.QShortcut(QtGui.QKeySequence(k), self).activated.connect(lambda up=up: self._key_size(up))
         QtGui.QShortcut(QtGui.QKeySequence.Delete, self).activated.connect(self.delete_selected)
         QtGui.QShortcut(QtGui.QKeySequence("Ctrl+C"), self).activated.connect(self._ctrl_c)
         self.lb_size = QtWidgets.QLabel(); self.lb_pos = QtWidgets.QLabel(); self.lb_zoom = QtWidgets.QLabel()
@@ -1277,6 +1329,7 @@ class ImageEditor(QtWidgets.QMainWindow):
         sel = tid == "select"
         self.view.setDragMode(QtWidgets.QGraphicsView.RubberBandDrag if sel else QtWidgets.QGraphicsView.NoDrag)
         self.view.viewport().setCursor(Qt.ArrowCursor if sel else Qt.CrossCursor)
+        self.view.show_brush()
         if tid == "crop":
             self.view.crop_show()
         else:
@@ -1294,8 +1347,14 @@ class ImageEditor(QtWidgets.QMainWindow):
         for it in self.scene.selectedItems():
             set_item_style(it, self.color, self.pen_w)
 
+    def _key_size(self, up):
+        """[ ] 키"""
+        if not self._editing_text():
+            self.sp_w.setValue(next_size(self.pen_w, up, self.sp_w.minimum(), self.sp_w.maximum()))
+
     def set_width(self, v):
         self.pen_w = v
+        self.view.show_brush()
         for it in self.scene.selectedItems():
             set_item_style(it, self.color, self.pen_w)
 
@@ -1486,6 +1545,7 @@ class ImageEditor(QtWidgets.QMainWindow):
         self.lb_pos.setText(f"x {x}, y {y}" if 0 <= x < self.base.width() and 0 <= y < self.base.height() else "")
 
     def zoom_changed(self):
+        self.view.show_brush()
         self.lb_zoom.setText(f"{self.view.transform().m11() * 100:.0f}%")
 
     def closeEvent(self, e):

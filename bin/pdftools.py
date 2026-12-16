@@ -26,8 +26,10 @@ _VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor")
 if _VENDOR not in sys.path:
     sys.path.insert(0, _VENDOR)
 import pypdf  # noqa: E402
+import pdfcrypt  # noqa: E402
+pdfcrypt.install()   # PdfReader 를 만들 때 이미 암호를 풀어 봄 → 그 전에 끼워야 AES 로 잠긴 파일도 열림
 
-PDFTOOLS_VER = "1.0.0"
+PDFTOOLS_VER = "1.1.0"   # 1.1.0: AES 암호 문서 (윈도우 암호 부품) / 1.0.0
 log = logging.getLogger("QE.pdftools")
 logging.getLogger("pypdf").setLevel(logging.ERROR)   # 깨진 PDF 경고가 로그를 채우지 않게
 IMG_EXT = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".gif", ".tif", ".tiff"}
