@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.185"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 4            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.186"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 5            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -3351,6 +3351,8 @@ class DirModel(QtCore.QAbstractTableModel):
                 nm = prop_of(s)
                 return propcols.label(nm, COLS) if nm else ""
             return COLS[s]
+        if role == Qt.InitialSortOrderRole and o == Qt.Horizontal and s in (1, 5, 7, 8) and self.path != THIS_PC:
+            return _ord(Qt.DescendingOrder)   # 0.9.186 빌드 3 (사용자 12/17): 날짜 머리글을 처음 누르면 최신순 (또 누르면 반대로)
         return None
 
     def data(self, idx, role=Qt.DisplayRole):
@@ -5660,15 +5662,15 @@ class Page(QtWidgets.QWidget):
         """정렬이 바뀜(머리글 누름·메뉴) → 이 폴더 정렬 기억 (복원·기억 적용 중엔 안 함)"""
         if getattr(self, "_vm_quiet", False):
             return
-        QtCore.QTimer.singleShot(0, self, self._scroll_current)   # 0.9.143 이슈 #12: 사용자가 정렬을 바꾸면 현재 파일이 보이게
+        QtCore.QTimer.singleShot(0, self, self._scroll_top)   # 0.9.186 빌드 2 (사용자 12/17): 정렬을 바꾸면 고른 파일과 상관없이 맨 위 (고른 것은 그대로). 0.9.143~185 는 고른 파일이 보이게 따라갔음
         self._vm_remember_sort()
 
-    def _scroll_current(self):
+    def _scroll_top(self):
         try:
             v = self.view()
-            i = v.currentIndex()
-            if i.isValid():
-                v.scrollTo(i)
+            v.scrollToTop()
+            if v is not self.tree:   # '목록' 보기는 옆으로 흐름
+                v.horizontalScrollBar().setValue(v.horizontalScrollBar().minimum())
         except RuntimeError:
             pass
 
@@ -7003,6 +7005,10 @@ class Page(QtWidgets.QWidget):
         if t == " " and not getattr(self, "_ta_buf", ""):
             return False
         ts = ev.timestamp() or int(time.time() * 1000)
+        if t in (",", ".") and ts - getattr(self, "_ta_ts", 0) > self.TYPE_MS and PREVIEW_WIN is not None and PREVIEW_WIN.isVisible() and PREVIEW_WIN.pane.movie is not None:
+            log.debug("목록에서 누른 %s → 미리보기 한 장면", t)   # 0.9.186 빌드 4 (사용자 12/17): 따로 창 미리보기인데 초점이 목록에 있을 때. 이름을 치던 중이면 글자로
+            PREVIEW_WIN.pane._gif_step(1 if t == "." else -1)
+            return True
         buf = getattr(self, "_ta_buf", "")
         if ts - getattr(self, "_ta_ts", 0) > self.TYPE_MS:
             buf = ""
@@ -12365,12 +12371,9 @@ class PreviewWindow(QtWidgets.QWidget):
         if SETTINGS["preview_top"]:
             self.setWindowFlag(Qt.WindowStaysOnTopHint, True)
         QtGui.QShortcut(QtGui.QKeySequence("Alt+P"), self, lambda: (self.pane.main or main).set_preview(False))
-        # 빌드 23 (사용자 11/6): 미리보기 창 어디서든 ← → = 한 장면(막대·띠·화면 같이), 스페이스 = 재생/멈춤 (GIF·동영상)
-        for key, fn in (("Left", lambda: self.pane.movie is not None and self.pane._gif_step(-1)),
-                        ("Right", lambda: self.pane.movie is not None and self.pane._gif_step(+1)),
-                        ("Space", self._space)):
-            sc = QtGui.QShortcut(QtGui.QKeySequence(key), self, fn)
-            sc.setContext(Qt.WindowShortcut)
+        # 스페이스 = 재생/멈춤 (GIF·동영상). ← → 와 < > 는 PreviewPane (0.9.186)
+        sc = QtGui.QShortcut(QtGui.QKeySequence("Space"), self, self._space)
+        sc.setContext(Qt.WindowShortcut)
 
     def _space(self):
         """미리보기 창의 스페이스: GIF·동영상이면 재생/멈춤, 아니면 창 닫기 (0.9.109 빌드 4 — 스페이스로 연 창이 앞으로 와 키를 가져가서
@@ -13743,7 +13746,7 @@ class PreviewPane(QtWidgets.QFrame):
         mid.setSpacing(3)
         self.f_prev = QtWidgets.QToolButton()
         self.f_next = QtWidgets.QToolButton()
-        for b, txt, tip, d in ((self.f_prev, "◀", T("이전 파일 (<)"), -1), (self.f_next, "▶", T("다음 파일 (>)"), 1)):
+        for b, txt, tip, d in ((self.f_prev, "◀", T("이전 파일 (←)"), -1), (self.f_next, "▶", T("다음 파일 (→)"), 1)):
             b.setObjectName("navBtn")
             b.setText(txt)
             b.setToolTip(tip)
@@ -13763,11 +13766,22 @@ class PreviewPane(QtWidgets.QFrame):
         mid.addSpacing(self.NAV_W)
         for b in (self.f_prev, self.f_next):
             b.setParent(self)
-        # 단축키 < > (미리보기 창이 앞에 있을 때) — 빌드 5 사용자 '← → . 는 안 됨, < > 만'
-        for k, d in ((Qt.Key_Less, -1), (Qt.Key_Greater, 1)):
+        # 0.9.186 (사용자 12/17 '화살표는 다음 파일, < > 는 다음 프레임'): ← → = 이전/다음 파일, , . = 한 장면 (GIF·동영상, 빌드 2: < > 는 Shift 를 눌러야 해서 , . 로)
+        # ← → 범위: 따로 창 = 그 창 어디서든 / 오른쪽 칸에 붙임 = 미리보기 안에 초점이 있을 때만 (파일 목록의 ← → 를 안 뺏게)
+        self._arrow_sc = []
+        for k, d in ((Qt.Key_Left, -1), (Qt.Key_Right, 1)):
+            sc = QtGui.QShortcut(QtGui.QKeySequence(k), self)
+            sc.setContext(Qt.WidgetWithChildrenShortcut)
+            sc.activated.connect(lambda d=d: self._arrow(d))
+            self._arrow_sc.append(sc)
+        self._frame_sc = []
+        for k, d in ((Qt.Key_Comma, -1), (Qt.Key_Period, 1)):
             sc = QtGui.QShortcut(QtGui.QKeySequence(k), self)
             sc.setContext(Qt.WindowShortcut)
-            sc.activated.connect(lambda d=d: self._go(d))
+            sc.activated.connect(lambda d=d: self._gif_step(d))
+            sc.setEnabled(False)
+            self._frame_sc.append(sc)
+        QtWidgets.QApplication.instance().focusChanged.connect(self._arrow_focus)
         # 0.9.132 빌드 5: 폴더 미리보기에서 고른 파일을 보는 중 → 맨 위 '◀ 폴더 목록으로' (스크롤 위치 그대로 돌아감)
         self._fold = None        # {"w": 숨겨 둔 폴더 미리보기, "key": 폴더 키, "paths": 순서, "k": 지금}
         self._fold_reuse = None  # 돌아갈 때 다시 붙일 폴더 미리보기
@@ -14031,8 +14045,8 @@ class PreviewPane(QtWidgets.QFrame):
         self._drop_extra()   # 0.9.116 숨으면 소리 재생 등도 멈춤
 
     # 0.9.116: 형식별 미리보기 모듈 (can_handle(path) · make_widget(path, parent)). 처음 쓸 때 불러옴 (시작 속도 그대로)
-    EXTRA_MODS = ("folderprev", "pdfprev", "psdlayers", "fontprev", "audioprev", "xlsxprev", "codeview", "imginspect")   # 0.9.121 PDF 직접 그림   # 0.9.117 폴더 = 안 그림·개수·크기   # 빌드 4: 그림도 창 안에서 확대·스포이트
-    KEEP_PIC = ("psdlayers",)   # 그림(윈도우 미리보기)은 그대로 두고 아래에 붙임
+    EXTRA_MODS = ("folderprev", "arcprev", "pdfprev", "fontprev", "audioprev", "xlsxprev", "codeview", "imginspect")   # 0.9.121 PDF 직접 그림   # 0.9.117 폴더 = 안 그림·개수·크기   # 빌드 4: 그림도 창 안에서 확대·스포이트
+    KEEP_PIC = ()   # 그림(윈도우 미리보기)은 그대로 두고 아래에 붙일 모듈 (PSD 는 0.9.186 부터 imginspect = PNG 와 같은 화면)
 
     def _drop_extra(self):
         w, self.extra = self.extra, None
@@ -14083,6 +14097,8 @@ class PreviewPane(QtWidgets.QFrame):
                                             icon_for=lambda n, d: shellops.icon_for(n, d, 16), info_cb=self._folder_count,
                                             opts=SETTINGS["folder_prev"], save_cb=SETTINGS.save,   # 0.9.132 빌드 2 하위 폴더까지·칸 수
                                             pick_cb=self._fold_open)   # 빌드 5 누르면 원래 파일 화면
+                elif name == "arcprev":   # 0.9.186 빌드 5 압축 안 목록
+                    w = mod.make_widget(path, self, icon_for=lambda n, d: shellops.icon_for(n, d, 16), info_cb=self._arc_count)
                 else:
                     w = mod.make_widget(path, self)
             except Exception:
@@ -14145,6 +14161,10 @@ class PreviewPane(QtWidgets.QFrame):
         self._set_row(T("내용"), T("파일 {0}개 · 폴더 {1}개").format(f"{files:,}", f"{dirs:,}") + tail)
         self._set_row(T("전체 크기"), size_short(size) if size_short else str(size))
 
+    def _arc_count(self, files, dirs, size):
+        self._set_row(T("내용"), T("파일 {0}개 · 폴더 {1}개").format(f"{files:,}", f"{dirs:,}"))
+        self._set_row(T("풀었을 때"), size_short(size) if size_short else str(size))
+
     def _open_from_folder(self, p):
         """폴더 미리보기에서 두 번 누름 (0.9.117): 폴더면 지금 칸에서 열고, 파일이면 기본 프로그램으로"""
         if os.path.isdir(p):
@@ -14164,6 +14184,47 @@ class PreviewPane(QtWidgets.QFrame):
         if self.film_items and self.film.isVisible():
             return self._film_nav(d)
         return self._nav_file(d)
+
+    # --- 0.9.186 ← → = 이전/다음 파일
+    def event(self, ev):
+        if ev.type() == QtCore.QEvent.ParentChange and getattr(self, "_arrow_sc", None):
+            own = isinstance(self.window(), PreviewWindow)
+            for sc in self._arrow_sc:
+                sc.setContext(Qt.WindowShortcut if own else Qt.WidgetWithChildrenShortcut)
+        return super().event(ev)
+
+    def _arrow_focus(self, _old, now):
+        """미리보기 안의 표·폴더 목록에서는 ← → 를 그 표가 씀 (장면 띠·썸네일 줄은 파일 넘기기)"""
+        try:
+            inside = now is not None and (now is self or self.isAncestorOf(now))
+            on = not (inside and isinstance(now, QtWidgets.QAbstractItemView) and now not in (getattr(self, "film", None), getattr(self, "gif_strip", None)))
+            for sc in self._arrow_sc:
+                sc.setEnabled(on)
+            if now is not None and not inside:
+                imginspect._PSTATE["focus"] = False   # 목록으로 돌아갔으면 다음 그림이 초점을 가져오지 않게
+        except RuntimeError:   # 끝낼 때 이미 지워진 위젯
+            pass
+
+    def _arrow(self, d):
+        f = QtWidgets.QApplication.focusWidget()
+        if f is not None and (f is self or self.isAncestorOf(f)):   # 지금 화면은 곧 지워짐 → 초점을 미리보기에 남겨 계속 넘길 수 있게
+            canvas = f is getattr(self.extra, "canvas", self)
+            self.setFocus()
+            imginspect._PSTATE["focus"] = canvas
+        self._go(d)
+
+    def mousePressEvent(self, ev):
+        self.setFocus()   # 붙인 칸에서 그림·영상·빈 곳을 누르면 ← → 가 파일 넘기기
+        super().mousePressEvent(ev)
+
+    def keyPressEvent(self, ev):
+        """붙인 칸에 초점이 있어도 나머지 키(↑↓·Del·F2·글자)는 파일 목록이 받음"""
+        pane = self.main.pane() if not isinstance(self.window(), PreviewWindow) else None
+        v = pane.view() if pane else None
+        if v is not None and self.hasFocus():
+            QtWidgets.QApplication.sendEvent(v.view(), ev)
+            return
+        super().keyPressEvent(ev)
 
     def _go(self, d):
         r = self._nav_any(d)
@@ -14264,10 +14325,10 @@ class PreviewPane(QtWidgets.QFrame):
             return x
         # 빌드 18 (사용자 11/5 참고 그림): |◀ 이전 · ▶/⏸ 재생 · ■ 정지 · ▶| 다음 — 글자 대신 직접 그린 아이콘 (비슷한 글자가 겹쳐 보이지 않게)
         self.gif_btns = {}
-        for kind, tip, fn in (("prev", T("이전 장면 (멈춤)"), lambda: self._gif_step(-1)),
+        for kind, tip, fn in (("prev", T("이전 장면 (멈춤)") + "   ,", lambda: self._gif_step(-1)),
                               ("play", T("재생 / 멈춤"), self._gif_toggle),
                               ("stop", T("정지 (첫 장면)"), self._gif_stop),
-                              ("next", T("다음 장면 (멈춤)"), lambda: self._gif_step(+1))):
+                              ("next", T("다음 장면 (멈춤)") + "   .", lambda: self._gif_step(+1))):
             x = b("", tip, fn)
             x.setIcon(gif_icon(kind, self._gif_fg()))
             x.setIconSize(QtCore.QSize(20, 20))
@@ -14402,6 +14463,11 @@ class PreviewPane(QtWidgets.QFrame):
         log.info("GIF 느린 장면 이동 → %d (지금 %d, %d장 풂, %.0fms)", n, m.currentFrameNumber(), steps, (time.time() - t0) * 1000)
         self._gif_ui()
 
+    def _movie_keys(self):
+        """, . 은 GIF·동영상일 때만 켬 (아니면 목록의 이름 찾기가 받음)"""
+        for sc in self._frame_sc:
+            sc.setEnabled(self.movie is not None)
+
     def _gif_step(self, d):
         m = self.movie
         if m is None:
@@ -14472,10 +14538,7 @@ class PreviewPane(QtWidgets.QFrame):
         if ev.type() == QtCore.QEvent.Show and self.bare() and obj in getattr(self, "_bare_ws", ()):
             QtCore.QTimer.singleShot(0, obj.hide)   # 0.9.154 '내용만 보기': 형식마다 다시 보이게 하는 곳이 많아 보일 때 바로 숨김
         if ev.type() == QtCore.QEvent.KeyPress and self.movie is not None and obj in (getattr(self, "gif_strip", None), getattr(self, "gif_slider", None)):
-            k = ev.key()   # 빌드 23: 띠·막대에서 ← → = 한 장면 (화면·막대·띠 같이), 스페이스 = 재생/멈춤
-            if k in (Qt.Key_Left, Qt.Key_Right) and not ev.modifiers():
-                self._gif_step(-1 if k == Qt.Key_Left else +1)
-                return True
+            k = ev.key()   # 빌드 23: 띠·막대에서 스페이스 = 재생/멈춤 (← → 는 0.9.186 부터 이전/다음 파일)
             if k == Qt.Key_Space and not ev.modifiers():
                 self._gif_toggle()
                 return True
@@ -14612,6 +14675,7 @@ class PreviewPane(QtWidgets.QFrame):
             self.movie.stop()
             self.movie.deleteLater()
             self.movie = None
+            self._movie_keys()
         vs = getattr(self, "_vstrip", None)
         if vs is not None:   # 빌드 21 동영상 장면 띠 재생기
             vs.close()
@@ -14633,6 +14697,7 @@ class PreviewPane(QtWidgets.QFrame):
             return False
         m = video.VideoMovie(path, self, muted=not SETTINGS["video_sound"])
         self.movie = m
+        self._movie_keys()
         self.gif_seekable = True
         m.frameChanged.connect(lambda _i, m=m: m is self.movie and not getattr(self, "_seeking", False) and (self._set_pic(m.currentPixmap()), self._gif_ui()))
         m.ready.connect(lambda m=m: m is self.movie and (self._gif_ui(), self._video_strip(m)))
@@ -14692,6 +14757,7 @@ class PreviewPane(QtWidgets.QFrame):
             m.deleteLater()
             return False
         self.movie = m
+        self._movie_keys()
         m.frameChanged.connect(lambda _i, m=m: m is self.movie and not getattr(self, "_seeking", False) and (self._set_pic(m.currentPixmap()), self._gif_ui()))
         m.start()
         if not SETTINGS["preview_autoplay"]:   # 빌드 28: 첫 장면에서 멈춘 채

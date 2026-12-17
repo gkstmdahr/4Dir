@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Biểu tượng và hình ảnh (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Tất cả tệp (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Giống Trang chủ của File Explorer Windows: thư mục yêu thích và mục gần đây hiện trong một màn hình. Ở đầu ngăn dẫn hướng hoặc trên thanh địa chỉ: 'Trang chủ'.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "Khi 4Dir đang chạy, cửa sổ mới mở bằng Win+E cũng mở ở Trang chủ.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Chọn hình ảnh, video, PDF hoặc tài liệu là hiện ngay ở ngăn bên phải của cửa sổ 4Dir. Phím ◀ ▶ hoặc < > lần lượt chuyển qua các tệp trong thư mục.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Chọn hình ảnh, video, PDF hoặc tài liệu là hiện ngay ở ngăn bên phải của cửa sổ 4Dir. Phím ◀ ▶ hoặc ← → lần lượt chuyển qua các tệp trong thư mục.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Nhấp chuột phải vào phần xem trước để tách ra cửa sổ riêng, hoặc chọn 'Chỉ nội dung' để phóng to riêng hình hay văn bản. Video: tốc độ 0.25–4×.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDF có thể lật trang, và ✎ Chỉnh sửa để sửa trực tiếp.",
  "칸 하나를 미리보기로": "Dùng một ngăn để xem trước",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Nhấp vào chỗ cần đánh dấu. Nhấp lần nữa để xóa.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Nhấn giữ và kéo để vẽ. Dùng phím [ và ] để đổi cỡ nét.",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Kéo trên chữ để tô. Dùng phím [ và ] để đổi cỡ nét.",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Đổi cỡ nét: phím [ và ], hoặc Alt + kéo bằng nút chuột phải"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Đổi cỡ nét: phím [ và ], hoặc Alt + kéo bằng nút chuột phải",
+ "메뉴 숨기기": "Ẩn menu",
+ "메뉴 보이기": "Hiện menu",
+ "풀었을 때": "Sau khi giải nén"
 }

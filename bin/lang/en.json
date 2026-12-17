@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Icons & images (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;All files (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "See your favorite folders and recent items at a glance, like Windows Explorer Home. Find 'Home' at the top of the Navigation pane or in the Address bar.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "While 4Dir is running, a new window opened with Win+E also opens at Home.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Select an image, video, PDF, or document and it appears right away in the pane on the right side of the 4Dir window. Step through the folder's files with ◀ ▶ or the < > keys.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Select an image, video, PDF, or document and it appears right away in the pane on the right side of the 4Dir window. Step through the folder's files with ◀ ▶ or the ← → keys.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Right-click the preview to pop it out into its own window, or use 'Content only' to enlarge just the image or text. Videos play at 0.25–4× speed.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDFs can be paged through, and ✎ Edit edits them directly.",
  "칸 하나를 미리보기로": "Make one pane a preview",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Click where you want a check mark. Click it again to remove it.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Hold down the mouse button and drag to draw. Use the [ and ] keys to change the size.",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Drag over text to highlight it. Use the [ and ] keys to change the size.",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Change size: [ and ] keys, or Alt + drag with the right mouse button"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Change size: [ and ] keys, or Alt + drag with the right mouse button",
+ "메뉴 숨기기": "Hide menu",
+ "메뉴 보이기": "Show menu",
+ "풀었을 때": "Extracted"
 }

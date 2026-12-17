@@ -35,10 +35,11 @@ import logging
 import threading
 
 from i18n import T
+import psdlayers
 from PySide6 import QtCore, QtGui, QtWidgets
 from PySide6.QtCore import Qt
 
-IMGINSPECT_VER = "1.9.1"   # 1.9.1 (0.9.185 빌드 4): 그림을 고를 때마다 작은 창이 잠깐 뜨던 것 고침 / 1.9.0 (0.9.154 빌드 1): set_bare(on) — '내용만 보기' 면 도구·정보 줄 전부 숨기고 그림만 / 1.8.0 (0.9.153 빌드 4, 사용자 11/26 '이 정보 지우고 맨밑에 용량 옆에 해상도만'): 미리보기 칸(own_nav=False)에선 그림 아래 정보 줄(순번·해상도·비트·용량·스포이트 좌표) 숨김, 해상도는 size_cb 로 미리보기 칸 아래 정보 줄에, 복사 알림은 마우스 옆 풍선 / 1.7.1 (0.9.153 빌드 4): ◀ ▶ 단추 작게 22x64→16x40, 글자 15→11px / 1.7.0 (0.9.153 빌드 3, 사용자 11/26 '펼쳤을때 이미지 영역이 너무 좁아'): 색상 도구 5줄 → 2줄 (채널=맨 위 줄, 고른 색 한 줄, 최근·주요 색 한 줄) / 1.6.0 (0.9.153 빌드 2, 사용자 11/26): 미리보기가 좁아 도구가 그림을 가리면(도구를 다 펴면 그림 칸이 절반도 안 됨) 자동으로 접음 — [✎ 편집] + [▾ 도구] 만, ▾ 로 그때만 펼침 / 1.5.1: own_nav=False 면 자기 ◀ ▶ 숨김(미리보기 창 양끝 공용 단추 하나로) / 1.5.0 (0.9.129 사용자 11/10 미리보기 통일): − / + 단추, Canvas.set_pixmap(GIF·동영상 장면), zoom_buttons 공용 줄, ◀ ▶ = 폴더의 모든 파일
+IMGINSPECT_VER = "1.11.0"   # 1.11.0 (0.9.186 빌드 2): 오른쪽 위 ▴/▾ = 맨 위 메뉴 숨기기·보이기 (기억함) / 1.10.0 (0.9.186): PSD·PSB 도 이 화면에서 원본 크기로 + [레이어] 단추(처음엔 닫힘) / 1.9.1 (0.9.185 빌드 4): 그림을 고를 때마다 작은 창이 잠깐 뜨던 것 고침 / 1.9.0 (0.9.154 빌드 1): set_bare(on) — '내용만 보기' 면 도구·정보 줄 전부 숨기고 그림만 / 1.8.0 (0.9.153 빌드 4, 사용자 11/26 '이 정보 지우고 맨밑에 용량 옆에 해상도만'): 미리보기 칸(own_nav=False)에선 그림 아래 정보 줄(순번·해상도·비트·용량·스포이트 좌표) 숨김, 해상도는 size_cb 로 미리보기 칸 아래 정보 줄에, 복사 알림은 마우스 옆 풍선 / 1.7.1 (0.9.153 빌드 4): ◀ ▶ 단추 작게 22x64→16x40, 글자 15→11px / 1.7.0 (0.9.153 빌드 3, 사용자 11/26 '펼쳤을때 이미지 영역이 너무 좁아'): 색상 도구 5줄 → 2줄 (채널=맨 위 줄, 고른 색 한 줄, 최근·주요 색 한 줄) / 1.6.0 (0.9.153 빌드 2, 사용자 11/26): 미리보기가 좁아 도구가 그림을 가리면(도구를 다 펴면 그림 칸이 절반도 안 됨) 자동으로 접음 — [✎ 편집] + [▾ 도구] 만, ▾ 로 그때만 펼침 / 1.5.1: own_nav=False 면 자기 ◀ ▶ 숨김(미리보기 창 양끝 공용 단추 하나로) / 1.5.0 (0.9.129 사용자 11/10 미리보기 통일): − / + 단추, Canvas.set_pixmap(GIF·동영상 장면), zoom_buttons 공용 줄, ◀ ▶ = 폴더의 모든 파일
 log = logging.getLogger("QE.imginspect")
 P = QtCore.QPointF
 R = QtCore.QRectF
@@ -1428,6 +1429,8 @@ PREVIEW_MAX_PX = 60_000_000   # 이보다 픽셀이 많으면 미리보기 창�
 
 def can_handle(path):
     """main 미리보기 창이 물어봄 — 이 Qt 가 읽는 정지 그림이고 너무 크지 않으면 True (머리만 읽음, 빠름)"""
+    if psdlayers.can_handle(path):   # 1.10.0
+        return os.path.isfile(path)
     if not can_open(path) or path.lower().endswith((".gif", ".ico")):
         return False
     try:
@@ -1451,7 +1454,7 @@ def make_widget(path, parent=None, nav=None, edit=None, seq=None, own_nav=True, 
 
 
 # 다음 그림으로 넘어가도 이어지는 것 (미리보기 위젯은 파일마다 새로 만듦)
-_PSTATE = {"chan": "RGBA", "dark": False, "grid": True, "recent": [], "picked": None, "focus": False, "detail": False}
+_PSTATE = {"chan": "RGBA", "dark": False, "grid": True, "recent": [], "picked": None, "focus": False, "detail": False, "layers": False}
 PREVIEW_STYLE = BTN_STYLE + ("QToolButton#imgTb{padding:2px 6px;}"
                              "QToolButton#navBtn{background:rgba(0,0,0,70); color:white; border:none; border-radius:4px; font-size:11px; padding:0px;}"
                              "QToolButton#navBtn:hover{background:rgba(0,0,0,150);}")
@@ -1485,7 +1488,10 @@ class PreviewWidget(QtWidgets.QWidget):
         self.setStyleSheet(PREVIEW_STYLE)
 
         # 맨 위: [상세보기] — 눌러야 채널·색 도구가 보임 (열림 상태 기억)
-        top = QtWidgets.QHBoxLayout(); top.setSpacing(3)
+        self.top_w = QtWidgets.QWidget()
+        top = QtWidgets.QHBoxLayout(self.top_w); top.setSpacing(3)
+        top.setContentsMargins(0, 0, 26, 0)   # 오른쪽 끝 = 숨기기 단추 자리
+        self.top_hidden = bool(_pref("preview_menu_hidden", False))   # 1.11.0 (사용자 12/17 '상단 메뉴 숨김 단추')
         self.b_detail = _tb(T("색상 도구"), T("채널·고른 색·최근 색·주요 색·팔레트 저장"), True)
         self.b_detail.setChecked(bool(_pref("preview_detail", False)))
         self.b_detail.toggled.connect(self._on_detail)
@@ -1501,6 +1507,15 @@ class PreviewWidget(QtWidgets.QWidget):
         self.b_more.toggled.connect(self._on_more)
         self.b_more.setVisible(False)
         top.addWidget(self.b_more)
+        self.psd = psdlayers.can_handle(path)   # 1.10.0 (사용자 12/17): PSD = PNG 와 같은 화면, 레이어 목록은 단추를 눌러야
+        self.tmp = None           # 큰 그림을 푸는 동안의 작은 그림
+        self.layers = None
+        self.b_layers = _tb("▤ " + T("레이어"), T("레이어"), True)
+        if not self.psd:
+            self.b_layers.hide()
+        self.b_layers.setChecked(self.psd and _PSTATE["layers"])
+        self.b_layers.toggled.connect(self._on_layers)
+        top.addWidget(self.b_layers)
         top.addWidget(self.b_edit)
         self._compact = False
 
@@ -1588,6 +1603,8 @@ class PreviewWidget(QtWidgets.QWidget):
         self.b_rl = _tb("", T("왼쪽으로 돌리기 (바로 저장)")); self.b_rl.clicked.connect(lambda: self.rotate(False))
         self.b_rr = _tb("", T("오른쪽으로 돌리기 (바로 저장)")); self.b_rr.clicked.connect(lambda: self.rotate(True))
         fg = self.palette().color(QtGui.QPalette.ButtonText).name()
+        if self.psd:              # PSD 는 돌려서 저장할 수 없음
+            self.b_rl.hide(); self.b_rr.hide()
         self.b_rl.setIcon(rotate_icon(False, fg)); self.b_rr.setIcon(rotate_icon(True, fg))
         for b_ in (self.b_rl, self.b_rr):
             b_.setIconSize(QtCore.QSize(18, 18))
@@ -1607,9 +1624,14 @@ class PreviewWidget(QtWidgets.QWidget):
         self.b_grid.toggled.connect(self._on_grid)
 
         lay = QtWidgets.QVBoxLayout(self); lay.setContentsMargins(0, 0, 0, 0); lay.setSpacing(4)
-        lay.addLayout(top)
+        lay.addWidget(self.top_w)
         lay.addWidget(self.detail)
         lay.addLayout(mid, 1)
+        self.b_top = QtWidgets.QToolButton(self); self.b_top.setObjectName("navBtn")   # 줄에 넣지 않고 오른쪽 위에 띄움 (숨긴 뒤에도 같은 자리)
+        self.b_top.setFixedSize(22, 18); self.b_top.setFocusPolicy(Qt.NoFocus); self.b_top.setCursor(Qt.PointingHandCursor)
+        self.b_top.clicked.connect(self._toggle_top)
+        self.main_lay = lay
+        self.layer_at = lay.count()   # 레이어 목록 자리 (그림 바로 아래)
         lay.addWidget(self.lb_st)
         self.bot_w = QtWidgets.QWidget()   # 1.6.0 접을 수 있게 확대 줄을 위젯으로
         bot.setContentsMargins(0, 0, 0, 0)
@@ -1629,7 +1651,47 @@ class PreviewWidget(QtWidgets.QWidget):
         self._update_pos()
         log.info("미리보기 창 그림 %s 채널 %s", path, _PSTATE["chan"])
         QtCore.QTimer.singleShot(0, self._apply_compact)
-        self.worker.run("pload", lambda: load_image(path), self._loaded)
+        if self.psd:
+            self.worker.run("psmall", lambda: psdlayers.small_image(path, psdlayers.image_size(path)), self._small)
+            if self.b_layers.isChecked():
+                self._on_layers(True)
+        else:
+            self.worker.run("pload", lambda: load_image(path), self._loaded)
+
+    # --- PSD (1.10.0)
+    def _small(self, img):
+        if self.img is None and isinstance(img, QtGui.QImage):
+            self.tmp = img
+            self.canvas.message = ""
+            self.canvas.set_image(img)
+            self.fit()
+        QtCore.QTimer.singleShot(60, self._psd_big)   # 작은 그림을 먼저 그리고, ← → 로 빨리 넘길 때는 큰 그림을 안 읽음
+
+    def _psd_big(self):
+        wk, path = self.worker, self.path
+        if wk.alive:
+            wk.run("pload", lambda: psdlayers.load_image(path, PREVIEW_MAX_PX, lambda: not wk.alive), self._psd_loaded)
+
+    def _psd_loaded(self, res):
+        if isinstance(res, Exception):
+            res = (None, None, str(res))
+        img, size, err = res
+        self.tmp = None
+        self._loaded((img, img, err))
+        if size and img is not None and getattr(self, "size_cb", None):   # 줄여 읽었어도 원래 크기를 알림
+            self.size_cb(*size)
+
+    def _on_layers(self, on):
+        """레이어 목록 열고 닫기 — 4Dir 를 켜 둔 동안만 기억 (다시 켜면 닫힘)"""
+        _PSTATE["layers"] = bool(on)
+        if on and self.layers is None:
+            self.layers = psdlayers.make_widget(self.path, self)
+            if self.layers is not None:
+                self.main_lay.insertWidget(self.layer_at, self.layers, 1)
+        if self.layers is not None:
+            self.layers.setVisible(bool(on) and not getattr(self, "bare", False))
+        log.info("PSD 레이어 목록 %s", "열기" if on else "닫기")
+        QtCore.QTimer.singleShot(0, self.fit)
 
     # --- 읽기
     def _loaded(self, res):
@@ -1681,16 +1743,24 @@ class PreviewWidget(QtWidgets.QWidget):
 
     def _tools_h(self):
         """도구(색상 도구 펼침·확대 줄·정보 줄·맨 위 줄)를 다 보일 때 차지하는 높이"""
-        h = self.b_detail.sizeHint().height() + (self.lb_st.sizeHint().height() if getattr(self, "own_nav", True) else 0) + self.bot_w.sizeHint().height() + 16
-        if self.b_detail.isChecked():
+        h = (0 if self.top_hidden else self.b_detail.sizeHint().height()) + (self.lb_st.sizeHint().height() if getattr(self, "own_nav", True) else 0) + self.bot_w.sizeHint().height() + 16
+        if self.b_detail.isChecked() and not self.top_hidden:
             h += self.detail.sizeHint().height() + 4
         return h
 
     def _apply_compact(self):
         """1.6.0: 도구를 다 펴면 그림 칸이 높이의 절반도 안 되면 접음 → [▾ 도구] [✎ 편집] 만 (▾ 누르면 그때만 펼침)"""
-        if getattr(self, "bare", False):   # 1.9.0 '내용만 보기' — 도구 전부 숨김 (그림만)
-            for w in (self.b_more, self.b_detail, self.detail, self.ch_w, self.bot_w, self.b_edit):
-                w.setVisible(False)
+        bare = getattr(self, "bare", False)
+        self.top_w.setVisible(not bare and not self.top_hidden)
+        self.b_top.setVisible(not bare)
+        self.b_top.setText("▼" if self.top_hidden else "▲")
+        self.b_top.setToolTip(T("메뉴 보이기") if self.top_hidden else T("메뉴 숨기기"))
+        self.b_top.move(self.width() - self.b_top.width() - 1, 3)
+        self.b_top.raise_()
+        if bare:   # 1.9.0 '내용만 보기' — 도구 전부 숨김 (그림만)
+            for w in (self.b_more, self.b_detail, self.detail, self.ch_w, self.bot_w, self.b_edit, self.b_layers, self.layers):
+                if w is not None:
+                    w.setVisible(False)
             return
         H = self.height()
         compact = H > 0 and (H - self._tools_h()) < H * 0.5
@@ -1701,15 +1771,30 @@ class PreviewWidget(QtWidgets.QWidget):
         self.b_more.setVisible(compact)
         self.b_more.setText(("▴ " if self.b_more.isChecked() else "▾ ") + T("도구"))
         self.b_detail.setVisible(show)
-        self.detail.setVisible(show and self.b_detail.isChecked())
+        self.detail.setVisible(show and self.b_detail.isChecked() and not self.top_hidden)
         self.ch_w.setVisible(show and self.b_detail.isChecked())
         self.bot_w.setVisible(show)
+
+    def _toggle_top(self):
+        self.top_hidden = not self.top_hidden
+        _PSTATE["preview_menu_hidden"] = self.top_hidden
+        try:
+            if PREF_SET:
+                PREF_SET("preview_menu_hidden", self.top_hidden)
+        except Exception:
+            log.exception("메뉴 숨김 상태 저장 실패")
+        log.info("그림 미리보기 메뉴 %s", "숨김" if self.top_hidden else "보임")
+        self._apply_compact()
+        QtCore.QTimer.singleShot(0, self.fit)
 
     def set_bare(self, on):
         """1.9.0 (4Dir 0.9.154, 사용자 11/26 '실제 내용만 보이고 나머지 다 숨기는 옵션'): 켜면 그림만 — 끄면 원래대로"""
         self.bare = bool(on)
         if not self.bare:
             self.b_edit.setVisible(self.edit is not None)
+            self.b_layers.setVisible(self.psd)
+            if self.layers is not None:
+                self.layers.setVisible(self.b_layers.isChecked())
         self._apply_compact()
         QtCore.QTimer.singleShot(0, self.fit)
 
@@ -1792,8 +1877,9 @@ class PreviewWidget(QtWidgets.QWidget):
         self.canvas.update()
 
     def fit(self):
-        if self.img is not None:
-            self.view.fit(self.img.width(), self.img.height(), self.canvas.width(), self.canvas.height())
+        im = self.img if self.img is not None else self.tmp
+        if im is not None:
+            self.view.fit(im.width(), im.height(), self.canvas.width(), self.canvas.height())
 
     def actual(self):
         if self.img is not None:

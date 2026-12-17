@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Ikony a obrázky (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Všechny soubory (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Jako Domů v Průzkumníkovi Windows: oblíbené složky a nedávné položky na jednom místě. Najdete ho nahoře v navigačním podokně nebo v adresním řádku: 'Domů'.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "Když je 4Dir spuštěný, otevře se Domů i v novém okně otevřeném přes Win+E.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Vyberte obrázek, video, PDF nebo dokument a hned se zobrazí v pravém panelu okna 4Dir. Klávesy ◀ ▶ nebo < > postupně procházejí soubory ve složce.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Vyberte obrázek, video, PDF nebo dokument a hned se zobrazí v pravém panelu okna 4Dir. Klávesy ◀ ▶ nebo ← → postupně procházejí soubory ve složce.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Pravým tlačítkem na náhledu ho oddělíte do samostatného okna, nebo 'Jen obsah' zvětší jen obrázek či text. Video: rychlost 0.25–4×.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDF lze listovat a ✎ Upravit ho upraví přímo.",
  "칸 하나를 미리보기로": "Jeden panel jako náhled",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Klikněte na místo, které chcete zaškrtnout. Dalším kliknutím fajfku odstraníte.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Kreslete se stisknutým tlačítkem myši. Klávesy [ a ] mění velikost.",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Tažením přes text ho zvýrazníte. Klávesy [ a ] mění velikost.",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Velikost: klávesy [ a ] nebo Alt + tažení pravým tlačítkem myši"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Velikost: klávesy [ a ] nebo Alt + tažení pravým tlačítkem myši",
+ "메뉴 숨기기": "Skrýt nabídku",
+ "메뉴 보이기": "Zobrazit nabídku",
+ "풀었을 때": "Po rozbalení"
 }

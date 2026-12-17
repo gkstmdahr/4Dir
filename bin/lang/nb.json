@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Ikoner og bilder (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Alle filer (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Som Hjem i Windows Utforsker: favorittmapper og nylige elementer på ett sted. Øverst i navigasjonsruten eller i adresselinjen: 'Hjem'.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "Så lenge 4Dir kjører, åpnes også et nytt vindu åpnet med Win+E på Hjem.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Velg et bilde, en video, en PDF eller et dokument, så vises det med en gang i den høyre ruten i 4Dir-vinduet. Tastene ◀ ▶ eller < > blar gjennom filene i mappen.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Velg et bilde, en video, en PDF eller et dokument, så vises det med en gang i den høyre ruten i 4Dir-vinduet. Tastene ◀ ▶ eller ← → blar gjennom filene i mappen.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Høyreklikk forhåndsvisningen for å løsrive den i et eget vindu, eller velg 'Bare innhold' for å forstørre bare bildet eller teksten. Video: hastighet 0.25–4×.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDF-er kan blas gjennom, og ✎ Rediger redigerer direkte.",
  "칸 하나를 미리보기로": "Én rute som forhåndsvisning",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Klikk der du vil sette et hakemerke. Klikk igjen for å fjerne det.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Hold nede museknappen og dra for å tegne. Endre tykkelse med tastene [ og ].",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Dra over teksten for å merke den med farge. Tykkelse: tastene [ og ].",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Endre tykkelse: tastene [ og ], eller Alt + dra med høyre museknapp"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Endre tykkelse: tastene [ og ], eller Alt + dra med høyre museknapp",
+ "메뉴 숨기기": "Skjul meny",
+ "메뉴 보이기": "Vis meny",
+ "풀었을 때": "Utpakket"
 }

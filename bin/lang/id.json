@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Ikon dan gambar (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Semua file (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Seperti Beranda di Windows Explorer: folder favorit dan item terbaru terlihat sekaligus. Ada di bagian atas panel navigasi atau di bilah alamat: 'Beranda'.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "Selama 4Dir berjalan, jendela baru yang dibuka dengan Win+E juga terbuka di Beranda.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Pilih gambar, video, PDF, atau dokumen, dan langsung tampil di panel kanan jendela 4Dir. Tombol ◀ ▶ atau < > menelusuri file di folder satu per satu.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Pilih gambar, video, PDF, atau dokumen, dan langsung tampil di panel kanan jendela 4Dir. Tombol ◀ ▶ atau ← → menelusuri file di folder satu per satu.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Klik kanan pratinjau untuk melepasnya ke jendela terpisah, atau pilih 'Hanya isi' untuk memperbesar gambar/teks saja. Video: kecepatan 0.25–4×.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDF bisa dibalik halamannya, dan ✎ Edit langsung mengeditnya.",
  "칸 하나를 미리보기로": "Jadikan satu panel sebagai pratinjau",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Klik tempat yang ingin dicentang. Klik lagi untuk menghapusnya.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Tahan tombol mouse dan seret untuk menggambar. Tombol [ dan ] mengubah ukuran.",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Seret di atas teks untuk menyorotnya. Tombol [ dan ] mengubah ukuran.",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Ukuran: tombol [ dan ], atau Alt + seret dengan tombol kanan mouse"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Ukuran: tombol [ dan ], atau Alt + seret dengan tombol kanan mouse",
+ "메뉴 숨기기": "Sembunyikan menu",
+ "메뉴 보이기": "Tampilkan menu",
+ "풀었을 때": "Setelah diekstrak"
 }

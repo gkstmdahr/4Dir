@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Kuvakkeet ja kuvat (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Kaikki tiedostot (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Kuten Windowsin Resurssienhallinnan Koti: suosikkikansiot ja viimeisimmät kohteet yhdellä silmäyksellä. Siirtymisruudun ylälaidassa tai osoitepalkissa: 'Koti'.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "Kun 4Dir on käynnissä, myös Win+E:llä avattu uusi ikkuna avautuu Kotiin.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Valitse kuva, video, PDF tai asiakirja, niin se näkyy heti 4Dir-ikkunan oikeassa ruudussa. Näppäimet ◀ ▶ tai < > selaavat kansion tiedostoja yksi kerrallaan.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Valitse kuva, video, PDF tai asiakirja, niin se näkyy heti 4Dir-ikkunan oikeassa ruudussa. Näppäimet ◀ ▶ tai ← → selaavat kansion tiedostoja yksi kerrallaan.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Napsauta esikatselua hiiren kakkospainikkeella irrottaaksesi sen omaan ikkunaansa tai valitse 'Vain sisältö' suurentaaksesi pelkän kuvan tai tekstin. Video: nopeus 0.25–4×.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDF:ää voi selata sivu kerrallaan, ja ✎ Muokkaa muokkaa sitä suoraan.",
  "칸 하나를 미리보기로": "Yksi ruutu esikatseluksi",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Napsauta merkittävää kohtaa. Uusi napsautus poistaa merkin.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Piirrä vetämällä hiiren painike painettuna. Näppäimet [ ja ] muuttavat kokoa.",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Korosta tekstiä vetämällä sen yli. Näppäimet [ ja ] muuttavat kokoa.",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Koko: näppäimet [ ja ] tai Alt + veto hiiren kakkospainikkeella"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Koko: näppäimet [ ja ] tai Alt + veto hiiren kakkospainikkeella",
+ "메뉴 숨기기": "Piilota valikko",
+ "메뉴 보이기": "Näytä valikko",
+ "풀었을 때": "Purettuna"
 }

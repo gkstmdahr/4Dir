@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Ícones e imagens (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Todos os arquivos (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Veja de relance as pastas favoritas e os itens recentes, como em Início do Explorador de Arquivos do Windows. Clique em “Início” no topo do Painel de navegação ou na Barra de endereços.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "Com o 4Dir aberto, uma nova janela aberta com Win+E também abre em Início.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Selecione uma imagem, vídeo, PDF ou documento e ele aparece na hora no painel à direita da janela do 4Dir. Passe pelos arquivos da pasta com ◀ ▶ ou as teclas < >.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Selecione uma imagem, vídeo, PDF ou documento e ele aparece na hora no painel à direita da janela do 4Dir. Passe pelos arquivos da pasta com ◀ ▶ ou as teclas ← →.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Clique com o botão direito na visualização para separá-la em uma janela própria, ou use “Somente conteúdo” para ampliar apenas a imagem ou o texto. Vídeos rodam a 0,25–4× de velocidade.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDFs podem ser folheados e editados com ✎ Editar.",
  "칸 하나를 미리보기로": "Usar um painel como visualização",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Clique onde deseja colocar a marca. Clique de novo para removê-la.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Mantenha o botão pressionado e arraste para desenhar. Espessura: teclas [ e ].",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Arraste sobre o texto para destacá-lo. Espessura: teclas [ e ].",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Mudar a espessura: teclas [ e ], ou Alt + arrastar com o botão direito do mouse"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Mudar a espessura: teclas [ e ], ou Alt + arrastar com o botão direito do mouse",
+ "메뉴 숨기기": "Ocultar menu",
+ "메뉴 보이기": "Mostrar menu",
+ "풀었을 때": "Descompactado"
 }

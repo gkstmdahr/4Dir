@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Pictograme și imagini (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Toate fișierele (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Ca Acasă din Exploratorul Windows: dosarele preferate și elementele recente dintr-o privire. Sus în panoul de navigare sau în bara de adrese: 'Acasă'.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "Cât timp 4Dir este pornit, și fereastra nouă deschisă cu Win+E se deschide la Acasă.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Alegeți o imagine, un videoclip, un PDF sau un document și apare imediat în panoul din dreapta al ferestrei 4Dir. Tastele ◀ ▶ sau < > parcurg pe rând fișierele din dosar.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Alegeți o imagine, un videoclip, un PDF sau un document și apare imediat în panoul din dreapta al ferestrei 4Dir. Tastele ◀ ▶ sau ← → parcurg pe rând fișierele din dosar.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Faceți clic dreapta pe previzualizare pentru a o desprinde într-o fereastră separată sau alegeți 'Doar conținut' pentru a mări doar imaginea ori textul. Videoclip: viteză 0.25–4×.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDF-urile se pot răsfoi, iar ✎ Editare le editează direct.",
  "칸 하나를 미리보기로": "Un panou ca previzualizare",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Faceți clic în locul de bifat. Un nou clic șterge bifa.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Desenați ținând apăsat butonul mouse-ului. Tastele [ și ] schimbă dimensiunea.",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Trageți peste text pentru a-l evidenția. Tastele [ și ] schimbă dimensiunea.",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Dimensiune: tastele [ și ] sau Alt + tragere cu butonul din dreapta al mouse-ului"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Dimensiune: tastele [ și ] sau Alt + tragere cu butonul din dreapta al mouse-ului",
+ "메뉴 숨기기": "Ascunde meniul",
+ "메뉴 보이기": "Afișează meniul",
+ "풀었을 때": "Dezarhivat"
 }

@@ -51,7 +51,7 @@ try:
 except Exception:   # 배포판에 QtPdf 가 없으면 창 대신 안내
     HAVE_QTPDF = False
 
-PDFEDIT_VER = "2.0.3"   # 2.0.3: 옵션 줄 높이 고정(도구를 바꿔도 문서가 안 움직임), 체크 표시 도구(양식 채우기는 칸이 있는 문서에서만), [ ]·Alt+오른쪽 끌기 = 크기 / 2.0.2: 도구를 왼쪽 아이콘으로(그림 편집 창과 같은 그림), 가리기 = 배경 그대로, 안내 한 줄 / 2.0.1: 최대화 단추, 단추 설명 자세히, 고르기→옮기기, 워터마크 종류·내용 이름 (사용자 12/16) / 2.0.0: 기존 글자 고치기·진짜 글자 넣기·그림·가리기 상자·도형·고르기·다시 하기·쪽 번호·워터마크·양식·암호 / 1.1.0: 나누기 탭(우클릭 따로 있던 나누기 창을 합침, 편집한 쪽 그대로 나눔), 열 때 탭·쪽 지정, 저장하면 미리보기 다시 그림
+PDFEDIT_VER = "2.0.4"   # 2.0.4: 편집 탭에서 ← → = 이전·다음 쪽 (탭 줄은 자판으로 안 넘어감) / 2.0.3: 옵션 줄 높이 고정(도구를 바꿔도 문서가 안 움직임), 체크 표시 도구(양식 채우기는 칸이 있는 문서에서만), [ ]·Alt+오른쪽 끌기 = 크기 / 2.0.2: 도구를 왼쪽 아이콘으로(그림 편집 창과 같은 그림), 가리기 = 배경 그대로, 안내 한 줄 / 2.0.1: 최대화 단추, 단추 설명 자세히, 고르기→옮기기, 워터마크 종류·내용 이름 (사용자 12/16) / 2.0.0: 기존 글자 고치기·진짜 글자 넣기·그림·가리기 상자·도형·고르기·다시 하기·쪽 번호·워터마크·양식·암호 / 1.1.0: 나누기 탭(우클릭 따로 있던 나누기 창을 합침, 편집한 쪽 그대로 나눔), 열 때 탭·쪽 지정, 저장하면 미리보기 다시 그림
 log = logging.getLogger("QE.pdfedit")
 THUMB = 150          # 쪽 목록 그림 긴 변(px)
 HL_ALPHA = 0.35
@@ -1814,6 +1814,7 @@ class PdfEditDialog(QtWidgets.QDialog):
         self.tabs.addTab(self._build_pages(), T("쪽 (Pages)"))
         self.tabs.addTab(self._build_annot(), T("편집 (Edit)"))
         self.tabs.addTab(self._build_split(), T("나누기 (Split)"))
+        self.tabs.tabBar().setFocusPolicy(Qt.NoFocus)   # ← → 로 탭이 넘어가지 않게 (사용자 12/17)
         self.tabs.currentChanged.connect(self._on_tab)
         self.info = QtWidgets.QLabel()
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -1844,6 +1845,12 @@ class PdfEditDialog(QtWidgets.QDialog):
             QtGui.QShortcut(QtGui.QKeySequence(s), self, self.redo_last)
         for k, up in (("[", False), ("]", True)):   # 포토샵처럼
             QtGui.QShortcut(QtGui.QKeySequence(k), self.tabs.widget(1), lambda up=up: self._key_size(up), context=Qt.WidgetWithChildrenShortcut)
+        self._page_sc = []   # ← → = 쪽 넘기기: 편집 탭일 때만 (글 쓰는 칸·숫자 칸에서는 그 칸이 씀)
+        for k, b in ((Qt.Key_Left, self.b_prev), (Qt.Key_Right, self.b_next)):
+            sc = QtGui.QShortcut(QtGui.QKeySequence(k), self)
+            sc.activated.connect(lambda b=b: self.canvas.cur is None and self.canvas.drag is None and b.click())   # 그리거나 끄는 중엔 안 넘김
+            sc.setEnabled(False)
+            self._page_sc.append(sc)
         QtGui.QShortcut(QtGui.QKeySequence.Paste, self.tabs.widget(1), self.paste_image, context=Qt.WidgetWithChildrenShortcut)
         self.ok = self._load()
         log.info("PDF 편집 창 열기 %s (%d쪽) PDFEDIT_VER %s", self.path, len(self.items), PDFEDIT_VER)
@@ -2049,12 +2056,12 @@ class PdfEditDialog(QtWidgets.QDialog):
         side.addSpacing(8)
         self.b_prev = QtWidgets.QToolButton()
         self.b_prev.setText("◀")
-        self.b_prev.setToolTip(T("이전 쪽"))
+        self.b_prev.setToolTip(T("이전 쪽") + " (←)")
         self.b_prev.clicked.connect(lambda: self.goto(self.cur - 1))
         self.lbl_page = QtWidgets.QLabel()
         self.b_next = QtWidgets.QToolButton()
         self.b_next.setText("▶")
-        self.b_next.setToolTip(T("다음 쪽"))
+        self.b_next.setToolTip(T("다음 쪽") + " (→)")
         self.b_next.clicked.connect(lambda: self.goto(self.cur + 1))
         for x in (self.b_prev, self.lbl_page, self.b_next):
             side.addWidget(x)
@@ -3051,6 +3058,9 @@ class PdfEditDialog(QtWidgets.QDialog):
 
     def _on_tab(self, i):
         self._finish_input()
+        for sc in self._page_sc:
+            sc.setEnabled(i == 1)
+        (self.list, self.canvas, self.tabs.widget(2))[i].setFocus()
         if i == 2:
             self.split_info.setText(T("모두 {0}쪽").format(len(self.items)) + ("  · " + T("저장 안 한 편집도 반영") if self.dirty else ""))
         if i == 1:

@@ -20,7 +20,7 @@ import subprocess
 
 import ftpfs   # 1.1.0 FTP 를 폴더처럼 (열기·꺼내기·끌기는 압축 안과 같은 길)
 
-ARCHIVES_VER = "1.2.2"   # 1.2.2 (0.9.177 빌드 2): 날짜 없는 zip 항목 = 빈칸 / 1.2.1 (0.9.177 빌드 1, 12/10 사용자 zip): 안쪽 이름 "./res/a" 의 "." 칸을 폴더로 보여 실제 풀린 구조와 달랐음 → _clean 으로 뺌 / 1.2.0 (0.9.144 빌드 4): 대괄호 이름 풀기 실패 고침·취소·진행 크기 / 1.1.0 (0.9.109 빌드 3): FTP 경로(::FTP:)도 같은 길 — ftpfs 로 넘김
+ARCHIVES_VER = "1.3.0"   # 1.3.0 (0.9.186 빌드 5): 목록 읽기를 도중에 그만둘 수 있음(미리보기) / 1.2.2 (0.9.177 빌드 2): 날짜 없는 zip 항목 = 빈칸 / 1.2.1 (0.9.177 빌드 1, 12/10 사용자 zip): 안쪽 이름 "./res/a" 의 "." 칸을 폴더로 보여 실제 풀린 구조와 달랐음 → _clean 으로 뺌 / 1.2.0 (0.9.144 빌드 4): 대괄호 이름 풀기 실패 고침·취소·진행 크기 / 1.1.0 (0.9.109 빌드 3): FTP 경로(::FTP:)도 같은 길 — ftpfs 로 넘김
 log = logging.getLogger("QE.arc")
 PREFIX = "::ARC:"
 EXTS = (".zip", ".7z", ".rar", ".tar", ".tgz", ".tar.gz", ".tbz2", ".tar.bz2", ".txz", ".tar.xz", ".cab", ".iso")
@@ -117,8 +117,8 @@ def _clean(n):
     return "/".join(x for x in n.replace("\\", "/").split("/") if x not in ("", "."))
 
 
-def _index(arc):
-    """{안쪽 경로: (폴더?, 크기, 날짜)} — 압축 파일이 그대로면 기억해 둔 것"""
+def _index(arc, cancel=None):
+    """{안쪽 경로: (폴더?, 크기, 날짜)} — 압축 파일이 그대로면 기억해 둔 것. cancel() 이 참이면 tar.exe 를 끄고 Cancelled"""
     st = os.stat(arc)
     key = os.path.normcase(arc)
     with _lock:
@@ -140,10 +140,22 @@ def _index(arc):
                     mt = 0
                 idx[n] = (isd, -1 if isd else zi.file_size, mt, zi.filename)
     else:
-        r = subprocess.run([TAR_EXE, "-tvf", arc], capture_output=True, creationflags=0x08000000, timeout=120)
-        if r.returncode != 0 and not r.stdout:
-            raise OSError(r.stderr.decode("mbcs", "replace").strip() or f"tar.exe 오류 {r.returncode}")
-        for line in r.stdout.decode("mbcs", "replace").splitlines():
+        r = subprocess.Popen([TAR_EXE, "-tvf", arc], stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, creationflags=0x08000000)
+        while True:
+            try:
+                r_out, r_err = r.communicate(timeout=0.2)
+                break
+            except subprocess.TimeoutExpired:
+                stop = cancel is not None and cancel()
+                if stop or time.time() - t0 > 120:
+                    r.kill()
+                    r.communicate()
+                    if stop:
+                        raise Cancelled("그만둠")
+                    raise
+        if r.returncode != 0 and not r_out:
+            raise OSError(r_err.decode("mbcs", "replace").strip() or f"tar.exe 오류 {r.returncode}")
+        for line in r_out.decode("mbcs", "replace").splitlines():
             m = _LINE.match(line.rstrip("\r"))
             if not m:
                 continue

@@ -2493,7 +2493,7 @@
  "아이콘·그림 (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;모든 파일 (*)": "Aikoni na picha (*.ico *.png *.bmp *.jpg *.gif *.svg *.exe *.dll);;Faili zote (*)",
  "윈도우 탐색기 홈처럼 즐겨찾기 폴더와 최근 항목을 한눈에 봅니다. 탐색 창 맨 위나 주소줄의 '홈'.": "Ona folda zako unazopenda na vipengee vya hivi karibuni kwa mtazamo mmoja, kama Nyumbani ya Windows Explorer. Pata 'Nyumbani' juu ya Kidirisha cha kusogeza au kwenye Upau wa anwani.",
  "4Dir 가 켜져 있으면 Win+E 로 연 새 창도 홈으로 열립니다.": "4Dir ikiwa inaendeshwa, dirisha jipya lililofunguliwa kwa Win+E pia hufunguka Nyumbani.",
- "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 < > 키로 폴더의 파일을 차례로 넘깁니다.": "Chagua picha, video, PDF, au hati nayo huonekana mara moja kwenye kidirisha cha upande wa kulia wa dirisha la 4Dir. Pitia faili za folda kwa ◀ ▶ au vitufe vya < >.",
+ "그림·동영상·PDF·문서를 고르면 4Dir 창 오른쪽 칸에 바로 보입니다. ◀ ▶ 나 ← → 키로 폴더의 파일을 차례로 넘깁니다.": "Chagua picha, video, PDF, au hati nayo huonekana mara moja kwenye kidirisha cha upande wa kulia wa dirisha la 4Dir. Pitia faili za folda kwa ◀ ▶ au vitufe vya ← →.",
  "미리보기 우클릭으로 따로 창으로 떼거나 '내용만 보기'로 그림·글만 크게. 동영상은 배속(0.25~4배).": "Bofya kulia onyesho la awali kulitoa kuwa dirisha lake, au tumia 'Maudhui tu' kukuza picha au maandishi tu. Video huchezwa kwa kasi ya 0.25–4×.",
  "PDF 는 쪽 넘기기, ✎ 편집으로 바로 편집.": "PDF zinaweza kupitiwa ukurasa kwa ukurasa, na ✎ Hariri huzihariri moja kwa moja.",
  "칸 하나를 미리보기로": "Fanya kidirisha kimoja kuwa onyesho la awali",
@@ -2823,5 +2823,8 @@
  "체크할 곳을 누르세요. 다시 누르면 지워집니다.": "Bofya mahali pa kuweka tiki. Bofya tena ili kuifuta.",
  "누른 채 끌어서 그리세요. [ 와 ] 키로 크기를 바꿉니다.": "Shikilia kitufe cha kipanya na uburute kuchora. Vitufe [ na ] hubadilisha ukubwa.",
  "글자 위를 끌어서 칠하세요. [ 와 ] 키로 크기를 바꿉니다.": "Buruta juu ya maandishi ili kuyaangazia. Vitufe [ na ] hubadilisha ukubwa.",
- "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Ukubwa: vitufe [ na ], au Alt + kuburuta kwa kitufe cha kulia cha kipanya"
+ "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Ukubwa: vitufe [ na ], au Alt + kuburuta kwa kitufe cha kulia cha kipanya",
+ "메뉴 숨기기": "Ficha menyu",
+ "메뉴 보이기": "Onyesha menyu",
+ "풀었을 때": "Baada ya kufungua"
 }
