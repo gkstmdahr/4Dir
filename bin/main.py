@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.186"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 5            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.187"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 3            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -3082,6 +3082,28 @@ def date_bucket(ts, now=None):
 IN_USE_ASK = None   # 시험용: 정해 두면 창 대신 이 함수가 답함 (True = 다시 시도)
 
 
+def ask_remote_delete(parent, ps):
+    """0.9.187 빌드 1 (사용자 12/17 '4dir 이 잡는 경우가 없어야'): 네트워크 파일이 있으면 4Dir 가 한 번만 묻고 윈도우 확인 창은 안 띄움.
+    윈도우가 숨김·시스템 파일(Thumbs.db)을 다시 묻는 창은 그 파일을 4Dir 안에서 열어 둠 → '파일이 Python 에서 열려 있으므로' 로 삭제 실패(재현함).
+    반환: None = 네트워크 아님(원래대로) · True = 완전히 삭제(묻지 않고) · False = 취소"""
+    remote = [p for p in ps if foldersize.is_remote(os.path.normpath(p))]
+    if not remote:
+        return None
+    box = QtWidgets.QMessageBox(parent)
+    box.setIcon(QtWidgets.QMessageBox.Warning)
+    box.setWindowTitle(T("삭제"))
+    names = [os.path.basename(os.path.normpath(p)) for p in ps[:5]] + (["…"] if len(ps) > 5 else [])
+    box.setText(T("{0}개 항목을 완전히 삭제할까요?").format(len(ps)) + "\n" + T("휴지통으로 가지 않아 되돌릴 수 없습니다.") + "\n\n" + "\n".join(names))
+    pb = box.addButton(T("영구 삭제"), QtWidgets.QMessageBox.DestructiveRole)
+    cb = box.addButton(T("취소"), QtWidgets.QMessageBox.RejectRole)
+    box.setDefaultButton(pb)   # 윈도우 확인 창도 Enter = 예
+    box.setEscapeButton(cb)
+    box.exec()
+    yes = box.clickedButton() is pb
+    log.info("삭제: 네트워크 경로 %d/%d개 → 휴지통 없음, 4Dir 확인 창 → %s", len(remote), len(ps), "완전히 삭제" if yes else "취소")
+    return yes
+
+
 def in_use_dialog(src, app=None):
     """0.9.163 빌드 10 (사용자 12/1 '탐색기랑 똑같이'): 탐색기 '사용 중인 파일' 창과 같은 모양 —
     ⚠ '파일이 Excel에서 열려 있으므로 이 작업을 완료할 수 없습니다.' / '파일을 닫고 다시 시도하십시오.' /
@@ -4963,6 +4985,20 @@ def _in_active_pane(w):
     return bool(w is not None and w.property("active"))
 
 
+def _paint_read_err(view):
+    """0.9.187 빌드 3 (사용자 12/18 '네트워크 폴더에서 다른 거 하고 오니 빈 화면'): 폴더를 못 읽어 목록이 비었으면
+    빈 목록만 보이지 않게 가운데에 까닭을 그림 (전엔 아래 상태 줄에만 ⚠ — 못 봄)"""
+    pg = getattr(view, "page", None)
+    msg = getattr(pg, "read_err_msg", "") if pg is not None else ""
+    if not msg or view.model() is None or view.model().rowCount() > 0:
+        return
+    p = QtGui.QPainter(view.viewport())
+    r = view.viewport().rect().adjusted(24, 40, -24, -24)
+    p.setPen(view.palette().color(QtGui.QPalette.PlaceholderText))
+    p.drawText(r, Qt.AlignHCenter | Qt.AlignTop | Qt.TextWordWrap, msg)
+    p.end()
+
+
 def _drop_paint(view, painter, r):
     """끌어서 놓을 폴더 표시: 선택 색을 섞어 칠하고(글자는 그대로 진하게 — 밝게=곱하기, 어둡게=스크린) 진한 테두리"""
     t = SETTINGS[SETTINGS.theme_key()]
@@ -5257,6 +5293,10 @@ class DetailView(ViewMixin, QtWidgets.QTreeView):
                 return
         super().mouseReleaseEvent(ev)
 
+    def paintEvent(self, ev):   # 0.9.187 빌드 3: 못 읽은 폴더 안내
+        super().paintEvent(ev)
+        _paint_read_err(self)
+
     def drawRow(self, painter, option, index):
         if index.row() == self._drop_row:
             r = QtCore.QRect(option.rect)
@@ -5425,6 +5465,7 @@ class IconView(ViewMixin, QtWidgets.QListView):
             p = QtGui.QPainter(self.viewport())
             _drop_paint(self, p, self.visualRect(self.model().index(self._drop_row, 0)))
             p.end()
+        _paint_read_err(self)
 
 
 def _setup_view(v, page):
@@ -6022,6 +6063,38 @@ class Page(QtWidgets.QWidget):
         if gen == self.gen:
             self.search_info = text
 
+    def _read_err_ui(self, path, err, entries):
+        """0.9.187 빌드 3: 폴더를 못 읽었을 때. 없어진 폴더(옮겨짐·지워짐, WinError 2·3) → 탐색기처럼 남아 있는 상위 폴더로 옮김(True).
+        접근 거부 등 → 목록 가운데에 까닭(read_err_msg). 잘 읽히면 지움"""
+        old = getattr(self, "read_err_msg", "")
+        self.read_err_msg = ""
+        if not err or entries or is_search(path) or is_home(path) or path == THIS_PC:
+            if old:
+                self.view().viewport().update()
+            return False
+        if "[WinError 2]" in err or "[WinError 3]" in err:
+            cur = path.rstrip("\\")
+            for _ in range(40):
+                up = os.path.dirname(cur)
+                if not up or up == cur:
+                    break
+                cur = up
+                if os.path.isdir(cur):
+                    log.info("읽던 폴더가 없어짐 → 상위 폴더로 %s → %s", path, cur)
+                    self.navigate(cur, select=os.path.basename(path.rstrip("\\")))
+                    main = main_of(self)
+                    if main is not None:
+                        main.show_notice(T("폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕").format(path), sticky=False, ms=10000)
+                    return True
+            self.read_err_msg = T("폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)")
+        elif "[WinError 5]" in err:
+            self.read_err_msg = T("이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다") + "\n" + T("(다른 사람이 옮기거나 지우는 중일 수도 있습니다)")
+        else:
+            self.read_err_msg = T("이 폴더를 읽을 수 없습니다: {0}").format(err)
+        log.info("빈 목록에 안내 %s : %s", path, self.read_err_msg.replace("\n", " "))
+        self.view().viewport().update()
+        return False
+
     def _on_scanned(self, gen, path, entries, ms, err):
         if gen != self.gen:
             return  # 이미 다른 폴더로 이동함
@@ -6029,6 +6102,8 @@ class Page(QtWidgets.QWidget):
         if err:
             log.warning("읽기 에러 %s : %s", path, err)
             self.status.emit(f"⚠ {err}")
+        if self._read_err_ui(path, err, entries):
+            return
         if not OPTS["show_hidden"]:
             entries = [e for e in entries if not (e[4] & HIDDEN_MASK)]
         log.info("읽기 완료 path=%s n=%d %.1fms", path, len(entries), ms)
@@ -6739,12 +6814,13 @@ class Page(QtWidgets.QWidget):
             return
         if ps and self.path != THIS_PC:   # 검색 결과에서도 됨 (전체 경로)
             silent = False
-            # 0.9.163 빌드 7 (사용자 12/1 파일 서버 시험): 네트워크(서버·네트워크 드라이브)는 휴지통이 없어 늘 완전 삭제 →
-            # 4Dir 질문([휴지통으로]) 대신 윈도우 '완전히 삭제' 확인 창, 되돌리기 기록도 안 남김
-            remote = [p for p in ps if foldersize.is_remote(os.path.normpath(p))]
-            if remote:   # 섞여 있어도(검색 결과) 윈도우는 한 작업 전체를 '완전히 삭제'로 물음(12/1 실측) → 전부 완전 삭제·기록 없음
-                permanent = True
-                log.info("삭제: 네트워크 경로 %d/%d개 → 휴지통 없음, 윈도우 확인 창으로", len(remote), len(ps))
+            # 네트워크(서버·네트워크 드라이브)는 휴지통이 없어 늘 완전 삭제, 되돌리기 기록도 안 남김 (0.9.163 빌드 7).
+            # 섞여 있어도(검색 결과) 전부 완전 삭제. 0.9.187 빌드 1: 윈도우 확인 창 대신 4Dir 가 한 번만 물음
+            remote = ask_remote_delete(self, ps)
+            if remote is False:
+                return
+            if remote:
+                permanent = silent = True
             if SETTINGS["delete_confirm"] and not permanent and not remote:   # 0.9.138 빌드 4 받은 의견: 휴지통·영구 삭제·취소 묻기
                 ch = self.ask_delete(ps)
                 log.info("삭제 묻기 %d개 → %s", len(ps), ch)
@@ -9619,11 +9695,59 @@ def explorer_exts():
     return SCRIPT_EXTS | set(norm_exts(SETTINGS["explorer_exts"]))
 
 
+def _assoc_open_command(ext):
+    """확장자의 '열기' 명령 줄 (레지스트리 연결, 예: .bat → "%1" %*, .vbs → "...WScript.exe" "%1" %*). 없으면 '' """
+    try:
+        n = ctypes.c_ulong(0)
+        f = ctypes.windll.shlwapi.AssocQueryStringW
+        f(0x20, 1, ext, "open", None, ctypes.byref(n))   # ASSOCF_NOTRUNCATE, ASSOCSTR_COMMAND — 길이 먼저
+        if not n.value:
+            return ""
+        b = ctypes.create_unicode_buffer(n.value + 1)
+        if f(0x20, 1, ext, "open", b, ctypes.byref(n)) != 0:
+            return ""
+        return b.value
+    except Exception:
+        log.exception("연결 명령 읽기 실패 %s", ext)
+        return ""
+
+
+SCRIPT_STARTUPINFO = None   # 시험용: 숨긴 창으로 띄우는 STARTUPINFO (시험이 사용자 화면에 cmd 창을 띄우지 않게)
+
+
+def run_script_in_folder(path):
+    """0.9.187 빌드 2 (이슈 #36 '.bat 을 두 번 누르면 작업 폴더가 System32'): 스크립트를 탐색기에게 넘기면 탐색기는 4Dir 의
+    작업 폴더(System32, neutral_cwd)를 그대로 씀(cwd 를 줘도 무시 — 실측). 탐색기가 직접 두 번 누를 때 하는 것과 같이
+    연결된 명령 줄을 파일 폴더를 작업 폴더로 해서 직접 띄움. 못 띄우면 False → 예전처럼 탐색기에게"""
+    ext = os.path.splitext(path)[1].lower()
+    cmd = _assoc_open_command(ext)
+    low = cmd.lower()
+    if not cmd or not any(k in low for k in ("%1", "%l")):
+        log.info("스크립트 직접 실행 안 함 — 연결 명령 없음(%r) %s", cmd, path)
+        return False
+    line = os.path.expandvars(cmd)
+    for k in ('"%1"', '"%L"', '"%l"'):
+        line = line.replace(k, '"' + path + '"')
+    for k in ("%1", "%L", "%l"):
+        line = line.replace(k, '"' + path + '"')
+    line = line.replace("%*", "").strip()
+    folder = os.path.dirname(path)
+    try:
+        p = subprocess.Popen(line, cwd=folder, creationflags=0x00000010, close_fds=True, startupinfo=SCRIPT_STARTUPINFO)   # CREATE_NEW_CONSOLE (.bat 은 cmd 창)
+        log.info("스크립트 직접 실행 pid=%s 작업 폴더=%s 명령=%s", p.pid, folder, line)
+        return True
+    except OSError as ex:
+        log.warning("스크립트 직접 실행 실패 → 탐색기로 %s : %s (명령 %s)", path, ex, line)
+        return False
+
+
 def open_file(path):
     """파일 열기 (연결 프로그램). 0.9.126 사용자 'VideoTag.vbs 가 4Dir 에서 안 열림':
     4Dir 를 4Dir.vbs 로 띄운 줄기(탐색기 → wscript → pythonw)에서 os.startfile 로 스크립트(.vbs 등)를 열면 새 wscript 가
     실행 시작 전에 붙잡혀 멈춤(모듈 0개, 보안 프로그램 추정 — 재현 확인). 탐색기에게 넘기면 정상 → 스크립트만 탐색기로"""
     if os.path.splitext(path)[1].lower() in explorer_exts():
+        if run_script_in_folder(path):
+            return
         log.info("스크립트 파일은 탐색기에게 넘겨 엶 %s", path)
         subprocess.Popen(["explorer.exe", path])
         return
@@ -16382,7 +16506,11 @@ class Main(QtWidgets.QMainWindow):
             return None
 
         def trash(ps, after):
-            shellops.delete(self.hwnd_int(), ps, done=lambda res, ab: after())
+            net = ask_remote_delete(dlg, ps)   # 0.9.187 빌드 1
+            if net is False:
+                after()
+                return
+            shellops.delete(self.hwnd_int(), ps, permanent=bool(net), silent=bool(net), done=lambda res, ab: after())
         dlg = syncdirs.SyncDialog(va.path, vb.path, trash, lambda: [x.reload("sync") for x in (va, vb)], self)
         dlg.setAttribute(Qt.WA_DeleteOnClose)
         dlg.setStyleSheet(self.styleSheet())
@@ -16674,7 +16802,11 @@ class Main(QtWidgets.QMainWindow):
         open_loc = self.open_loc
 
         def trash(ps, after):
-            shellops.delete(self.hwnd_int(), ps, done=lambda res, ab: after())
+            net = ask_remote_delete(dlg, ps)   # 0.9.187 빌드 1
+            if net is False:
+                after()
+                return
+            shellops.delete(self.hwnd_int(), ps, permanent=bool(net), silent=bool(net), done=lambda res, ab: after())
         dlg = dupes.DupeDialog(roots, open_loc, trash, self)
         dlg.setAttribute(Qt.WA_DeleteOnClose)
         dlg.setStyleSheet(self.styleSheet())
@@ -17473,8 +17605,9 @@ class Main(QtWidgets.QMainWindow):
                     raise OSError(T("되돌리다 오류 — 로그 확인"))
             elif kind == "copy":
                 items = [p for p in data if os.path.exists(p)]
-                if items:
-                    shellops.delete(hwnd, items)   # 휴지통 (윈도우 확인 창은 설정대로)
+                net = ask_remote_delete(page, items) if items else None   # 0.9.187 빌드 1
+                if items and net is not False:
+                    shellops.delete(hwnd, items, permanent=bool(net), silent=bool(net))   # 휴지통 (윈도우 확인 창은 설정대로)
             elif kind == "delete":
                 # 휴지통에서 복원: 휴지통 훑기가 수 초 걸릴 수 있어(실측 2.6초) 뒤에서. 끝나면 상태줄에 결과 (감시가 목록 갱신)
                 page.status.emit(T("↶ 휴지통에서 되돌리는 중… {0}").format(label))

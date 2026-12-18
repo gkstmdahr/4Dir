@@ -2826,5 +2826,12 @@
  "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Velikost: klávesy [ a ] nebo Alt + tažení pravým tlačítkem myši",
  "메뉴 숨기기": "Skrýt nabídku",
  "메뉴 보이기": "Zobrazit nabídku",
- "풀었을 때": "Po rozbalení"
+ "풀었을 때": "Po rozbalení",
+ "{0}개 항목을 완전히 삭제할까요?": "Trvale odstranit položky ({0})?",
+ "휴지통으로 가지 않아 되돌릴 수 없습니다.": "Nepřesunou se do Koše a nelze je obnovit.",
+ "폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕": "Složka už neexistuje (přesunuta nebo smazána), otevřena nadřazená složka: {0}  ✕",
+ "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Složka nenalezena (mohla být přesunuta nebo smazána)",
+ "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Tuto složku nelze přečíst: přístup odepřen",
+ "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Možná ji někdo právě přesouvá nebo maže)",
+ "이 폴더를 읽을 수 없습니다: {0}": "Tuto složku nelze přečíst: {0}"
 }

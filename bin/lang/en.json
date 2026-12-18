@@ -2826,5 +2826,12 @@
  "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Change size: [ and ] keys, or Alt + drag with the right mouse button",
  "메뉴 숨기기": "Hide menu",
  "메뉴 보이기": "Show menu",
- "풀었을 때": "Extracted"
+ "풀었을 때": "Extracted",
+ "{0}개 항목을 완전히 삭제할까요?": "Permanently delete {0} item(s)?",
+ "휴지통으로 가지 않아 되돌릴 수 없습니다.": "They won't go to the Recycle Bin and can't be restored.",
+ "폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕": "The folder is gone (moved or deleted), so you were taken to the folder above: {0}  ✕",
+ "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Folder not found (it may have been moved or deleted)",
+ "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Can't read this folder: access denied",
+ "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Someone may be moving or deleting it)",
+ "이 폴더를 읽을 수 없습니다: {0}": "Can't read this folder: {0}"
 }

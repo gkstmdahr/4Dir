@@ -2826,5 +2826,12 @@
  "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Girma: maɓallan [ da ], ko Alt + jawowa da maɓallin dama na linzami",
  "메뉴 숨기기": "Ɓoye menu",
  "메뉴 보이기": "Nuna menu",
- "풀었을 때": "Bayan buɗewa"
+ "풀었을 때": "Bayan buɗewa",
+ "{0}개 항목을 완전히 삭제할까요?": "A goge abubuwa {0} har abada?",
+ "휴지통으로 가지 않아 되돌릴 수 없습니다.": "Ba za su je Kwandon Shara ba kuma ba za a iya dawo da su ba.",
+ "폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕": "Babban fayil ɗin ba ya nan (an motsa ko an goge), an kai ka babban fayil na sama: {0}  ✕",
+ "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Ba a sami babban fayil ba (wataƙila an motsa ko an goge)",
+ "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Ba za a iya karanta wannan babban fayil ba: an hana shiga",
+ "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Wataƙila wani yana motsawa ko goge shi)",
+ "이 폴더를 읽을 수 없습니다: {0}": "Ba za a iya karanta wannan babban fayil ba: {0}"
 }

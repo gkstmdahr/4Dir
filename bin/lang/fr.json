@@ -2826,5 +2826,12 @@
  "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Changer l'épaisseur : touches [ et ], ou Alt + glisser avec le bouton droit de la souris",
  "메뉴 숨기기": "Masquer le menu",
  "메뉴 보이기": "Afficher le menu",
- "풀었을 때": "Décompressé"
+ "풀었을 때": "Décompressé",
+ "{0}개 항목을 완전히 삭제할까요?": "Supprimer définitivement {0} élément(s) ?",
+ "휴지통으로 가지 않아 되돌릴 수 없습니다.": "Ils n'iront pas dans la Corbeille et ne pourront pas être restaurés.",
+ "폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕": "Le dossier n'existe plus (déplacé ou supprimé) ; ouverture du dossier parent : {0}  ✕",
+ "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Dossier introuvable (il a peut-être été déplacé ou supprimé)",
+ "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Impossible de lire ce dossier : accès refusé",
+ "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Quelqu'un est peut-être en train de le déplacer ou de le supprimer)",
+ "이 폴더를 읽을 수 없습니다: {0}": "Impossible de lire ce dossier : {0}"
 }

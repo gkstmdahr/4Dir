@@ -2826,5 +2826,12 @@
  "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Strichstärke ändern: Tasten [ und ] oder Alt + Ziehen mit der rechten Maustaste",
  "메뉴 숨기기": "Menü ausblenden",
  "메뉴 보이기": "Menü einblenden",
- "풀었을 때": "Entpackt"
+ "풀었을 때": "Entpackt",
+ "{0}개 항목을 완전히 삭제할까요?": "{0} Element(e) endgültig löschen?",
+ "휴지통으로 가지 않아 되돌릴 수 없습니다.": "Sie landen nicht im Papierkorb und können nicht wiederhergestellt werden.",
+ "폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕": "Der Ordner existiert nicht mehr (verschoben oder gelöscht); übergeordneter Ordner geöffnet: {0}  ✕",
+ "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Ordner nicht gefunden (evtl. verschoben oder gelöscht)",
+ "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Dieser Ordner kann nicht gelesen werden: Zugriff verweigert",
+ "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Vielleicht wird er gerade von jemandem verschoben oder gelöscht)",
+ "이 폴더를 읽을 수 없습니다: {0}": "Dieser Ordner kann nicht gelesen werden: {0}"
 }

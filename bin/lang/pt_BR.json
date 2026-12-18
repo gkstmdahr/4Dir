@@ -2826,5 +2826,12 @@
  "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Mudar a espessura: teclas [ e ], ou Alt + arrastar com o botão direito do mouse",
  "메뉴 숨기기": "Ocultar menu",
  "메뉴 보이기": "Mostrar menu",
- "풀었을 때": "Descompactado"
+ "풀었을 때": "Descompactado",
+ "{0}개 항목을 완전히 삭제할까요?": "Excluir permanentemente {0} item(ns)?",
+ "휴지통으로 가지 않아 되돌릴 수 없습니다.": "Eles não irão para a Lixeira e não poderão ser restaurados.",
+ "폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕": "A pasta não existe mais (movida ou excluída); foi aberta a pasta acima: {0}  ✕",
+ "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Pasta não encontrada (pode ter sido movida ou excluída)",
+ "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Não é possível ler esta pasta: acesso negado",
+ "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Alguém pode estar movendo ou excluindo a pasta)",
+ "이 폴더를 읽을 수 없습니다: {0}": "Não é possível ler esta pasta: {0}"
 }

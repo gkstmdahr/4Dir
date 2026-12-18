@@ -2826,5 +2826,12 @@
  "크기 조절: [ 와 ] 키, 또는 Alt + 마우스 오른쪽 단추로 끌기": "Dikte wijzigen: toetsen [ en ], of Alt + slepen met de rechtermuisknop",
  "메뉴 숨기기": "Menu verbergen",
  "메뉴 보이기": "Menu tonen",
- "풀었을 때": "Uitgepakt"
+ "풀었을 때": "Uitgepakt",
+ "{0}개 항목을 완전히 삭제할까요?": "{0} item(s) definitief verwijderen?",
+ "휴지통으로 가지 않아 되돌릴 수 없습니다.": "Ze gaan niet naar de Prullenbak en kunnen niet worden hersteld.",
+ "폴더가 없어져(옮겨지거나 지워짐) 상위 폴더로 왔습니다: {0}  ✕": "De map bestaat niet meer (verplaatst of verwijderd); bovenliggende map geopend: {0}  ✕",
+ "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Map niet gevonden (mogelijk verplaatst of verwijderd)",
+ "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Kan deze map niet lezen: toegang geweigerd",
+ "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Iemand verplaatst of verwijdert hem misschien)",
+ "이 폴더를 읽을 수 없습니다: {0}": "Kan deze map niet lezen: {0}"
 }
