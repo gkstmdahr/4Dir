@@ -318,6 +318,7 @@ QTabBar::tab:hover:!selected {{ background:{F['tab_hover']}; }}
 QTreeView::item:hover, QListView::item:hover {{ background:{T['hover']}; }}
 QTreeView::item:selected, QListView::item:selected {{ background:{T['sel_off']}; color:{F['text']}; }}
 #pane[active="true"] QTreeView::item:selected, #pane[active="true"] QListView::item:selected {{ background:{T['sel']}; color:{F['text']}; }}
+QListView::item {{ border-left:1px solid transparent; border-right:1px solid transparent; }}   /* 0.9.188 토론 #37: 고르지 않은 항목도 좌우 1px 테두리(투명) — 고를 때만 테두리가 생겨 글자가 1px 밀리고 폭이 2px 줄어 … 로 잘렸음. 위아래는 가운데 맞춤이라 안 밀림 → 안 넣음(줄 높이 그대로) */
 QListView::item:selected {{ border:1px solid {T['sel_border_off']}; }}
 #pane[active="true"] QListView::item:selected {{ border:1px solid {T['sel_border']}; }}
 QSplitter::handle {{ background:{T['win_bg']}; }}
