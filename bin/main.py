@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.188"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 1            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.189"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 2            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -4022,6 +4022,18 @@ _SEL_ARROWS = _SelArrows()
 
 def paint_svn_badge(p, r, cell, st):
     """아이콘 자리 r 에 SVN 배지 (목록·즐겨찾기 바 공용). cell = 잘리지 않게 맞출 바깥 칸"""
+    mode = SETTINGS["vcs_normal"] if st == "normal" else "check"
+    if mode == "hide":
+        return
+    if mode == "dot":   # 이슈 #38: 16px → 6px 점, 오른쪽 아래 (왼쪽 아래는 엑셀 X 로고 자리)
+        d = max(6, min(14, int(min(r.width(), r.height()) * 0.25)))
+        p.save()
+        p.setRenderHint(QtGui.QPainter.Antialiasing, True)
+        p.setPen(QtGui.QPen(QtGui.QColor("#ffffff"), 1))
+        p.setBrush(QtGui.QColor(CheckDelegate.SVN_BADGE[st][0]))
+        p.drawEllipse(QtCore.QRectF(r.right() + 0.5 - d, min(r.bottom() + 0.5, cell.bottom()) - d, d, d))
+        p.restore()
+        return
     ts = tortoise_overlay_icons().get(st)
     if ts is not None:   # TortoiseSVN 그림이 있으면 탐색기와 똑같이: 아이콘 크기 그대로 겹쳐 그림(그림 안에서 왼쪽 아래)
         ts.paint(p, r, Qt.AlignCenter)
@@ -6016,6 +6028,7 @@ class Page(QtWidgets.QWidget):
             if parse_search(self.path)[1]:      # 폴더 아래 찾기: 중간 결과를 바로 채우므로 먼저 비움
                 self.keep_sel = None
                 self.model_.set_entries(self.path, [])
+                self.read_err_msg = T("찾는 중…")   # 0.9.189: 빈 화면 대신
             self._emit_status()
         POOL.start(ScanJob(self.gen, self.path, self.sig, cancel=lambda: tok[0]))
 
@@ -6068,6 +6081,12 @@ class Page(QtWidgets.QWidget):
         접근 거부 등 → 목록 가운데에 까닭(read_err_msg). 잘 읽히면 지움"""
         old = getattr(self, "read_err_msg", "")
         self.read_err_msg = ""
+        if is_search(path) and not err and not is_home(path) and not self.model_.all:   # 0.9.189 하위 폴더에도 없음
+            q, f = parse_search(path)
+            if f and q != FLAT_Q:
+                self.read_err_msg = T("하위 폴더에도 없습니다: {0}").format(q)
+                self.view().viewport().update()
+                return False
         if not err or entries or is_search(path) or is_home(path) or path == THIS_PC:
             if old:
                 self.view().viewport().update()
@@ -8938,6 +8957,20 @@ def set_side_favs(mode):
     log.info("탐색 창 즐겨찾기 = %s (탐색 창 %d개)", mode, n)
 
 
+def set_vcs_normal(mode):
+    """이슈 #38 변경 없는 항목 표시(check/dot/hide) → 열린 모든 창의 목록·즐겨찾기 바·탐색 창에 바로"""
+    SETTINGS["vcs_normal"] = mode
+    for w in QtWidgets.QApplication.allWidgets():
+        if isinstance(w, Sidebar):
+            w._side_icons()
+    for w in WINDOWS:
+        w.favbar._svn_apply(w.favbar.svn, force=True)
+        for p in w.all_panes():
+            for v in p.views():
+                v.view().viewport().update()
+    log.info("변경 없는 항목 표시 = %s", mode)
+
+
 class LtrNameDelegate(QtWidgets.QStyledItemDelegate):
     """0.9.162: 오른쪽→왼쪽 화면에서 폴더·파일 이름(.android · C:)의 글자 순서가 안 뒤집히게 그릴 때만 묶음 (항목 글자 자체는 그대로)"""
 
@@ -10674,7 +10707,13 @@ class Pane(QtWidgets.QFrame):
         self.filt.setClearButtonEnabled(True)
         self.filt.setMinimumWidth(50)
         self.filt.setMaximumWidth(150)
-        self.filt.setToolTip(T("현재 폴더에서 이름에 이 글자가 든 것만 보기 (* ? 와일드카드 가능) · Esc 로 지우기"))
+        self.filt.setToolTip(T("현재 폴더에서 이름에 이 글자가 든 것만 보기 (* ? 와일드카드 가능) · Esc 로 지우기")
+                             + "\n" + T("없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지"))
+        self._pre = ""   # 0.9.189: 한글 조합 중인 글자 (아직 filt.text() 에 없음)
+        self._keep_filt = False
+        self._deep_t = QtCore.QTimer(self)
+        self._deep_t.setSingleShot(True)
+        self._deep_t.timeout.connect(self._deep_auto)
         self.filt.textChanged.connect(self._on_filter)
         self.filt.installEventFilter(self)
         # 평소엔 🔍 버튼만 (주소줄을 넓게) → 누르거나 Ctrl+F 면 필터칸이 펼쳐짐 (10/2 사용자 제안)
@@ -10821,10 +10860,104 @@ class Pane(QtWidgets.QFrame):
             QtCore.QTimer.singleShot(0, g, g.refresh_all)   # 0.9.137 빌드 4: g 가 지워지면 Qt 가 취소
 
     # ---------------------------------------------------------- 빠른 필터
+    # ---- 0.9.189 (사용자 12/23 '합치고, 없으면 자동으로 하위 폴더까지'): 필터칸 하나로 지금 폴더 거르기 + 하위 폴더 찾기
+    #      같은 탭에서 '폴더 아래 찾기' 로 옮기고 필터칸·커서·한글 조합은 그대로 둠. 글자를 다 지우면 원래 폴더로
+    DEEP_MS = 700   # 글자를 멈춘 뒤 이만큼 지나면 (치는 도중에 하위 폴더를 훑지 않게)
+
+    def _filt_text(self):
+        """필터칸 글자 + 조합 중인 한글 (마지막 글자는 다음 글자를 치기 전까지 text() 에 안 들어옴)"""
+        t = self.filt.text()
+        if self._pre:
+            c = self.filt.cursorPosition()
+            t = t[:c] + self._pre + t[c:]
+        return t.strip()
+
+    @staticmethod
+    def _deep_of(v):
+        """v 가 필터칸에서 시작한 하위 폴더 찾기를 보여 주는 중이면 (원래 폴더, 글자)"""
+        d = getattr(v, "deep", None) if v is not None else None
+        return d if d and v.path == search_path(d[1], d[0]) else None
+
+    def _deep_ok(self, v):
+        """하위 폴더를 훑을 수 있는 보통 폴더인지 (잠긴 탭은 그 폴더에 있어야 하므로 제외 → Shift+Enter 새 탭)"""
+        return bool(v is not None and v.path and v.path != THIS_PC and not v.locked and not is_search(v.path)
+                    and not devices.is_dev(v.path) and not archives.is_arc(v.path) and not ftpfs.is_ftp(v.path))
+
     def _on_filter(self, text):
         v = self.view()
-        if v:
-            v.set_filter(text)
+        if not v:
+            return
+        if self._deep_of(v):
+            if self._filt_text():
+                self._deep_t.start(self.DEEP_MS)
+            else:
+                self._deep_home(v)
+            return
+        v.set_filter(text)
+        if self._filt_text() and self._deep_ok(v):
+            self._deep_t.start(self.DEEP_MS)
+        else:
+            self._deep_t.stop()
+
+    def _deep_home(self, v):
+        """글자를 다 지움 → 찾기 전 폴더로 (기록에 남긴 것도 되돌림)"""
+        self._deep_t.stop()
+        src = v.deep[0]
+        v.deep = None
+        if v.back and v.back[-1] == src:
+            v.back.pop()
+        log.info("필터칸 비움 → 찾기 전 폴더로 %s", src)
+        self._keep_filt = self.filt.hasFocus()   # 이어서 다른 글자를 칠 수 있게 필터칸은 열어 둠
+        try:
+            v.navigate(src, record=False)
+        finally:
+            self._keep_filt = False
+
+    def _deep_auto(self):
+        """글자를 멈춤: 지금 폴더에 맞는 이름이 하나도 없으면 하위 폴더까지"""
+        v, q = self.view(), self._filt_text()
+        d = self._deep_of(v)
+        if d:
+            if not q:
+                self._deep_home(v)
+            elif q != d[1]:
+                self._deep_go(v, q)
+            return
+        if not q or not self._deep_ok(v) or v.editing():
+            return
+        if len(q) < 2 and q.isascii():   # 영문 한 글자는 너무 많이 나옴
+            return
+        m = v.model_
+        if m.path != v.path:   # 아직 읽는 중
+            self._deep_t.start(self.DEEP_MS)
+            return
+        ok = name_matcher(q)
+        if any(ok(e) for e in m.all) or not any(e[1] for e in m.all):   # 맞는 것이 있음(형식 단추로 가려진 것 포함) / 하위 폴더 없음
+            return
+        self._deep_go(v, q, "자동")
+
+    def _deep_go(self, v, q, why="Enter"):
+        self._deep_t.stop()
+        d = self._deep_of(v)
+        src = d[0] if d else v.path
+        v.deep = (src, q)
+        log.info("필터칸 → 하위 폴더까지 찾기(%s) '%s' @ %s", why if not d else why + "·글자 바뀜", q, src)
+        v.navigate(search_path(q, src), record=not d)
+
+    def _deep_enter(self):
+        """필터칸 Enter: 바로 하위 폴더까지. 이미 그 글자로 찾았으면 결과 목록으로 커서"""
+        v, q = self.view(), self._filt_text()
+        if not v or not q:
+            return
+        d = self._deep_of(v)
+        if d and d[1] == q:
+            v.view().setFocus()
+            if v.model_.rows:
+                v.view().setCurrentIndex(v.model_.index(0, 0))
+        elif d or self._deep_ok(v):
+            self._deep_go(v, q)
+        elif v.locked:
+            self.folder_search()
 
     def toggle_filter_hl(self):
         """0.9.162 빌드 9 토론 #22: 필터 방식 바꾸기 (모든 창·칸) → 지금 필터 글자를 새 방식으로 다시 걸기"""
@@ -10834,14 +10967,19 @@ class Pane(QtWidgets.QFrame):
             for p in w.all_panes():
                 p.btn_hl.setChecked(bool(SETTINGS["filter_hl"]))
                 v = p.view()
-                if v is not None and (p.filt.text() or v.model_.filter or v.model_.hl):
+                if v is not None and not p._deep_of(v) and (p.filt.text() or v.model_.filter or v.model_.hl):
                     v.set_filter(p.filt.text())
         self.filt.setFocus()
 
     def folder_search(self):
         """필터 글자로 지금 폴더 아래 전부를 바로 훑어 찾기 (색인 없이) → 새 탭"""
-        q = self.filt.text().strip()
+        q = self._filt_text()
         v = self.view()
+        d = self._deep_of(v)
+        self._deep_t.stop()
+        if d and q:   # 0.9.189: 필터칸에서 이미 하위까지 찾는 중 → 같은 폴더에서 새 탭으로
+            self.add_tab(search_path(q, d[0]))
+            return
         if not q:
             self.focus_filter()
             self.stat.setText(T("필터칸에 찾을 글자를 쓰고 ⤵ (또는 Shift+Enter)"))
@@ -11222,11 +11360,22 @@ class Pane(QtWidgets.QFrame):
             self.addr.setText(disp_path(p))
             self.crumbs.set_path(p)
             self.sync_sidebar()
+            d = self._deep_of(v)
+            if d:   # 0.9.189 필터칸에서 시작한 찾기: 글자·커서 그대로 (뒤로·앞으로로 돌아온 때만 글자를 다시 넣음)
+                if not self._filt_text():
+                    self.filt.blockSignals(True)
+                    self.filt.setText(d[1])
+                    self.filt.blockSignals(False)
+                self.sync_filter_visibility()
+                self.changed.emit()
+                return
+            self._deep_t.stop()
             if self.filt.text():
                 self.filt.blockSignals(True)
                 self.filt.clear()   # 다른 폴더로 가면 필터 해제 (Page.navigate 도 비움)
                 self.filt.blockSignals(False)
-            self.close_filter_if_empty()   # 폴더를 옮기면 필터칸에 커서가 있어도 접음
+            if not self._keep_filt:
+                self.close_filter_if_empty()   # 폴더를 옮기면 필터칸에 커서가 있어도 접음
         self.changed.emit()
 
     def _focus_current(self):
@@ -11253,7 +11402,9 @@ class Pane(QtWidgets.QFrame):
         self.crumbs.set_path(v.path)
         self.sync_sidebar()
         self.filt.blockSignals(True)
-        self.filt.setText(v.model_.filter)   # 탭마다 자기 필터
+        self._deep_t.stop()
+        d = self._deep_of(v)
+        self.filt.setText(d[1] if d else v.model_.filter)   # 탭마다 자기 필터
         self.filt.blockSignals(False)
         self.sync_filter_visibility()
         v.set_active(self.shown)
@@ -11360,6 +11511,13 @@ class Pane(QtWidgets.QFrame):
                 and ev.modifiers() & Qt.ShiftModifier):
             self.folder_search()
             return True
+        if obj is self.filt and ev.type() == QtCore.QEvent.KeyPress and ev.key() in (Qt.Key_Return, Qt.Key_Enter):
+            self._deep_enter()
+            return True
+        if obj is self.filt and ev.type() == QtCore.QEvent.InputMethod:   # 한글 조합: 글자가 아직 안 들어와도 멈추면 그 글자까지 넣어 찾음
+            self._pre = ev.preeditString()
+            if self._deep_ok(self.view()) or self._deep_of(self.view()):
+                self._deep_t.start(self.DEEP_MS)
         if obj is self.filt and ev.type() == QtCore.QEvent.KeyPress and ev.key() == Qt.Key_Escape:
             self.filt.clear()
             self.close_filter_if_empty()
@@ -13583,7 +13741,18 @@ class SettingsDialog(QtWidgets.QDialog):
         self.nav_vis.setChecked(bool(SETTINGS["side_shared"]) and not SETTINGS["side_shared_hidden"])
 
     def _p_vcs(self, lay):
-        self._opt(lay, "svn_status", T("SVN 상태 표시"))
+        self._opt(lay, "svn_status", T("Git/SVN 상태 표시"))
+        row = QtWidgets.QHBoxLayout()   # 0.9.189 빌드 2 이슈 #38
+        row.addWidget(QtWidgets.QLabel(T("변경 없는 항목")))
+        cb = QtWidgets.QComboBox()
+        self.vcs_normal = cb
+        for key, lbl in (("check", "✓ (%s)" % T("기본")), ("dot", T("작은 점")), ("hide", T("숨김"))):
+            cb.addItem(lbl, key)
+        cb.setCurrentIndex(max(0, cb.findData(SETTINGS["vcs_normal"])))
+        cb.currentIndexChanged.connect(lambda *_: set_vcs_normal(cb.currentData()))
+        row.addWidget(cb)
+        row.addStretch(1)
+        lay.addLayout(row)
         self._opt(lay, "vcs_overlay", T("버전 관리 표시 — Git·Perforce 등 (윈도우 겹침 아이콘)"))
         lay.addSpacing(8)
         self._btn(lay, T("겹침 아이콘 순서 정리 (윈도우)…"), self.main.open_overlay_order,

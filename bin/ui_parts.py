@@ -155,6 +155,7 @@ class Settings:
                      "last_win_geo": None,        # 0.9.137 빌드 3 마지막에 닫은 4Dir 창 [x, y, w, h, 최대화] — 새 창(Win+E·Ctrl+N)이 그 자리에 (탐색기처럼)
                      "tab_max_rows": 0,           # 0.9.127 여러 줄 탭 최대 줄 수 (0 = 자동, 계속 늘어남)
                      "tab_multirow": True,        # 0.9.123 탭이 넘치면 여러 줄로 (끄면 예전처럼 한 줄 + 좌우 화살표)
+                     "vcs_normal": "check",       # 0.9.189 빌드 2 이슈 #38: 변경 없는 항목 표시 — "check"(✓) / "dot"(작은 점) / "hide"
                      "side_favs": "both",         # 0.9.122 받은 의견: 탐색 창 즐겨찾기 — "both"(4Dir 위 + Windows) / "4dir" / "windows"
                      "rename_hide_ext": True,     # 0.9.121 사용자 문의: 이름 바꾸기(F2) 때 확장명은 숨기고 이름만 (확장명은 그대로 붙임)
                      "tooltips": True,            # 빌드 13 사용자: 풍선 도움말 보이기 (설정에서 끔)

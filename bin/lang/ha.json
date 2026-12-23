@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Folda da aka liƙa a Windows Explorer (liƙa/cire liƙa a Windows Explorer) · rage da faɗaɗa don sake ɗauka",
  "즐겨찾기 (Windows)": "Abubuwan da aka fi so (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(babu amsa — rage da faɗaɗa don sake gwadawa)",
- "SVN 상태 표시": "Nuna matsayin SVN",
+ "Git/SVN 상태 표시": "Nuna matsayin Git/SVN",
  "빠른 필터 (Ctrl+F)": "Tacewa da sauri (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Faɗaɗa menu · abubuwan da aka fi so",
  "메뉴·즐겨찾기 접기": "Rage menu · abubuwan da aka fi so",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Toka: ba ƙarƙashin sarrafa sigogi ba",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Lemu = rikici, × Ja = an tsara sharewa",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Manyan kwafin aiki suna ɗaukar lokaci a dubawar farko — mashayar matsayi tana nuna 'Ana duba SVN'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Duba > Nuna > Matsayin SVN: kunna ko kashewa",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Kayan aiki > Gajerun hanyoyi: canja maɓallin kowace aiki",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T sabon shafi · Ctrl+W rufe shafi · Ctrl+N sabuwar taga · Ctrl+L / F4 mashayar adireshi",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F tacewa · Ctrl+Shift+F binciken gama-gari · F2 sake suna · Ctrl+Z janyewa",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Ba a sami babban fayil ba (wataƙila an motsa ko an goge)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Ba za a iya karanta wannan babban fayil ba: an hana shiga",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Wataƙila wani yana motsawa ko goge shi)",
- "이 폴더를 읽을 수 없습니다: {0}": "Ba za a iya karanta wannan babban fayil ba: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Ba za a iya karanta wannan babban fayil ba: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Idan babu abin da ya dace, ana bincika ƙananan fayiloli kai tsaye · Enter = bincika ƙananan fayiloli yanzu",
+ "하위 폴더에도 없습니다: {0}": "Babu shi a ƙananan fayiloli ma: {0}",
+ "변경 없는 항목": "Abubuwan da ba su canja ba",
+ "작은 점": "Ƙaramin digo"
 }

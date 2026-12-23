@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Folder yang disematkan di Windows Explorer (sematkan/lepas di Windows Explorer) · ciutkan lalu perluas untuk memuat ulang",
  "즐겨찾기 (Windows)": "Favorit (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(tidak ada respons — ciutkan lalu perluas untuk mencoba lagi)",
- "SVN 상태 표시": "Tampilkan status SVN",
+ "Git/SVN 상태 표시": "Tampilkan status Git/SVN",
  "빠른 필터 (Ctrl+F)": "Filter cepat (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Perluas menu · favorit",
  "메뉴·즐겨찾기 접기": "Ciutkan menu · favorit",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Abu-abu: tidak dalam kontrol versi",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Oranye = konflik, × Merah = dijadwalkan untuk dihapus",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Working copy besar butuh waktu saat pemeriksaan pertama — bilah status menampilkan 'Memeriksa SVN'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Tampilan > Tampilkan > Status SVN: aktifkan atau nonaktifkan",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Alat > Pintasan: ubah tombol untuk tiap fungsi",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T tab baru · Ctrl+W tutup tab · Ctrl+N jendela baru · Ctrl+L / F4 bilah alamat",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filter · Ctrl+Shift+F pencarian global · F2 ganti nama · Ctrl+Z urungkan",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Folder tidak ditemukan (mungkin dipindah atau dihapus)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Tidak dapat membaca folder ini: akses ditolak",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Mungkin seseorang sedang memindahkan atau menghapusnya)",
- "이 폴더를 읽을 수 없습니다: {0}": "Tidak dapat membaca folder ini: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Tidak dapat membaca folder ini: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Jika tidak ada yang cocok, subfolder dicari otomatis · Enter = langsung cari di subfolder",
+ "하위 폴더에도 없습니다: {0}": "Tidak ada juga di subfolder: {0}",
+ "변경 없는 항목": "Item tanpa perubahan",
+ "작은 점": "Titik kecil"
 }

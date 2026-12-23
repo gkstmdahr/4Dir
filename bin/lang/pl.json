@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Foldery przypięte w Eksploratorze Windows (przypinanie/odpinanie w Eksploratorze Windows) · zwiń i rozwiń, aby wczytać ponownie",
  "즐겨찾기 (Windows)": "Ulubione (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(brak odpowiedzi — zwiń i rozwiń, aby spróbować ponownie)",
- "SVN 상태 표시": "Pokaż stan SVN",
+ "Git/SVN 상태 표시": "Pokaż stan Git/SVN",
  "빠른 필터 (Ctrl+F)": "Szybki filtr (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Rozwiń menu · ulubione",
  "메뉴·즐겨찾기 접기": "Zwiń menu · ulubione",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Szary: poza kontrolą wersji",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Pomarańczowy = konflikt, × Czerwony = zaplanowano usunięcie",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Duże kopie robocze przy pierwszym sprawdzeniu zajmują trochę czasu — pasek stanu pokazuje „Sprawdzanie SVN”",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Widok > Pokaż > Stan SVN: włącz lub wyłącz",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Narzędzia > Skróty: zmień klawisz dla każdej funkcji",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T nowa karta · Ctrl+W zamknij kartę · Ctrl+N nowe okno · Ctrl+L / F4 pasek adresu",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filtr · Ctrl+Shift+F wyszukiwanie globalne · F2 zmień nazwę · Ctrl+Z cofnij",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Nie znaleziono folderu (mógł zostać przeniesiony lub usunięty)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Nie można odczytać folderu: odmowa dostępu",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Ktoś może go właśnie przenosić lub usuwać)",
- "이 폴더를 읽을 수 없습니다: {0}": "Nie można odczytać folderu: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Nie można odczytać folderu: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Gdy nic nie pasuje, podfoldery są przeszukiwane automatycznie · Enter = od razu szukaj w podfolderach",
+ "하위 폴더에도 없습니다: {0}": "Nie ma też w podfolderach: {0}",
+ "변경 없는 항목": "Elementy bez zmian",
+ "작은 점": "Mała kropka"
 }

@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Mapper festet i Windows Utforsker (fest/løsne i Windows Utforsker) · skjul og utvid for å laste på nytt",
  "즐겨찾기 (Windows)": "Favoritter (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(ingen respons – skjul og utvid for å prøve på nytt)",
- "SVN 상태 표시": "Vis SVN-status",
+ "Git/SVN 상태 표시": "Vis Git/SVN-status",
  "빠른 필터 (Ctrl+F)": "Hurtigfilter (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Utvid meny · favoritter",
  "메뉴·즐겨찾기 접기": "Skjul meny · favoritter",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Grå: ikke under versjonskontroll",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Oransje = konflikt, × Rød = planlagt slettet",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Store arbeidskopier tar tid ved første sjekk – statuslinjen viser «Sjekker SVN»",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Vis > Vis > SVN-status: slå på eller av",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Verktøy > Hurtigtaster: endre tasten for hver funksjon",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T ny fane · Ctrl+W lukk fane · Ctrl+N nytt vindu · Ctrl+L / F4 adresselinje",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filter · Ctrl+Shift+F globalt søk · F2 gi nytt navn · Ctrl+Z angre",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Fant ikke mappen (den kan være flyttet eller slettet)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Kan ikke lese mappen: tilgang nektet",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Noen flytter eller sletter den kanskje)",
- "이 폴더를 읽을 수 없습니다: {0}": "Kan ikke lese mappen: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Kan ikke lese mappen: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Hvis ingenting passer, søkes det automatisk i undermapper · Enter = søk i undermapper med en gang",
+ "하위 폴더에도 없습니다: {0}": "Finnes ikke i undermapper heller: {0}",
+ "변경 없는 항목": "Uendrede elementer",
+ "작은 점": "Liten prikk"
 }

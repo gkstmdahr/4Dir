@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Các thư mục được ghim trong Windows Explorer (ghim/bỏ ghim trong Windows Explorer) · thu gọn rồi mở rộng để tải lại",
  "즐겨찾기 (Windows)": "Mục yêu thích (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(không phản hồi — thu gọn rồi mở rộng để thử lại)",
- "SVN 상태 표시": "Hiện trạng thái SVN",
+ "Git/SVN 상태 표시": "Hiện trạng thái Git/SVN",
  "빠른 필터 (Ctrl+F)": "Lọc nhanh (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Mở rộng menu · mục yêu thích",
  "메뉴·즐겨찾기 접기": "Thu gọn menu · mục yêu thích",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Xám: không thuộc quản lý phiên bản",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Cam = xung đột, × Đỏ = sắp bị xóa",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Bản làm việc lớn cần thời gian ở lần kiểm tra đầu — thanh trạng thái hiện 'Đang kiểm tra SVN'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Xem > Hiện > Trạng thái SVN: bật hoặc tắt",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Công cụ > Phím tắt: đổi phím cho từng chức năng",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T tab mới · Ctrl+W đóng tab · Ctrl+N cửa sổ mới · Ctrl+L / F4 thanh địa chỉ",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F lọc · Ctrl+Shift+F tìm kiếm toàn cục · F2 đổi tên · Ctrl+Z hoàn tác",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Không tìm thấy thư mục (có thể đã bị di chuyển hoặc xóa)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Không đọc được thư mục này: bị từ chối truy cập",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Có thể ai đó đang di chuyển hoặc xóa nó)",
- "이 폴더를 읽을 수 없습니다: {0}": "Không đọc được thư mục này: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Không đọc được thư mục này: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Nếu không có mục khớp, tự động tìm trong thư mục con · Enter = tìm ngay trong thư mục con",
+ "하위 폴더에도 없습니다: {0}": "Trong thư mục con cũng không có: {0}",
+ "변경 없는 항목": "Mục không thay đổi",
+ "작은 점": "Chấm nhỏ"
 }

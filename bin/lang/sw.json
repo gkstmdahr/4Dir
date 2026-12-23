@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Folda zilizobandikwa katika Windows Explorer (bandika/ondoa kwenye Windows Explorer) · kunja na panua ili kupakia upya",
  "즐겨찾기 (Windows)": "Vipendwa (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(hakuna mwitikio — kunja na panua ili ujaribu tena)",
- "SVN 상태 표시": "Onyesha hali ya SVN",
+ "Git/SVN 상태 표시": "Onyesha hali ya Git/SVN",
  "빠른 필터 (Ctrl+F)": "Kichujio cha haraka (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Panua menyu · vipendwa",
  "메뉴·즐겨찾기 접기": "Kunja menyu · vipendwa",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Kijivu: haiko chini ya udhibiti wa matoleo",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Chungwa = mgongano, × Nyekundu = imepangwa kufutwa",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Nakala kubwa za kazi huchukua muda katika ukaguzi wa kwanza — upau wa hali unaonyesha 'Inakagua SVN'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Mwonekano > Onyesha > Hali ya SVN: washa au zima",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Zana > Njia za mkato: badilisha kitufe cha kila kazi",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T kichupo kipya · Ctrl+W funga kichupo · Ctrl+N dirisha jipya · Ctrl+L / F4 upau wa anwani",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F kichujio · Ctrl+Shift+F utafutaji wa jumla · F2 badilisha jina · Ctrl+Z tendua",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Folda haikupatikana (huenda imehamishwa au imefutwa)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Haiwezi kusoma folda hii: ruhusa imekataliwa",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Huenda mtu anaihamisha au kuifuta)",
- "이 폴더를 읽을 수 없습니다: {0}": "Haiwezi kusoma folda hii: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Haiwezi kusoma folda hii: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Kama hakuna kinacholingana, folda ndogo hutafutwa zenyewe · Enter = tafuta folda ndogo sasa hivi",
+ "하위 폴더에도 없습니다: {0}": "Haipo hata kwenye folda ndogo: {0}",
+ "변경 없는 항목": "Vipengee visivyobadilika",
+ "작은 점": "Nukta ndogo"
 }

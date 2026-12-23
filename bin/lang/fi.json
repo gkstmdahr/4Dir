@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Windowsin Explorerissa kiinnitetyt kansiot (kiinnitä/irrota Windowsin Explorerissa) · tiivistä ja laajenna ladataksesi uudelleen",
  "즐겨찾기 (Windows)": "Suosikit (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(ei vastausta – tiivistä ja laajenna yrittääksesi uudelleen)",
- "SVN 상태 표시": "Näytä SVN-tila",
+ "Git/SVN 상태 표시": "Näytä Git/SVN-tila",
  "빠른 필터 (Ctrl+F)": "Pikasuodatin (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Laajenna valikko · suosikit",
  "메뉴·즐겨찾기 접기": "Tiivistä valikko · suosikit",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Harmaa: ei versionhallinnassa",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Oranssi = ristiriita, × Punainen = poistettavaksi merkitty",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Suurten työkopioiden ensimmäinen tarkistus kestää – tilapalkissa näkyy 'Tarkistetaan SVN:ää'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Näytä > Näytä > SVN-tila: ota käyttöön tai poista käytöstä",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Työkalut > Pikanäppäimet: vaihda kunkin toiminnon näppäin",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T uusi välilehti · Ctrl+W sulje välilehti · Ctrl+N uusi ikkuna · Ctrl+L / F4 osoitepalkki",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F suodatin · Ctrl+Shift+F yleishaku · F2 nimeä uudelleen · Ctrl+Z kumoa",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Kansiota ei löydy (se on ehkä siirretty tai poistettu)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Kansiota ei voi lukea: käyttö estetty",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Joku ehkä siirtää tai poistaa sitä)",
- "이 폴더를 읽을 수 없습니다: {0}": "Kansiota ei voi lukea: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Kansiota ei voi lukea: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Jos osumia ei ole, alikansiot haetaan automaattisesti · Enter = hae alikansioista heti",
+ "하위 폴더에도 없습니다: {0}": "Ei löydy alikansioistakaan: {0}",
+ "변경 없는 항목": "Muuttumattomat kohteet",
+ "작은 점": "Pieni piste"
 }

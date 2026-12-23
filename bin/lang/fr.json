@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Dossiers épinglés dans l'Explorateur Windows (épingler/détacher dans l'Explorateur) · replier puis déplier pour recharger",
  "즐겨찾기 (Windows)": "Favoris (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(pas de réponse — replier puis déplier pour réessayer)",
- "SVN 상태 표시": "Afficher l'état SVN",
+ "Git/SVN 상태 표시": "Afficher l'état Git/SVN",
  "빠른 필터 (Ctrl+F)": "Filtre rapide (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Déplier menu · favoris",
  "메뉴·즐겨찾기 접기": "Replier menu · favoris",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Gris : hors contrôle de version",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Orange = conflit, × Rouge = suppression prévue",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Les grandes copies de travail prennent du temps au premier contrôle — la barre d'état affiche « Vérification SVN »",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Affichage > Afficher > État SVN : activer ou désactiver",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Outils > Raccourcis : changer la touche de chaque fonction",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T nouvel onglet · Ctrl+W fermer l'onglet · Ctrl+N nouvelle fenêtre · Ctrl+L / F4 barre d'adresse",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filtre · Ctrl+Maj+F recherche globale · F2 renommer · Ctrl+Z annuler",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Dossier introuvable (il a peut-être été déplacé ou supprimé)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Impossible de lire ce dossier : accès refusé",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Quelqu'un est peut-être en train de le déplacer ou de le supprimer)",
- "이 폴더를 읽을 수 없습니다: {0}": "Impossible de lire ce dossier : {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Impossible de lire ce dossier : {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Si rien ne correspond, les sous-dossiers sont parcourus automatiquement · Entrée = chercher tout de suite dans les sous-dossiers",
+ "하위 폴더에도 없습니다: {0}": "Introuvable aussi dans les sous-dossiers : {0}",
+ "변경 없는 항목": "Éléments inchangés",
+ "작은 점": "Petit point"
 }

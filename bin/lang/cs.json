@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Složky připnuté v Průzkumníku Windows (připnutí/odepnutí v Průzkumníku Windows) · sbalením a rozbalením znovu načtete",
  "즐겨찾기 (Windows)": "Oblíbené (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(bez odezvy – sbalením a rozbalením zkusíte znovu)",
- "SVN 상태 표시": "Zobrazit stav SVN",
+ "Git/SVN 상태 표시": "Zobrazit stav Git/SVN",
  "빠른 필터 (Ctrl+F)": "Rychlý filtr (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Rozbalit nabídku · oblíbené",
  "메뉴·즐겨찾기 접기": "Sbalit nabídku · oblíbené",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Šedá: není pod správou verzí",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Oranžová = konflikt, × Červená = naplánováno odstranění",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Velké pracovní kopie se při první kontrole načítají delší dobu – stavový řádek ukazuje „Kontrola SVN“",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Zobrazení > Zobrazit > Stav SVN: zapnout nebo vypnout",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Nástroje > Zkratky: změňte klávesu pro každou funkci",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T nová karta · Ctrl+W zavřít kartu · Ctrl+N nové okno · Ctrl+L / F4 adresní řádek",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filtr · Ctrl+Shift+F globální hledání · F2 přejmenovat · Ctrl+Z zpět",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Složka nenalezena (mohla být přesunuta nebo smazána)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Tuto složku nelze přečíst: přístup odepřen",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Možná ji někdo právě přesouvá nebo maže)",
- "이 폴더를 읽을 수 없습니다: {0}": "Tuto složku nelze přečíst: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Tuto složku nelze přečíst: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Když nic neodpovídá, prohledají se automaticky podsložky · Enter = hned hledat v podsložkách",
+ "하위 폴더에도 없습니다: {0}": "Není ani v podsložkách: {0}",
+ "변경 없는 항목": "Položky beze změn",
+ "작은 점": "Malá tečka"
 }

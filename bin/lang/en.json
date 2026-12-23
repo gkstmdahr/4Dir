@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Folders pinned in Windows Explorer (pin/unpin in Windows Explorer) · collapse and expand to reload",
  "즐겨찾기 (Windows)": "Favorites (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(no response — collapse and expand to retry)",
- "SVN 상태 표시": "Show SVN status",
+ "Git/SVN 상태 표시": "Show Git/SVN status",
  "빠른 필터 (Ctrl+F)": "Quick filter (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Expand menu · favorites",
  "메뉴·즐겨찾기 접기": "Collapse menu · favorites",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Gray: not under version control",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Orange = conflict, × Red = scheduled for deletion",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Large working copies take time on the first check — the status bar shows 'Checking SVN'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "View > Show > SVN status: turn on or off",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Tools > Shortcuts: change the key for each function",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T new tab · Ctrl+W close tab · Ctrl+N new window · Ctrl+L / F4 address bar",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filter · Ctrl+Shift+F global search · F2 rename · Ctrl+Z undo",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Folder not found (it may have been moved or deleted)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Can't read this folder: access denied",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Someone may be moving or deleting it)",
- "이 폴더를 읽을 수 없습니다: {0}": "Can't read this folder: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Can't read this folder: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "If nothing matches, subfolders are searched automatically · Enter = search subfolders now",
+ "하위 폴더에도 없습니다: {0}": "Not found in subfolders either: {0}",
+ "변경 없는 항목": "Unchanged items",
+ "작은 점": "Small dot"
 }

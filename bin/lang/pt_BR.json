@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Pastas fixadas no Explorador do Windows (fixar/desafixar no Explorador) · recolha e expanda para recarregar",
  "즐겨찾기 (Windows)": "Favoritos (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(sem resposta — recolha e expanda para tentar de novo)",
- "SVN 상태 표시": "Mostrar status do SVN",
+ "Git/SVN 상태 표시": "Mostrar status do Git/SVN",
  "빠른 필터 (Ctrl+F)": "Filtro rápido (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Expandir menu · favoritos",
  "메뉴·즐겨찾기 접기": "Recolher menu · favoritos",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Cinza: fora do controle de versão",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Laranja = conflito, × Vermelho = exclusão agendada",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Cópias de trabalho grandes demoram na primeira verificação — a barra de status mostra 'Verificando SVN'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Exibir > Mostrar > Status SVN: ligar ou desligar",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Ferramentas > Atalhos: mude a tecla de cada função",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T nova aba · Ctrl+W fechar aba · Ctrl+N nova janela · Ctrl+L / F4 barra de endereço",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filtro · Ctrl+Shift+F pesquisa global · F2 renomear · Ctrl+Z desfazer",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Pasta não encontrada (pode ter sido movida ou excluída)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Não é possível ler esta pasta: acesso negado",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Alguém pode estar movendo ou excluindo a pasta)",
- "이 폴더를 읽을 수 없습니다: {0}": "Não é possível ler esta pasta: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Não é possível ler esta pasta: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Se nada for encontrado, as subpastas são pesquisadas automaticamente · Enter = pesquisar já nas subpastas",
+ "하위 폴더에도 없습니다: {0}": "Também não está nas subpastas: {0}",
+ "변경 없는 항목": "Itens sem alterações",
+ "작은 점": "Ponto pequeno"
 }

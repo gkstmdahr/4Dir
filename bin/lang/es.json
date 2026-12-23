@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Carpetas ancladas en el Explorador de Windows (anclar/desanclar en el Explorador) · contraiga y expanda para recargar",
  "즐겨찾기 (Windows)": "Favoritos (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(sin respuesta — contraiga y expanda para reintentar)",
- "SVN 상태 표시": "Mostrar estado de SVN",
+ "Git/SVN 상태 표시": "Mostrar estado de Git/SVN",
  "빠른 필터 (Ctrl+F)": "Filtro rápido (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Expandir menú · favoritos",
  "메뉴·즐겨찾기 접기": "Contraer menú · favoritos",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Gris: fuera del control de versiones",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Naranja = conflicto, × Rojo = pendiente de eliminar",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Las copias de trabajo grandes tardan en la primera comprobación — la barra de estado muestra 'Comprobando SVN'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Ver > Mostrar > Estado SVN: activar o desactivar",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Herramientas > Atajos: cambie la tecla de cada función",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T pestaña nueva · Ctrl+W cerrar pestaña · Ctrl+N ventana nueva · Ctrl+L / F4 barra de direcciones",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filtro · Ctrl+Shift+F búsqueda global · F2 renombrar · Ctrl+Z deshacer",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "No se encuentra la carpeta (puede haberse movido o eliminado)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "No se puede leer esta carpeta: acceso denegado",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Puede que alguien la esté moviendo o eliminando)",
- "이 폴더를 읽을 수 없습니다: {0}": "No se puede leer esta carpeta: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "No se puede leer esta carpeta: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Si no hay coincidencias, se buscan también las subcarpetas · Enter = buscar ya en subcarpetas",
+ "하위 폴더에도 없습니다: {0}": "Tampoco está en las subcarpetas: {0}",
+ "변경 없는 항목": "Elementos sin cambios",
+ "작은 점": "Punto pequeño"
 }

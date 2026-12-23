@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Im Windows-Explorer angeheftete Ordner (Anheften/Lösen im Explorer) · zu- und aufklappen zum Neuladen",
  "즐겨찾기 (Windows)": "Favoriten (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(keine Antwort — zu- und aufklappen zum Wiederholen)",
- "SVN 상태 표시": "SVN-Status anzeigen",
+ "Git/SVN 상태 표시": "Git/SVN-Status anzeigen",
  "빠른 필터 (Ctrl+F)": "Schnellfilter (Strg+F)",
  "메뉴·즐겨찾기 펼치기": "Menü · Favoriten ausklappen",
  "메뉴·즐겨찾기 접기": "Menü · Favoriten einklappen",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Grau: nicht unter Versionskontrolle",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Orange = Konflikt, × Rot = zum Löschen vorgemerkt",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Große Arbeitskopien brauchen bei der ersten Prüfung Zeit — Statusleiste zeigt 'SVN wird geprüft'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Ansicht > Anzeigen > SVN-Status: ein- oder ausschalten",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Extras > Tastenkürzel: Taste je Funktion ändern",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Strg+T neuer Tab · Strg+W Tab schließen · Strg+N neues Fenster · Strg+L / F4 Adressleiste",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Strg+F Filter · Strg+Umschalt+F globale Suche · F2 umbenennen · Strg+Z rückgängig",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Ordner nicht gefunden (evtl. verschoben oder gelöscht)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Dieser Ordner kann nicht gelesen werden: Zugriff verweigert",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Vielleicht wird er gerade von jemandem verschoben oder gelöscht)",
- "이 폴더를 읽을 수 없습니다: {0}": "Dieser Ordner kann nicht gelesen werden: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Dieser Ordner kann nicht gelesen werden: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Ohne Treffer werden Unterordner automatisch durchsucht · Enter = Unterordner sofort durchsuchen",
+ "하위 폴더에도 없습니다: {0}": "Auch in Unterordnern nicht gefunden: {0}",
+ "변경 없는 항목": "Unveränderte Elemente",
+ "작은 점": "Kleiner Punkt"
 }

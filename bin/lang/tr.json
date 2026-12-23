@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Windows Dosya Gezgini'nde sabitlenmiş klasörler (sabitleme/kaldırma Windows Dosya Gezgini'nde yapılır) · yeniden yüklemek için daraltıp genişletin",
  "즐겨찾기 (Windows)": "Sık kullanılanlar (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(yanıt yok — yeniden denemek için daraltıp genişletin)",
- "SVN 상태 표시": "SVN durumunu göster",
+ "Git/SVN 상태 표시": "Git/SVN durumunu göster",
  "빠른 필터 (Ctrl+F)": "Hızlı filtre (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Menü · sık kullanılanları genişlet",
  "메뉴·즐겨찾기 접기": "Menü · sık kullanılanları daralt",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Gri: sürüm denetimi altında değil",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Turuncu = çakışma, × Kırmızı = silinmesi planlanmış",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Büyük çalışma kopyalarında ilk denetim zaman alır — durum çubuğunda 'SVN denetleniyor' görünür",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Görünüm > Göster > SVN durumu: aç veya kapat",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Araçlar > Kısayollar: her işlev için tuşu değiştirin",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T yeni sekme · Ctrl+W sekmeyi kapat · Ctrl+N yeni pencere · Ctrl+L / F4 adres çubuğu",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filtre · Ctrl+Shift+F genel arama · F2 yeniden adlandır · Ctrl+Z geri al",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Klasör bulunamadı (taşınmış veya silinmiş olabilir)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Bu klasör okunamıyor: erişim reddedildi",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Biri taşıyor veya siliyor olabilir)",
- "이 폴더를 읽을 수 없습니다: {0}": "Bu klasör okunamıyor: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Bu klasör okunamıyor: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Eşleşme yoksa alt klasörler kendiliğinden aranır · Enter = alt klasörlerde hemen ara",
+ "하위 폴더에도 없습니다: {0}": "Alt klasörlerde de yok: {0}",
+ "변경 없는 항목": "Değişmeyen öğeler",
+ "작은 점": "Küçük nokta"
 }

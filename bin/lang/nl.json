@@ -337,7 +337,7 @@
  "윈도우 탐색기에 고정한 폴더 (고정·해제는 윈도우 탐색기에서) · 접었다 펼치면 다시 읽음": "Mappen die in Windows Verkenner zijn vastgemaakt (maak vast/los in Windows Verkenner) · samenvouwen en uitvouwen om opnieuw te laden",
  "즐겨찾기 (Windows)": "Favorieten (Windows)",
  "(응답 없음 — 접었다 펼치면 다시 읽음)": "(geen reactie — vouw samen en uit om het opnieuw te proberen)",
- "SVN 상태 표시": "SVN-status weergeven",
+ "Git/SVN 상태 표시": "Git/SVN-status weergeven",
  "빠른 필터 (Ctrl+F)": "Snelfilter (Ctrl+F)",
  "메뉴·즐겨찾기 펼치기": "Menu · favorieten uitvouwen",
  "메뉴·즐겨찾기 접기": "Menu · favorieten samenvouwen",
@@ -485,7 +485,6 @@
  "? 회색: 버전 관리 밖": "? Grijs: niet onder versiebeheer",
  "! 주황 = 충돌, × 빨강 = 삭제 예정": "! Oranje = conflict, × Rood = gepland om te verwijderen",
  "큰 작업 폴더는 처음 확인에 시간이 걸림 — 상태줄에 'SVN 확인 중'": "Grote werkkopieën hebben bij de eerste controle tijd nodig — de statusbalk toont 'SVN controleren'",
- "보기 > 표시 > SVN 상태 표시: 끄고 켜기": "Weergave > Weergeven > SVN-status: in- of uitschakelen",
  "도구 > 단축키 설정: 기능마다 원하는 키로 바꾸기": "Extra > Sneltoetsen: wijzig de toets voor elke functie",
  "Ctrl+T 새 탭 · Ctrl+W 탭 닫기 · Ctrl+N 새 창 · Ctrl+L / F4 주소줄": "Ctrl+T nieuw tabblad · Ctrl+W tabblad sluiten · Ctrl+N nieuw venster · Ctrl+L / F4 adresbalk",
  "Ctrl+F 필터 · Ctrl+Shift+F 전체 검색 · F2 이름 바꾸기 · Ctrl+Z 되돌리기": "Ctrl+F filter · Ctrl+Shift+F globaal zoeken · F2 naam wijzigen · Ctrl+Z ongedaan maken",
@@ -2833,5 +2832,9 @@
  "폴더를 찾을 수 없습니다 (옮겨지거나 지워졌을 수 있습니다)": "Map niet gevonden (mogelijk verplaatst of verwijderd)",
  "이 폴더를 읽을 수 없습니다: 접근 권한이 없습니다": "Kan deze map niet lezen: toegang geweigerd",
  "(다른 사람이 옮기거나 지우는 중일 수도 있습니다)": "(Iemand verplaatst of verwijdert hem misschien)",
- "이 폴더를 읽을 수 없습니다: {0}": "Kan deze map niet lezen: {0}"
+ "이 폴더를 읽을 수 없습니다: {0}": "Kan deze map niet lezen: {0}",
+ "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Zonder resultaat worden submappen automatisch doorzocht · Enter = direct in submappen zoeken",
+ "하위 폴더에도 없습니다: {0}": "Ook niet in submappen gevonden: {0}",
+ "변경 없는 항목": "Ongewijzigde items",
+ "작은 점": "Kleine stip"
 }
