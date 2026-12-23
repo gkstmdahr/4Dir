@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Ohne Treffer werden Unterordner automatisch durchsucht · Enter = Unterordner sofort durchsuchen",
  "하위 폴더에도 없습니다: {0}": "Auch in Unterordnern nicht gefunden: {0}",
  "변경 없는 항목": "Unveränderte Elemente",
- "작은 점": "Kleiner Punkt"
+ "작은 점": "Kleiner Punkt",
+ "여러 개 고르고 F2": "F2 bei mehreren ausgewählten Elementen",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Wie im Explorer – Name (1), Name (2)"
 }

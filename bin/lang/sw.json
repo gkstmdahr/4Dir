@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Kama hakuna kinacholingana, folda ndogo hutafutwa zenyewe · Enter = tafuta folda ndogo sasa hivi",
  "하위 폴더에도 없습니다: {0}": "Haipo hata kwenye folda ndogo: {0}",
  "변경 없는 항목": "Vipengee visivyobadilika",
- "작은 점": "Nukta ndogo"
+ "작은 점": "Nukta ndogo",
+ "여러 개 고르고 F2": "F2 ukiwa umechagua vipengee kadhaa",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Kama File Explorer — Jina (1), Jina (2)"
 }

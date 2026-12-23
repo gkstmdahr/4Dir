@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Dacă nu se potrivește nimic, se caută automat în subfoldere · Enter = caută imediat în subfoldere",
  "하위 폴더에도 없습니다: {0}": "Nu există nici în subfoldere: {0}",
  "변경 없는 항목": "Elemente nemodificate",
- "작은 점": "Punct mic"
+ "작은 점": "Punct mic",
+ "여러 개 고르고 F2": "F2 cu mai multe elemente selectate",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Ca în Explorer — Nume (1), Nume (2)"
 }

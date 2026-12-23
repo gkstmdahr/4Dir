@@ -10,8 +10,8 @@
 
 로그: bin\\log\\4Dir.log
 """
-QE_VERSION = "0.9.189"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
-QE_BUILD = 2            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
+QE_VERSION = "0.9.190"   #★공개 번호 — 공개 배포할 때만 +1 (v0.9.108 사용자 11/5: 공개 목록이 0.9.99→0.9.101→0.9.107 처럼 건너뛰지 않게)
+QE_BUILD = 1            #★빌드 번호 — 고칠 때마다 +1, 공개한 뒤 다음 고침에서 QE_VERSION+1 · QE_BUILD=1. exe 파일 버전 4번째 자리
 
 import os
 import sys
@@ -3218,6 +3218,7 @@ class DirModel(QtCore.QAbstractTableModel):
         self.covers_ok = False   # 빌드 17 폴더 표지 가능한 폴더 (네트워크·휴대폰·내 PC 아님)
         self.thumb_px = 16       # 실제 화면 픽셀 크기 (배율 반영)
         self.ovl_on = False      # SVN 아닌 폴더 + 설정 켬 → 윈도우 겹침 아이콘(Git·Perforce 등) (overlays.py)
+        self.multi = None        # 0.9.190 여러 개 탐색기처럼 이름 바꾸기: 고치는 동안 고른 경로들 [고치는 것, 나머지…]
         self.only = None         # 0.9.127 빌드 5 고른 것만 보기: 보일 이름들 (None = 모두)
         MODELS.append(self)
         self.destroyed.connect(lambda *_a, m=self: MODELS.remove(m) if m in MODELS else None)   # 탭 닫으면 빠짐
@@ -3549,6 +3550,9 @@ class DirModel(QtCore.QAbstractTableModel):
         if not new or new == e[0]:
             return False
         src = self.full(e)
+        multi, self.multi = self.multi, None
+        if multi and multi[0] == src:
+            return self._rename_multi(multi, new)
         if archives.is_ftp(src):   # 0.9.109 FTP 이름 바꾸기 — 0.9.110: 뒤 스레드로 (서버가 느리면 화면이 멈추던 것)
             here = self.path
 
@@ -3597,6 +3601,47 @@ class DirModel(QtCore.QAbstractTableModel):
             TAGS.rename(src, dst)   # 0.9.109 태그·묶음도 따라감
         if RATINGS.data:
             RATINGS.rename(src, dst)   # 0.9.116 별점도
+        return True
+
+    def _rename_multi(self, paths, new):
+        """0.9.190 받은 의견: 여러 개 고르고 F2 → 탐색기처럼 '이름 (1)', '이름 (2)'… (확장명은 각자 그대로, 고친 것이 1번).
+        고르지 않은 파일이 쓰는 번호는 건너뜀. 하나라도 안 되면 모두 원래대로, Ctrl+Z 한 번에 되돌림"""
+        import batchrename
+        at = {self.full(e): e for e in self.rows if not is_group(e)}
+        paths = [p for p in paths if p in at]
+        ext = "" if at[paths[0]][1] else os.path.splitext(at[paths[0]][0])[1]
+        stem = new[:-len(ext)] if ext and new.lower().endswith(ext.lower()) else batchrename.split_ext(new, at[paths[0]][1])[0]
+        stem = stem.strip()
+        if not stem:
+            return False
+        mine, moves, n = {os.path.normcase(p) for p in paths}, [], 0
+        for p in paths:
+            ex = "" if at[p][1] else os.path.splitext(at[p][0])[1]
+            while True:
+                n += 1
+                dst = os.path.join(os.path.dirname(p), f"{stem} ({n}){ex}")
+                if os.path.normcase(dst) in mine or not os.path.lexists(dst):
+                    break
+            moves.append((p, dst))
+        log.info("여러 개 이름 바꾸기(탐색기처럼) %d개 '%s' 첫 %s -> %s", len(moves), stem, *moves[0])
+        pairs = batchrename.rename_all(moves)
+        if pairs is None:
+            QtWidgets.QMessageBox.warning(None, T("이름 바꾸기"), T("바꾸다가 오류가 나서 원래대로 되돌렸습니다. 로그를 확인하세요."))
+            self.rename_failed.emit(paths[0])
+            return False
+        push_undo("batch", pairs, T('이름 일괄 변경 {0}개').format(len(pairs)))
+        for src, dst in moves:
+            e = at[src]
+            e[0] = os.path.basename(dst)
+            if e[5]:
+                e[5] = dst
+            if TAGS.files or TAGS.sets:
+                TAGS.rename(src, dst)
+            if RATINGS.data:
+                RATINGS.rename(src, dst)
+        own_changed({os.path.dirname(p) for p in paths}, "batch-rename", moves)
+        self.dataChanged.emit(self.index(0, 0), self.index(len(self.rows) - 1, 0))
+        self.renamed.emit(*moves[0])
         return True
 
     def sort(self, col, order=Qt.AscendingOrder):
@@ -4823,6 +4868,7 @@ class ViewMixin(DragScrollMixin):
 
     def closeEditor(self, editor, hint):
         super().closeEditor(editor, hint)
+        self.page.model_.multi = None   # Esc 로 그만둔 여러 개 이름 바꾸기가 다음 고치기에 안 남게
         self.page.editor_closed()
 
 
@@ -6952,10 +6998,25 @@ class Page(QtWidgets.QWidget):
             return
         shellops.properties(self.hwnd(), folder, names)
 
+    def multi_inline(self):
+        """여러 개 F2 를 탐색기처럼 할지 — 설정 + 이 PC 폴더 (휴대폰·FTP·내 PC 는 아님)"""
+        return SETTINGS["multi_rename"] == "explorer" and self.path != THIS_PC and not devices.is_dev(self.path) and not archives.is_arc(self.path)
+
     def do_rename(self):
         ps = self.selected_paths()
         if archives.is_arc(self.path) and not archives.is_ftp(self.path):
             self.status.emit(T("⚠ 압축 파일 안은 읽기 전용입니다 (넣기·지우기·이름 바꾸기 안 됨)"))
+            return
+        if len(ps) > 1 and self.multi_inline():   # 0.9.190 설정 '탐색기처럼': 지금 항목 이름 칸에서 고치면 나머지는 번호
+            rows = self.selected_rows()
+            cur = self.view().currentIndex().row()
+            cur = cur if cur in rows else rows[0]
+            idx = self.model_.index(cur, 0)
+            self.sel.setCurrentIndex(idx, QtCore.QItemSelectionModel.NoUpdate)
+            self.view().scrollTo(idx)
+            first = self.model_.full(self.model_.rows[cur])
+            self.model_.multi = [first] + [p for p in ps if p != first]
+            self.view().edit(idx)
             return
         if len(ps) > 1:   # 여러 개 → 이름 일괄 변경 창 (하나면 그 자리에서)
             m = main_of(self)
@@ -7797,7 +7858,7 @@ class Page(QtWidgets.QWidget):
                 extras.append((ti(T("가상 그룹에 넣기"), "group"), st_items + ([("-", None)] if st_items else []) + [(T("새 가상 그룹…"), lambda: self.add_to_set(None, paths))]))
                 tools = []   # 4Dir 도구 ▸
                 if main is not None:
-                    tools.append((ti(mlabel(T("이름 일괄 변경…"), "rename" if len(paths) > 1 else None), "rename"), lambda: main.open_batch_rename(self.selected_paths())))
+                    tools.append((ti(mlabel(T("이름 일괄 변경…"), "rename" if len(paths) > 1 and not self.multi_inline() else None), "rename"), lambda: main.open_batch_rename(self.selected_paths())))
                 tools.append((ti(mlabel(T("날짜·속성 바꾸기…"), "file_attrs"), "attrs"), lambda: self.file_attrs(paths)))
                 if any(imgbatch.is_image(p) for p in paths):
                     tools.append((ti(mlabel(T("그림 크기·형식 바꾸기…"), "img_batch"), "imgbatch"), lambda: self.img_batch(paths)))
@@ -8236,7 +8297,7 @@ class Page(QtWidgets.QWidget):
         extras = [(T("폴더 위치 열기"), lambda: self.navigate(loc, select=nm)),
                   (T("새 탭에서 폴더 위치 열기"), lambda: self.openInNewTab.emit(loc))]
         if main_of(self) is not None:
-            extras.append((mlabel(T("이름 일괄 변경…"), "rename" if len(paths) > 1 else None), lambda: main_of(self).open_batch_rename(self.selected_paths())))
+            extras.append((mlabel(T("이름 일괄 변경…"), "rename" if len(paths) > 1 and not self.multi_inline() else None), lambda: main_of(self).open_batch_rename(self.selected_paths())))
         if deep:
             extras.append(deep)
         q = parse_search(self.path)[0]
@@ -13674,6 +13735,21 @@ class SettingsDialog(QtWidgets.QDialog):
         self._exp_fill()
         self._sub(lay, T("파일 작업"))
         self._set(lay, "rename_hide_ext", T("이름 바꾸기(F2) 때 확장명 숨기기 — 이름만 고치고 확장명은 그대로"))
+        row = QtWidgets.QHBoxLayout()   # 0.9.190 받은 의견
+        row.addWidget(QtWidgets.QLabel(T("여러 개 고르고 F2")))
+        cb = QtWidgets.QComboBox()
+        self.multi_rename = cb
+        for key, lbl in (("batch", "%s (%s)" % (T("이름 일괄 변경"), T("기본"))), ("explorer", T("탐색기처럼 — 이름 (1), 이름 (2)"))):
+            cb.addItem(lbl, key)
+        cb.setCurrentIndex(max(0, cb.findData(SETTINGS["multi_rename"])))
+
+        def multi_rename(_i, cb=cb):
+            SETTINGS["multi_rename"] = cb.currentData()
+            log.info("설정 창: 여러 개 F2 = %s", SETTINGS["multi_rename"])
+        cb.currentIndexChanged.connect(multi_rename)
+        row.addWidget(cb)
+        row.addStretch(1)
+        lay.addLayout(row)
         self._set(lay, "delete_confirm", T("삭제할 때 휴지통으로 버릴지 영구 삭제할지 묻기"))   # 0.9.138 빌드 4 받은 의견
         self._sub(lay, T("새로 고침"))
         rf = QtWidgets.QLabel(T("목록 새로 고침 — 4Dir 에서 한 복사·삭제·이름 바꾸기는 언제나 바로 보입니다"))   # 0.9.139 빌드 2 사용자: 두 설정을 묶고 설명은 위에 한 줄

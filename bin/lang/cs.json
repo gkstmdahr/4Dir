@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Když nic neodpovídá, prohledají se automaticky podsložky · Enter = hned hledat v podsložkách",
  "하위 폴더에도 없습니다: {0}": "Není ani v podsložkách: {0}",
  "변경 없는 항목": "Položky beze změn",
- "작은 점": "Malá tečka"
+ "작은 점": "Malá tečka",
+ "여러 개 고르고 F2": "F2 při výběru více položek",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Jako v Průzkumníku — Název (1), Název (2)"
 }

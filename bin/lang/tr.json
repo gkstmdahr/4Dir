@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Eşleşme yoksa alt klasörler kendiliğinden aranır · Enter = alt klasörlerde hemen ara",
  "하위 폴더에도 없습니다: {0}": "Alt klasörlerde de yok: {0}",
  "변경 없는 항목": "Değişmeyen öğeler",
- "작은 점": "Küçük nokta"
+ "작은 점": "Küçük nokta",
+ "여러 개 고르고 F2": "Birden çok öğe seçiliyken F2",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Dosya Gezgini gibi — Ad (1), Ad (2)"
 }

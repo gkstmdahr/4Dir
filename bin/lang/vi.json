@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Nếu không có mục khớp, tự động tìm trong thư mục con · Enter = tìm ngay trong thư mục con",
  "하위 폴더에도 없습니다: {0}": "Trong thư mục con cũng không có: {0}",
  "변경 없는 항목": "Mục không thay đổi",
- "작은 점": "Chấm nhỏ"
+ "작은 점": "Chấm nhỏ",
+ "여러 개 고르고 F2": "F2 khi chọn nhiều mục",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Giống File Explorer — Tên (1), Tên (2)"
 }

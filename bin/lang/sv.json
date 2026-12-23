@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Om inget matchar söks undermappar automatiskt · Enter = sök i undermappar direkt",
  "하위 폴더에도 없습니다: {0}": "Finns inte i undermappar heller: {0}",
  "변경 없는 항목": "Oförändrade objekt",
- "작은 점": "Liten prick"
+ "작은 점": "Liten prick",
+ "여러 개 고르고 F2": "F2 med flera objekt markerade",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Som i Utforskaren — Namn (1), Namn (2)"
 }

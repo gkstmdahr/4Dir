@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Idan babu abin da ya dace, ana bincika ƙananan fayiloli kai tsaye · Enter = bincika ƙananan fayiloli yanzu",
  "하위 폴더에도 없습니다: {0}": "Babu shi a ƙananan fayiloli ma: {0}",
  "변경 없는 항목": "Abubuwan da ba su canja ba",
- "작은 점": "Ƙaramin digo"
+ "작은 점": "Ƙaramin digo",
+ "여러 개 고르고 F2": "F2 idan an zaɓi abubuwa da yawa",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Kamar File Explorer — Suna (1), Suna (2)"
 }

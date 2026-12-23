@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Se non c'è nulla, la ricerca passa da sola alle sottocartelle · Invio = cerca subito nelle sottocartelle",
  "하위 폴더에도 없습니다: {0}": "Non trovato nemmeno nelle sottocartelle: {0}",
  "변경 없는 항목": "Elementi senza modifiche",
- "작은 점": "Puntino"
+ "작은 점": "Puntino",
+ "여러 개 고르고 F2": "F2 con più elementi selezionati",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Come Esplora file — Nome (1), Nome (2)"
 }

@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Zonder resultaat worden submappen automatisch doorzocht · Enter = direct in submappen zoeken",
  "하위 폴더에도 없습니다: {0}": "Ook niet in submappen gevonden: {0}",
  "변경 없는 항목": "Ongewijzigde items",
- "작은 점": "Kleine stip"
+ "작은 점": "Kleine stip",
+ "여러 개 고르고 F2": "F2 met meerdere items geselecteerd",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Zoals Verkenner — Naam (1), Naam (2)"
 }

@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Jos osumia ei ole, alikansiot haetaan automaattisesti · Enter = hae alikansioista heti",
  "하위 폴더에도 없습니다: {0}": "Ei löydy alikansioistakaan: {0}",
  "변경 없는 항목": "Muuttumattomat kohteet",
- "작은 점": "Pieni piste"
+ "작은 점": "Pieni piste",
+ "여러 개 고르고 F2": "F2, kun useita kohteita on valittu",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Kuten Resurssienhallinnassa — Nimi (1), Nimi (2)"
 }

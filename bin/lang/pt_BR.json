@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Se nada for encontrado, as subpastas são pesquisadas automaticamente · Enter = pesquisar já nas subpastas",
  "하위 폴더에도 없습니다: {0}": "Também não está nas subpastas: {0}",
  "변경 없는 항목": "Itens sem alterações",
- "작은 점": "Ponto pequeno"
+ "작은 점": "Ponto pequeno",
+ "여러 개 고르고 F2": "F2 com vários itens selecionados",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Como no Explorador — Nome (1), Nome (2)"
 }

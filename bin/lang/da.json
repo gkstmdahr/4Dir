@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Hvis intet passer, gennemsøges undermapper automatisk · Enter = søg i undermapper med det samme",
  "하위 폴더에도 없습니다: {0}": "Findes heller ikke i undermapper: {0}",
  "변경 없는 항목": "Uændrede elementer",
- "작은 점": "Lille prik"
+ "작은 점": "Lille prik",
+ "여러 개 고르고 F2": "F2 med flere elementer markeret",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Som i Stifinder — Navn (1), Navn (2)"
 }

@@ -2836,5 +2836,7 @@
  "없으면 하위 폴더까지 저절로 찾음 · Enter = 바로 하위 폴더까지": "Ha nincs találat, az almappákban is keres · Enter = azonnali keresés az almappákban",
  "하위 폴더에도 없습니다: {0}": "Az almappákban sincs: {0}",
  "변경 없는 항목": "Változatlan elemek",
- "작은 점": "Kis pont"
+ "작은 점": "Kis pont",
+ "여러 개 고르고 F2": "F2 több kijelölt elemnél",
+ "탐색기처럼 — 이름 (1), 이름 (2)": "Mint a Fájlkezelőben — Név (1), Név (2)"
 }
