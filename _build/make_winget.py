@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""winget(마이크로소프트 설치 목록) 등록 파일 만들기 (MAKE_WINGET_VER 1.0.1)
+"""winget(마이크로소프트 설치 목록) 등록 파일 만들기 (MAKE_WINGET_VER 1.0.2)
 
 결과: <4Dir>\\01_배포판\\winget\\<버전>\\gkstmdahr.4Dir.yaml / .installer.yaml / .locale.en-US.yaml
 - 버전 = bin\\main.py 의 QE_VERSION, zip 지문 = 01_배포판\\4Dir_v<버전>.zip.sha256.txt (깃허브 릴리스에 올린 것과 같은 파일이어야 함)
@@ -13,7 +13,7 @@ import re
 import sys
 import time
 
-MAKE_WINGET_VER = "1.0.1"   # 1.0.1: 설명 파일 형식 1.12.0 (winget-pkgs 요청 양식 기준)
+MAKE_WINGET_VER = "1.0.2"   # 1.0.2: 공개 날짜는 WINGET_DATE=YYYY-MM-DD 로 (없으면 오늘) — 공개한 날과 만드는 날이 다를 때 / 1.0.1: 설명 파일 형식 1.12.0 (winget-pkgs 요청 양식 기준)
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PKG = "gkstmdahr.4Dir"
@@ -43,7 +43,7 @@ def main():
     log(f"zip 지문 {sha}")
     out = os.path.join(ROOT, "01_배포판", "winget", ver)
     os.makedirs(out, exist_ok=True)
-    today = time.strftime("%Y-%m-%d")
+    today = os.environ.get("WINGET_DATE") or time.strftime("%Y-%m-%d")
     url = f"https://github.com/gkstmdahr/4Dir/releases/download/v{ver}/4Dir_v{ver}.zip"
     files = {
         f"{PKG}.yaml": f"""# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.12.0.schema.json

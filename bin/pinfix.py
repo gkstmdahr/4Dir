@@ -16,7 +16,10 @@ import glob
 import logging
 
 log = logging.getLogger("QE.pinfix")
-PINFIX_VER = "1.2.0"
+PINFIX_VER = "1.3.0"
+# 1.3.0 (0.9.191 빌드 1, 이슈 #39 '고정하고 켜면 아이콘이 여러 개'): 4Dir.exe 를 파일에서 바로 고정하면 바로가기에 앱 번호(AppUserModelID)가 없어
+#   창(번호 4Dir.FileManager)과 다른 앱으로 보고 단추가 따로 생김 → 고정 바로가기(User Pinned 아래 4Dir 것만)에 같은 번호를 넣음
+APP_ID = "4Dir.FileManager"   # main.APP_ID 와 같아야 함
 # 1.2.0 (0.9.136 빌드 2, 받은 문의 11/13): 사용자가 고정을 4Dir.exe 로 바꿔도 켤 때마다 vbs 실행기로 되돌리던 것 →
 #   4Dir.exe 고정은 vbs 로 안 바꿈(옛·없어진 폴더면 지금 폴더 4Dir.exe 로만). exe 로 켰으면(prefer_exe) vbs 실행기 고정도 4Dir.exe 로
 #   (그 PC 는 vbs 실행기가 안 켜짐 — VBScript 꺼짐·보안 등 추정)
@@ -53,6 +56,8 @@ def default_dirs():
 def _old_root(target, args):
     """이 바로가기가 4Dir 것이면 그 4Dir 폴더, 아니면 None"""
     t = (target or "").strip().strip('"')
+    if "\\windowsapps\\" in t.lower():   # 1.3.0: 스토어판 것은 안 건드림
+        return None
     if os.path.basename(t).lower() == "4dir.exe":
         return os.path.dirname(t)
     if os.path.basename(t).lower() == "wscript.exe":
@@ -80,6 +85,45 @@ def _is_pinned(p):
 
 def _is_stub(args):
     return "4dir_pin.vbs" in (args or "").lower()
+
+
+def get_app_id(p):
+    """바로가기의 앱 번호 (없으면 None)"""
+    from win32com.propsys import propsys, pscon
+    return propsys.SHGetPropertyStoreFromParsingName(p, None, 0, propsys.IID_IPropertyStore).GetValue(pscon.PKEY_AppUserModel_ID).GetValue()
+
+
+def set_app_id(p):
+    from win32com.propsys import propsys, pscon
+    import pythoncom
+    st = propsys.SHGetPropertyStoreFromParsingName(p, None, 2, propsys.IID_IPropertyStore)   # 2 = 읽고 쓰기
+    st.SetValue(pscon.PKEY_AppUserModel_ID, propsys.PROPVARIANTType(APP_ID, pythoncom.VT_LPWSTR))
+    st.Commit()
+    del st
+    from win32com.shell import shell as sh, shellcon
+    sh.SHChangeNotify(shellcon.SHCNE_UPDATEITEM, shellcon.SHCNF_PATHW, p, None)   # 탐색기에 바뀜을 알림
+
+
+def fix_app_ids(dirs, shell):
+    """고정된 4Dir 바로가기에 앱 번호가 없으면(또는 다르면) 넣음 → 고친 경로 목록. 스토어판(WindowsApps)·다른 프로그램은 안 건드림"""
+    out = []
+    for d in dirs:
+        for p in glob.glob(os.path.join(d, "*.lnk")) + glob.glob(os.path.join(d, "*", "*.lnk")):
+            if not _is_pinned(p):
+                continue
+            try:
+                lk = shell.CreateShortcut(p)
+                if not (_is_stub(lk.Arguments) or _old_root(lk.TargetPath, lk.Arguments)):
+                    continue
+                was = get_app_id(p)
+                if was == APP_ID:
+                    continue
+                set_app_id(p)
+                out.append(p)
+                log.info("pinfix 앱 번호 넣음 %s : %r → %s (대상 %s)", p, was, get_app_id(p), lk.TargetPath)
+            except Exception:
+                log.exception("pinfix 앱 번호 넣기 실패 %s", p)
+    return out
 
 
 def fix(root, ver, dirs=None, shell=None, stub=None, stub_ico=None, prefer_exe=False):
@@ -188,5 +232,8 @@ def fix(root, ver, dirs=None, shell=None, stub=None, stub_ico=None, prefer_exe=F
                 log.info("pinfix 고침 %s : %s → %s (옛 폴더 %s, 이유 %s)", p, was, root, old, "없어짐" if gone else f"옛 버전 {ov}")
             except Exception:
                 log.exception("pinfix 바로가기 고치기 실패 %s", p)
+    for p in fix_app_ids(dirs, shell):
+        if p not in fixed:
+            fixed.append(p)
     log.info("pinfix %s: 바로가기 %d개 확인, %d개 고침 (폴더 %s)", PINFIX_VER, n, len(fixed), dirs)
     return fixed
