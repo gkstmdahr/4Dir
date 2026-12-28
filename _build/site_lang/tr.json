@@ -85,7 +85,7 @@
  },
  "store": [
   "Microsoft Store'dan edinin",
-  "Antivirüs veya iş bilgisayarı zip'i engelliyor mu? Bunun yerine Microsoft imzalı Store sürümünü edinin (Win+E bağlantısı orada kullanılamaz)."
+  "Antivirüs veya iş bilgisayarı zip'i engelliyor mu? Bunun yerine Microsoft imzalı Store sürümünü edinin (Win+E orada PowerToys ile çalışır)."
  ],
  "fp": "Bazı antivirüs programları (Microsoft Defender, HP Wolf Security vb.) zip içindeki 4Dir.exe dosyasını yanlışlıkla kötü amaçlı yazılım olarak işaretler. Bu bir yanlış pozitiftir.\n4Dir.exe, yalnızca uygulamayı başlatan 18 KB'lık bir başlatıcıdır ({src}) ve üreticilere bildirilmiştir.\nBitdefender dosyanın temiz olduğunu doğruladı; tespit sonraki güncellemelerde kaldırılacak.\nEngellenirse Store sürümünü kullanın.",
  "fp_src": "kaynak",

@@ -85,7 +85,7 @@
  },
  "store": [
   "Pobierz ze sklepu Microsoft Store",
-  "Antywirus lub komputer służbowy blokuje plik zip? Pobierz zamiast tego wersję ze sklepu, podpisaną przez Microsoft (integracja z Win+E nie jest tam dostępna)."
+  "Antywirus lub komputer służbowy blokuje plik zip? Pobierz zamiast tego wersję ze sklepu, podpisaną przez Microsoft (Win+E działa tam z PowerToys)."
  ],
  "fp": "Niektóre programy antywirusowe (Microsoft Defender, HP Wolf Security itp.) błędnie oznaczają plik 4Dir.exe w archiwum zip jako złośliwe oprogramowanie. To fałszywy alarm.\n4Dir.exe to 18-kilobajtowy program startowy, który tylko uruchamia aplikację ({src}), i został zgłoszony producentom.\nBitdefender potwierdził, że plik jest czysty; wykrycie zostanie usunięte w kolejnych aktualizacjach.\nJeśli jest blokowany, użyj wersji ze sklepu.",
  "fp_src": "źródło",

@@ -85,7 +85,7 @@
  },
  "store": [
   "Získat z Microsoft Store",
-  "Antivirus nebo pracovní PC blokuje zip? Stáhněte si verzi ze Storu podepsanou Microsoftem (propojení Win+E tam není k dispozici)."
+  "Antivirus nebo pracovní PC blokuje zip? Stáhněte si verzi ze Storu podepsanou Microsoftem (Win+E tam funguje s PowerToys)."
  ],
  "fp": "Některé antivirové programy (Microsoft Defender, HP Wolf Security apod.) chybně označují 4Dir.exe v zipu jako malware. Jde o falešný poplach.\n4Dir.exe je 18 KB spouštěč, který jen spouští aplikaci ({src}), a byl nahlášen výrobcům.\nBitdefender potvrdil, že soubor je čistý; detekce bude odstraněna v nadcházejících aktualizacích.\nPokud je blokován, použijte verzi ze Storu.",
  "fp_src": "zdroj",

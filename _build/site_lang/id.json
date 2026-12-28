@@ -85,7 +85,7 @@
  },
  "store": [
   "Dapatkan di Microsoft Store",
-  "Antivirus atau PC kantor memblokir zip? Pakai versi Store yang ditandatangani Microsoft (penautan Win+E tidak tersedia di sana)."
+  "Antivirus atau PC kantor memblokir zip? Pakai versi Store yang ditandatangani Microsoft (Win+E berfungsi di sana dengan PowerToys)."
  ],
  "fp": "Beberapa program antivirus (Microsoft Defender, HP Wolf Security, dll.) keliru menandai 4Dir.exe di dalam zip sebagai malware. Ini false positive.\n4Dir.exe adalah peluncur berukuran 18 KB yang hanya menjalankan aplikasi ({src}), dan sudah dilaporkan ke para vendor.\nBitdefender telah mengonfirmasi bahwa file ini bersih; deteksinya akan dihapus pada pembaruan mendatang.\nJika diblokir, gunakan versi Store.",
  "fp_src": "sumber",

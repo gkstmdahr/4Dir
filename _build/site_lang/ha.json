@@ -85,7 +85,7 @@
  },
  "store": [
   "Samu daga Microsoft Store",
-  "Antivirus ko PC na aiki yana toshe zip ɗin? Ka samu sigar Store da Microsoft ya sanya wa hannu maimakon haka (haɗa Win+E ba ya samuwa a can)."
+  "Antivirus ko PC na aiki yana toshe zip ɗin? Ka samu sigar Store da Microsoft ya sanya wa hannu maimakon haka (Win+E yana aiki a can tare da PowerToys)."
  ],
  "fp": "Wasu shirye-shiryen antivirus (Microsoft Defender, HP Wolf Security, da sauransu) suna kuskuren sanya 4Dir.exe da ke cikin zip a matsayin malware. Gargaɗin ƙarya ne.\n4Dir.exe mai ƙaddamarwa ne mai KB 18 wanda kawai yake fara manhajar ({src}), kuma an kai rahotonsa ga masu kamfanonin.\nBitdefender ya tabbatar da cewa fayil ɗin lafiyayye ne; za a cire gano shi a sabuntawa masu zuwa.\nIdan an toshe shi, yi amfani da sigar Store.",
  "fp_src": "tushe",

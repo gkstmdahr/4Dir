@@ -85,7 +85,7 @@
  },
  "store": [
   "Get it from Microsoft Store",
-  "Antivirus or a work PC blocks the zip? Get the Microsoft-signed Store version instead (Win+E linking not available there)."
+  "Antivirus or a work PC blocks the zip? Get the Microsoft-signed Store version instead (Win+E works there with Microsoft PowerToys)."
  ],
  "fp": "Some antivirus programs (Microsoft Defender, HP Wolf Security, etc.) wrongly flag 4Dir.exe in the zip as malware. It is a false positive.\n4Dir.exe is an 18 KB launcher that only starts the app ({src}), and it has been reported to the vendors.\nBitdefender has confirmed the file is clean; the detection will be removed in upcoming updates.\nIf it is blocked, use the Store version.",
  "fp_src": "source",

@@ -85,7 +85,7 @@
  },
  "store": [
   "Obține-l din Microsoft Store",
-  "Antivirusul sau un PC de serviciu blochează zip-ul? Ia în schimb versiunea din Store, semnată de Microsoft (legarea Win+E nu este disponibilă acolo)."
+  "Antivirusul sau un PC de serviciu blochează zip-ul? Ia în schimb versiunea din Store, semnată de Microsoft (Win+E funcționează acolo cu PowerToys)."
  ],
  "fp": "Unele programe antivirus (Microsoft Defender, HP Wolf Security etc.) marchează greșit 4Dir.exe din zip drept malware. Este un fals pozitiv.\n4Dir.exe este un lansator de 18 KB care doar pornește aplicația ({src}) și a fost raportat producătorilor.\nBitdefender a confirmat că fișierul este curat; detecția va fi eliminată în actualizările următoare.\nDacă este blocat, folosește versiunea din Store.",
  "fp_src": "sursă",

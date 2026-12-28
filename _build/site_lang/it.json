@@ -85,7 +85,7 @@
  },
  "store": [
   "Scaricalo da Microsoft Store",
-  "L'antivirus o un PC aziendale blocca lo zip? Scarica invece la versione dello Store, firmata da Microsoft (qui il collegamento di Win+E non è disponibile)."
+  "L'antivirus o un PC aziendale blocca lo zip? Scarica invece la versione dello Store, firmata da Microsoft (lì Win+E funziona con PowerToys)."
  ],
  "fp": "Alcuni antivirus (Microsoft Defender, HP Wolf Security, ecc.) segnalano per errore 4Dir.exe nello zip come malware. È un falso positivo.\n4Dir.exe è un launcher di 18 KB che si limita ad avviare l'app ({src}) ed è stato segnalato ai produttori.\nBitdefender ha confermato che il file è pulito; il rilevamento verrà rimosso nei prossimi aggiornamenti.\nSe viene bloccato, usa la versione dello Store.",
  "fp_src": "sorgente",

@@ -85,7 +85,7 @@
  },
  "store": [
   "Hämta från Microsoft Store",
-  "Blockerar antivirus eller en jobbdator zip-filen? Hämta i stället Store-versionen, signerad av Microsoft (Win+E-koppling finns inte där)."
+  "Blockerar antivirus eller en jobbdator zip-filen? Hämta i stället Store-versionen, signerad av Microsoft (Win+E fungerar där med PowerToys)."
  ],
  "fp": "Vissa antivirusprogram (Microsoft Defender, HP Wolf Security m.fl.) flaggar felaktigt 4Dir.exe i zip-filen som skadlig kod. Det är ett falskt alarm.\n4Dir.exe är en startfil på 18 KB som bara startar appen ({src}), och den har rapporterats till leverantörerna.\nBitdefender har bekräftat att filen är ren; upptäckten tas bort i kommande uppdateringar.\nOm den blockeras, använd Store-versionen.",
  "fp_src": "källkod",

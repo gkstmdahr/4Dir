@@ -85,7 +85,7 @@
  },
  "store": [
   "Pata kutoka Microsoft Store",
-  "Antivirus au PC ya kazini inazuia zip? Pata toleo la Store lililosainiwa na Microsoft badala yake (kuunganisha Win+E hakupatikani huko)."
+  "Antivirus au PC ya kazini inazuia zip? Pata toleo la Store lililosainiwa na Microsoft badala yake (Win+E hufanya kazi huko kwa PowerToys)."
  ],
  "fp": "Baadhi ya programu za antivirus (Microsoft Defender, HP Wolf Security, n.k.) huweka alama kimakosa 4Dir.exe ndani ya zip kuwa programu hasidi. Ni onyo la uongo.\n4Dir.exe ni kizinduzi cha KB 18 kinachoanzisha programu tu ({src}), na kimeripotiwa kwa watengenezaji.\nBitdefender imethibitisha faili ni safi; utambuzi huo utaondolewa katika masasisho yajayo.\nIkizuiwa, tumia toleo la Store.",
  "fp_src": "msimbo chanzo",

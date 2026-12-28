@@ -85,7 +85,7 @@
  },
  "store": [
   "Downloaden via Microsoft Store",
-  "Blokkeert antivirus of een werk-pc de zip? Haal dan de door Microsoft ondertekende Store-versie (koppeling met Win+E is daar niet beschikbaar)."
+  "Blokkeert antivirus of een werk-pc de zip? Haal dan de door Microsoft ondertekende Store-versie (Win+E werkt daar met PowerToys)."
  ],
  "fp": "Sommige antivirusprogramma's (Microsoft Defender, HP Wolf Security, enz.) markeren 4Dir.exe in de zip ten onrechte als malware. Het is een valse melding.\n4Dir.exe is een launcher van 18 KB die alleen de app start ({src}) en is gemeld bij de leveranciers.\nBitdefender heeft bevestigd dat het bestand schoon is; de detectie wordt in komende updates verwijderd.\nAls het wordt geblokkeerd, gebruik dan de Store-versie.",
  "fp_src": "bron",

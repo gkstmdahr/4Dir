@@ -85,7 +85,7 @@
  },
  "store": [
   "Hanki Microsoft Storesta",
-  "Virustorjunta tai työkone estää zipin? Hanki sen sijaan Microsoftin allekirjoittama Store-versio (Win+E-linkitys ei ole siinä käytettävissä)."
+  "Virustorjunta tai työkone estää zipin? Hanki sen sijaan Microsoftin allekirjoittama Store-versio (Win+E toimii siinä PowerToysin avulla)."
  ],
  "fp": "Jotkin virustorjuntaohjelmat (Microsoft Defender, HP Wolf Security jne.) merkitsevät virheellisesti zipin sisältämän 4Dir.exe-tiedoston haittaohjelmaksi. Kyseessä on virhehälytys.\n4Dir.exe on 18 kt:n käynnistin, joka vain käynnistää sovelluksen ({src}), ja siitä on ilmoitettu toimittajille.\nBitdefender on vahvistanut tiedoston puhtaaksi; tunnistus poistetaan tulevissa päivityksissä.\nJos se estetään, käytä Store-versiota.",
  "fp_src": "lähdekoodi",

@@ -85,7 +85,7 @@
  },
  "store": [
   "Letöltés a Microsoft Store-ból",
-  "A vírusirtó vagy a munkahelyi gép blokkolja a zipet? Töltsd le helyette a Microsoft által aláírt Store-verziót (a Win+E-társítás ott nem érhető el)."
+  "A vírusirtó vagy a munkahelyi gép blokkolja a zipet? Töltsd le helyette a Microsoft által aláírt Store-verziót (a Win+E ott a PowerToys segítségével működik)."
  ],
  "fp": "Egyes vírusirtók (Microsoft Defender, HP Wolf Security stb.) tévesen kártevőnek jelölik a zipben lévő 4Dir.exe fájlt. Ez téves riasztás.\nA 4Dir.exe egy 18 KB-os indító, amely csak az alkalmazást indítja el ({src}), és bejelentettük a gyártóknak.\nA Bitdefender megerősítette, hogy a fájl tiszta; az észlelést a következő frissítésekben eltávolítják.\nHa blokkolva van, használd a Store-verziót.",
  "fp_src": "forrás",
