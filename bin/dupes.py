@@ -11,6 +11,7 @@
 로그: bin\\log\\4Dir.log [QE.dupes]
 """
 import os
+import links
 import time
 import hashlib
 import logging
@@ -68,7 +69,7 @@ def find(roots, progress=lambda kind, n, total: None, cancel=lambda: False):
                 for e in it:
                     try:
                         if e.is_dir(follow_symlinks=False):
-                            if e.name.lower() not in SKIP_DIRS and not (e.stat(follow_symlinks=False).st_file_attributes & 0x400):
+                            if e.name.lower() not in SKIP_DIRS and not links.is_link(e):
                                 stack.append(e.path)
                             continue
                         if e.name.lower().endswith(".lnk"):
@@ -76,7 +77,7 @@ def find(roots, progress=lambda kind, n, total: None, cancel=lambda: False):
                         st = e.stat(follow_symlinks=False)
                     except OSError:
                         continue
-                    if st.st_size <= 0:
+                    if st.st_size <= 0 or links.online_only(st):   # 0.9.192: 온라인 전용은 읽으면 내려받으므로 뺌
                         continue
                     key = os.path.normcase(e.path)
                     if key in seen:
@@ -137,7 +138,7 @@ def _walk_images(roots, cancel):
                 for e in it:
                     try:
                         if e.is_dir(follow_symlinks=False):
-                            if e.name.lower() not in SKIP_DIRS and not (e.stat(follow_symlinks=False).st_file_attributes & 0x400):
+                            if e.name.lower() not in SKIP_DIRS and not links.is_link(e):
                                 stack.append(e.path)
                             continue
                     except OSError:

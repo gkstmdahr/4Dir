@@ -12,6 +12,10 @@
   다음 다시 만들기까지 빠질 수 있음(설정 ▸ 검색 '지금 색인 다시 만들기'). 비정상 종료면 변경분 파일이 없어 다시 만듦.
 """
 import os
+import sys
+if os.path.dirname(os.path.abspath(__file__)) not in sys.path:   # 0.9.192: 색인 작업 프로세스로 혼자 켜질 때 — 함께 든 파이썬(_pth)은 스크립트 폴더를 안 넣음
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import links
 import re
 import time
 import zlib
@@ -24,8 +28,20 @@ import logging
 import ctypes
 
 log = logging.getLogger("QE.search")
-IDX_VER = 3   # 2: 수정일 64비트(2038년 넘는 날짜 파일 대응) / 3: 이름 덩어리를 UTF-8 바이트로(메모리 절반, 검색 약 10배)
-REPARSE = stat.FILE_ATTRIBUTE_REPARSE_POINT
+IDX_VER = 4   # 4 (0.9.192): 원드라이브 폴더도 넣음 → 한 번 다시 만들기 / 2: 수정일 64비트(2038년 넘는 날짜 파일 대응) / 3: 이름 덩어리를 UTF-8 바이트로(메모리 절반, 검색 약 10배)
+OVERFLOW_GAP = 600   # 0.9.192: 알림이 넘쳐 다시 만드는 것은 앞에서 만든 뒤 10분은 지나서 (파일이 쏟아질 때 233만 개를 쉬지 않고 다시 훑던 것)
+
+
+def prune_roots(roots):
+    """다른 범위 안에 든 범위는 뺌 — 드라이브와 그 안의 사용자 폴더를 둘 다 고르면 두 번 훑고 두 번 감시하고 결과도 두 번 나오던 것 (0.9.192)"""
+    out = []
+    for r in roots:
+        k = os.path.normcase(r).rstrip("\\") + "\\"
+        if not any(k != o and k.startswith(o) for o in (os.path.normcase(x).rstrip("\\") + "\\" for x in roots)) and r not in out:
+            out.append(r)
+    return out
+
+
 SKIP_DIRS = {"$recycle.bin", "system volume information", "$windows.~bt", "$windows.~ws"}
 MAX_DELTA = 200_000
 REBUILD_AGE = 24 * 3600   # 0.9.158 (사용자 11/28 '켤 때마다 다시 만들기 줄이기'): 저장본이 이보다 젊고 지난번에 바르게 끝났으면 켤 때 다시 훑지 않음
@@ -192,7 +208,7 @@ def build_snapshot(roots, cancel, progress=None):
                             s.isdir.append(1 if dd else 0)
                             s.size.append(-1 if dd else st.st_size)
                             s.mtime.append(int(st.st_mtime) if st.st_mtime > 0 else 0)
-                            if dd and not (st.st_file_attributes & REPARSE) and e.name.lower() not in SKIP_DIRS:
+                            if dd and not links.is_link_st(st) and e.name.lower() not in SKIP_DIRS:
                                 sub.append(e.path)
                 except OSError:
                     pass
@@ -247,7 +263,10 @@ class SearchIndex:
     # ---------------------------------------------------------- 시작/정지
     def start(self, roots):
         """범위를 정하고: 저장본 불러오기 → 감시 시작 → 뒤에서 다시 만들기"""
-        self.roots = [os.path.normpath(r) + ("\\" if len(os.path.normpath(r)) == 2 else "") for r in roots]
+        given = [os.path.normpath(r) + ("\\" if len(os.path.normpath(r)) == 2 else "") for r in roots]
+        self.roots = prune_roots(given)
+        if len(self.roots) != len(given):
+            log.info("겹친 범위 뺌 %s → %s", given, self.roots)
         threading.Thread(target=self._start_bg, daemon=True, name="index-start").start()
 
     def _start_bg(self):
@@ -439,7 +458,10 @@ class SearchIndex:
         log.info("색인 다시 만들기 예약 (%s)", why)
         if self._rebuild_timer:
             self._rebuild_timer.cancel()
-        self._rebuild_timer = threading.Timer(15.0, self.rebuild)
+        wait = 15.0
+        if "넘침" in why and self.base.built:
+            wait = max(wait, OVERFLOW_GAP - (time.time() - self.base.built))
+        self._rebuild_timer = threading.Timer(wait, self.rebuild)
         self._rebuild_timer.daemon = True
         self._rebuild_timer.start()
 
@@ -520,7 +542,10 @@ class SearchIndex:
 
     def _apply(self, root, res):
         now = time.time()
-        for action, rel in res:
+        last = {rel: i for i, (action, rel) in enumerate(res)}
+        for i, (action, rel) in enumerate(res):
+            if action == 3 and last[rel] != i:   # 0.9.192: 같은 파일 '수정'이 한 묶음에 여러 번 → 마지막 것만 확인
+                continue
             full = os.path.join(root, rel)
             key = full.lower()
             self.events += 1
@@ -560,7 +585,7 @@ class SearchIndex:
                         with self.lock:
                             self.added[e.path.lower()] = (e.name, dd, -1 if dd else st.st_size, int(st.st_mtime), e.path, now)
                         n += 1
-                        if dd and not (st.st_file_attributes & REPARSE):
+                        if dd and not links.is_link_st(st):
                             stack.append(e.path)
             except OSError:
                 pass
@@ -672,7 +697,7 @@ def folder_search(root, text, cancel, batch_cb, limit=5000, files_only=False):
                         dd = e.is_dir(follow_symlinks=False)
                     except OSError:
                         continue
-                    if dd and not (st.st_file_attributes & REPARSE) and e.name.lower() not in SKIP_DIRS:
+                    if dd and not links.is_link_st(st) and e.name.lower() not in SKIP_DIRS:
                         stack.append(e.path)
                     if (not files_only or not dd) and q.match(e.name, e.path):
                         total += 1

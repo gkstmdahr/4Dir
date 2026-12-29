@@ -6,6 +6,7 @@
 - 한 번 잰 값은 5분 동안 기억 (파일이 바뀔 때마다 다시 읽어도 처음부터 안 잼)
 """
 import os
+import links
 import time
 import ctypes
 import logging
@@ -56,7 +57,7 @@ def measure(path, cancel):
                 for de in it:
                     try:
                         if de.is_dir(follow_symlinks=False):
-                            if not de.is_symlink() and not (de.stat(follow_symlinks=False).st_file_attributes & 0x400):   # 0x400 = 정션 등 재분석 지점
+                            if not links.is_link(de):   # 정션·심볼릭 링크만 (0.9.192: 원드라이브 폴더는 잼)
                                 stack.append(de.path)
                         else:
                             total += de.stat(follow_symlinks=False).st_size

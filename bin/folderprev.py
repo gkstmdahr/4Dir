@@ -19,6 +19,7 @@
 로그: bin\\log\\4Dir.log [QE.folderprev]
 """
 import os
+import links
 import re
 import time
 import logging
@@ -106,10 +107,7 @@ def _low_priority():
 
 
 def _is_link(d):
-    try:
-        return d.is_symlink() or bool(d.stat(follow_symlinks=False).st_file_attributes & 0x400)   # 연결 지점(링크) 안 따라감
-    except OSError:
-        return True
+    return links.is_link(d)   # 연결 지점(링크) 안 따라감 (0.9.192: 원드라이브 폴더는 연결 아님)
 
 
 class _Sig(QtCore.QObject):
